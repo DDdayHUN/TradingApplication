@@ -84,33 +84,32 @@ class IbkrClientSession : IbkrInterfaceWrapper {
             )
 
             try {
-                // Connect client to gateway
-                run {
-
-                    m_AwaitInitOrderId = CompletableDeferred()
+                // Connect to gateway
+                m_AwaitInitOrderId = CompletableDeferred()
+                withTimeout(2_000.milliseconds) {
+                    m_Logger.info("Before connect")
 
                     m_Client.eConnect(m_Host, m_Port, clientId)
+                    m_Logger.info("After connect before throw")
                     if(!m_Client.isConnected) throw IllegalStateException("Could not connect to IBKR Gateway")
 
-                    withTimeout(5_000.milliseconds) {
-                        m_AwaitInitOrderId.await()
-                    }
+                    m_Logger.info("After connect")
+                    m_AwaitInitOrderId.await()
                 }
+                m_Logger.info("Connect successful")
 
                 // Subscribe to accountSummary
-                run {
-                    m_AwaitInitAccountSummary = CompletableDeferred()
-
+                m_AwaitInitAccountSummary = CompletableDeferred()
+                withTimeout(2_000.milliseconds) {
                     m_Client.reqAccountSummary(
                         clientId,
                         "All",
                         "AvailableFunds,NetLiquidation"
                     )
 
-                    withTimeout(5_000.milliseconds) {
-                        m_AwaitInitAccountSummary.await()
-                    }
+                    m_AwaitInitAccountSummary.await()
                 }
+                m_Logger.info("Summary successful")
 
                 if(m_NextOrderId.get() == -1) throw IllegalStateException("IBKR has no nextOrderId")
 
@@ -119,6 +118,7 @@ class IbkrClientSession : IbkrInterfaceWrapper {
                 return
             }
             catch(e: Exception) {
+                m_Logger.info("$e")
                 if(m_AwaitInitAccountSummary.isCompleted) m_Client.cancelAccountSummary(clientId)
                 if(m_AwaitInitOrderId.isCompleted) m_NextOrderId.set(-1)
                 if(m_Client.isConnected) m_Client.eDisconnect()
@@ -128,7 +128,7 @@ class IbkrClientSession : IbkrInterfaceWrapper {
                     throw e
                 }
 
-                delay(5_000.milliseconds)
+                delay(3_000.milliseconds)
             }
         }
     }
