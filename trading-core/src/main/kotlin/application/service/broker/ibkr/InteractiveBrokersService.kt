@@ -61,7 +61,7 @@ class InteractiveBrokersService(
         val ibkrOrderEntity = ibkrOrderRepository.save(ibkrOrder.toEntity(orderEntity)).getOrThrow()
 
         try {
-            val client = sessionManager.getClient(userId)
+            val client = sessionManager.getClientSession(userId)
             val clientContract = createStockContract(ibkrOrder)
             val clientOrder = createMarketOrder(ibkrOrder)
 
@@ -88,7 +88,7 @@ class InteractiveBrokersService(
     //===========================================================//
 
     override suspend fun getAccountSummary(userId: UUID): User.AccountSummary {
-        val client = sessionManager.getClient(userId)
+        val client = sessionManager.getClientSession(userId)
         val ibkrAccSum = client.getAccountSummary()
 
         return User.AccountSummary(
@@ -100,7 +100,7 @@ class InteractiveBrokersService(
     //===========================================================//
 
     suspend fun getHistoricalData(userId: UUID, securityIdentifier: SecurityIdentifier, from: Instant, to: Instant): List<IbkrHistoricalBar> {
-        val client = sessionManager.getClient(userId)
+        val client = sessionManager.getClientSession(userId)
 
         val allBars = mutableListOf<IbkrHistoricalBar>()
 
@@ -175,7 +175,7 @@ class InteractiveBrokersService(
     //===========================================================//
 
     private suspend fun reserveOrderId(userId: UUID): Int {
-        val client = sessionManager.getClient(userId)
+        val client = sessionManager.getClientSession(userId)
         return client.reserveOrderId()
     }
 }

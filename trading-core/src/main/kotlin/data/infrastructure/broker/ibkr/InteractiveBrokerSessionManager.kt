@@ -52,7 +52,7 @@ class InteractiveBrokerSessionManager(
     // Public Method(s)
 
     @Transactional
-    suspend fun connect(userId: UUID, port: Int) {
+    suspend fun startClientSession(userId: UUID, port: Int) {
         m_SessionMutex.read {
             throwIfShuttingDown()
             val mutex = m_UserLocks.computeIfAbsent(userId) { Mutex() }
@@ -77,7 +77,7 @@ class InteractiveBrokerSessionManager(
                             orderHandlerService = IbkrOrderHandlerService(traderService, ibkrOrderRepository)
                         )
 
-                        clientSession.connect()
+                        clientSession.start()
 
                         m_Sessions[userId] = clientSession
                     }
@@ -92,7 +92,7 @@ class InteractiveBrokerSessionManager(
 
     //===========================================================//
 
-    suspend fun getClient(userId: UUID): IbkrClientSession {
+    suspend fun getClientSession(userId: UUID): IbkrClientSession {
         m_SessionMutex.read {
             throwIfShuttingDown()
             val mutex = m_UserLocks.computeIfAbsent(userId) { Mutex() }
@@ -105,13 +105,13 @@ class InteractiveBrokerSessionManager(
 
     //===========================================================//
 
-    suspend fun isConnected(userId: UUID): Boolean {
+    suspend fun isActive(userId: UUID): Boolean {
         m_SessionMutex.read {
             throwIfShuttingDown()
             val mutex = m_UserLocks.computeIfAbsent(userId) { Mutex() }
 
             return mutex.withLock {
-                m_Sessions[userId]?.isActive() == true
+                m_Sessions[userId]?.isActive == true
             }
         }
     }
@@ -124,7 +124,7 @@ class InteractiveBrokerSessionManager(
             val mutex = m_UserLocks.computeIfAbsent(userId) { Mutex() }
 
             mutex.withLock {
-                m_Sessions.remove(userId)?.disconnect()
+                m_Sessions.remove(userId)?.stop()
                 m_UserLocks.remove(userId)
             }
         }
@@ -138,11 +138,9 @@ class InteractiveBrokerSessionManager(
         m_SessionMutex.write {
             m_IsShuttingDown.store(true)
 
-            m_Logger.info("IBKR session manager is shutting down.")
-
             m_Sessions.values.forEach {
                 try {
-                    it.disconnect()
+                    it.stop()
                 }
                 catch (e: Exception) {
                     m_Logger.info("$e")
