@@ -111,7 +111,7 @@ class InteractiveBrokerSessionManager(
             val mutex = m_UserLocks.computeIfAbsent(userId) { Mutex() }
 
             return mutex.withLock {
-                m_Sessions[userId]?.isConnected() == true
+                m_Sessions[userId]?.isActive() == true
             }
         }
     }

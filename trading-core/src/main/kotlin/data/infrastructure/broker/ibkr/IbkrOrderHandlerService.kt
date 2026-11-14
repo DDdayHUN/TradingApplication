@@ -63,7 +63,7 @@ open class IbkrOrderHandlerService(
         val order = ibkrOrderRepository.getById(event.userId).getOrThrow()
         if(order.status != Status.PENDING) return
 
-        order.status = Status.PRE_SUBMITTED
+        order.status = Status.PENDING_SUBMIT
         ibkrOrderRepository.save(order).getOrThrow()
 
         m_Logger.info("IBKR order pre-submitted with ID:{${order.tradingOrder.id}}")

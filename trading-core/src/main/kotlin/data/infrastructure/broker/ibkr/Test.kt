@@ -51,7 +51,7 @@ class Test(
     private val startDate = Instant.parse("2021-01-01T00:00:00Z")
     private val endDate = Instant.parse("2026-01-01T00:00:00Z")
     private val evaluationWindowStepYears = 1 // default: 1 - for accurate results.
-    private val userId = UUID.fromString("f0792158-24a0-427f-999d-6cf8fa3a0cf3")
+    private val userId = UUID.fromString("aa7f8d07-ad09-409c-806d-64c765689c24")
 
     //===========================================================//
     //===========================================================//
@@ -195,7 +195,7 @@ class Test(
     //===========================================================//
 
     @Scheduled(
-        cron="0 57 21 * * *",
+        cron="0 43 19 * * *",
         zone = "Europe/Budapest"
     )
     fun createTradersByEvalOutput() {
