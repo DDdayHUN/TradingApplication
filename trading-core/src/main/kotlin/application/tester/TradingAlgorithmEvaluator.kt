@@ -11,10 +11,12 @@ import domain.utils.Math.median
 import domain.utils.Math.top
 import domain.utils.Math.trim
 import format
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import java.time.Duration
 import java.time.ZoneOffset
 import kotlin.collections.component1
@@ -80,7 +82,7 @@ class TradingAlgorithmEvaluator {
     private suspend fun years(
         cycle: TimePeriod,
         listOfSecurityIdentifiers: List<SecurityIdentifier>
-    ): Pair<TimePeriod, EvaluationStatistics>? = coroutineScope {
+    ): Pair<TimePeriod, EvaluationStatistics>? = withContext(Dispatchers.Default) {
         val zone = ZoneOffset.UTC
         val windowSizeYears = cycle.toInt()
 
@@ -94,7 +96,7 @@ class TradingAlgorithmEvaluator {
             .atZone(zone)
             .year
 
-        if ((endYear - windowSizeYears) < startYear) return@coroutineScope null
+        if ((endYear - windowSizeYears) < startYear) return@withContext null
 
         val source = listOfSecurityIdentifiers
             .map { securityIdentifier ->
@@ -128,7 +130,7 @@ class TradingAlgorithmEvaluator {
             source = source,
         )
 
-        return@coroutineScope Pair(cycle, evaluationStatistic)
+        return@withContext Pair(cycle, evaluationStatistic)
     }
 
     //===========================================================//
