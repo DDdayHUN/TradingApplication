@@ -169,19 +169,21 @@ class TraderService(
     override fun forceSellAllHolding(userId: UUID): List<TradingOrder> {
         val userEntity = userRepository.getById(userId).getOrThrow()
 
-        val orders = userEntity.portfolio.traders.map {
-            val trader = it.toDomain()
-            val holdingsToBeSold = trader.holdings
-                .map { holding -> SellSecurityHolding(holding, holding.amount) }
-                .toSet()
+        val orders = userEntity.portfolio.traders
+            .filter { trader -> trader.holdings.isNotEmpty() }
+            .map {
+                val trader = it.toDomain()
+                val holdingsToBeSold = trader.holdings
+                    .map { holding -> SellSecurityHolding(holding, holding.amount) }
+                    .toSet()
 
-            TradingOrder(
-                traderId = trader.id,
-                securityIdentifier = trader.securityIdentifier,
-                signal = TradingOrder.Signal.Sell(holdingsToBeSold),
-                atPrice = getCurrentQuote(userId, trader.securityIdentifier).currentPrice
-            )
-        }
+                TradingOrder(
+                    traderId = trader.id,
+                    securityIdentifier = trader.securityIdentifier,
+                    signal = TradingOrder.Signal.Sell(holdingsToBeSold),
+                    atPrice = getCurrentQuote(userId, trader.securityIdentifier).currentPrice
+                )
+            }
 
         m_Logger.info("Force Sell of all holdings of all traders for user with ID:{$userId}")
 

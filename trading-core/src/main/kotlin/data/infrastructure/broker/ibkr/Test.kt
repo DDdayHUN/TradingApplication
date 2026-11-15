@@ -1,13 +1,10 @@
 package data.infrastructure.broker.ibkr
 
-import api.dto.CreateTraderRequest
-import api.dto.SecurityIdentifierRequest
 import application.logging.logger
 import application.provider.MarketDataProvider
 import application.service.trader.ITraderService
 import application.service.broker.ibkr.InteractiveBrokersService
 import application.tester.TradingAlgorithmEvaluator
-import data.network.IMarketDataProvider
 import data.network.ibkr.backtest.BacktestDataService
 import data.repository.historical_data.IHistoricalMarketDataProvider
 import data.repository.user.IUserRepository
@@ -76,7 +73,7 @@ class Test(
     //===========================================================//
 
     @Scheduled(
-        cron = "0 11 22 * * *",
+        cron = "45 15 04 * * *",
         zone = "Europe/Budapest"
     )
     fun placeConcurrentTestOrders() {
@@ -154,6 +151,10 @@ class Test(
 
     //===========================================================//
 
+    @Scheduled(
+        cron="0 40 04 * * *",
+        zone = "Europe/Budapest"
+    )
     fun createTraders() {
         scope.launch {
             val user = userRepository.getById(userId).getOrThrow().toDomain()
@@ -162,40 +163,49 @@ class Test(
             val traderSecurities = traders.map { trader-> trader.securityIdentifier }
             val securityList = provider.getAllSecurityIdentifiers().getOrThrow().filter { security -> security !in traderSecurities }
 
-            securityList.forEach { security ->
-                val trader = Trader(
-                    securityIdentifier = security,
-                    allocatedCapital = 20000.0,
-                    algorithm = TradingAlgorithm.create(
-                        type = TradingAlgorithm.Type.TACPP46,
-                        history = provider.getBySecurityIdentifier(security).getOrThrow()
-                    ).getOrThrow()
-                )
-                traderService.createTrader(
-                    portfolioId = portfolio.id,
-                    trader = trader
-                )
-            }
-        }
-    }
-
-    //===========================================================//
-
-    fun deleteTraders() {
-        scope.launch {
-            sellAllHolding()
-            val user = userRepository.getById(userId).getOrThrow().toDomain()
-            val portfolio = user.portfolio
-            portfolio.traders.forEach { trader ->
-                traderService.deleteTrader(trader.id)
-            }
+            securityList.map { security ->
+                async {
+                    val trader = Trader(
+                        securityIdentifier = security,
+                        allocatedCapital = 20000.0,
+                        algorithm = TradingAlgorithm.create(
+                            type = TradingAlgorithm.Type.TACPP46,
+                            history = provider.getBySecurityIdentifier(security).getOrThrow()
+                        ).getOrThrow()
+                    )
+                    traderService.createTrader(
+                        portfolioId = portfolio.id,
+                        trader = trader
+                    )
+                }
+            }.awaitAll()
         }
     }
 
     //===========================================================//
 
     @Scheduled(
-        cron="0 43 19 * * *",
+        cron="15 40 04 * * *",
+        zone = "Europe/Budapest"
+    )
+    fun deleteTraders() {
+        scope.launch {
+
+                sellAllHolding()
+                val user = userRepository.getById(userId).getOrThrow().toDomain()
+                val portfolio = user.portfolio
+                portfolio.traders.map { trader ->
+                    async {
+                        traderService.deleteTrader(trader.id)
+                    }
+                }.awaitAll()
+        }
+    }
+
+    //===========================================================//
+
+    @Scheduled(
+        cron="30 40 04 * * *",
         zone = "Europe/Budapest"
     )
     fun createTradersByEvalOutput() {
