@@ -15,7 +15,7 @@ class UserService(
     // Public Method(s)
 
     @Transactional(readOnly = true)
-    override suspend fun getAllUser(): List<UserEntity> {
+    override fun getAllUser(): List<UserEntity> {
         return userRepository.getAll().getOrThrow()
     }
 }

@@ -1,11 +1,9 @@
 package data.repository.historical_data.json.ibkr
 
-import data.repository.historical_data.HistoricalMarketDataDto
 import data.repository.historical_data.IHistoricalMarketDataProvider
 import data.repository.loadFromFile
 import domain.market.security.SecurityHistory
 import domain.market.security.SecurityIdentifier
-import kotlinx.coroutines.*
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.stereotype.Component
 import java.io.File
@@ -25,17 +23,29 @@ internal object IbkrHistoricalMarketDataRepository : IHistoricalMarketDataProvid
         File(resource.toURI())
     }
 
+    // TODO : Better than previous one, but i believe this can still be better.
+    private val s_SecurityToFileMap: Map<SecurityIdentifier, File> by lazy {
+        s_RootDir
+            .walkTopDown()
+            .filter { it.isFile }
+            .associateBy { file ->
+                val dto = loadFromFile<IbkrMarketDataDto>(file).toHistoricalMarketDataDto()
+                SecurityIdentifier(dto.meta.isin, dto.meta.tickerSymbol, dto.meta.currency)
+            }
+    }
+
     //===========================================================//
     //===========================================================//
     // Public Method(s)
 
-    override suspend fun getBySecurityIdentifier(
+    override fun getBySecurityIdentifier(
         securityIdentifier: SecurityIdentifier,
         from: Instant,
         to: Instant
     ): Result<List<SecurityHistory>> {
         return runCatching {
-            val data = getBySecurityIdentifier(securityIdentifier)
+            val targetFile = s_SecurityToFileMap[securityIdentifier] ?: throw IllegalArgumentException("There is no file with the given identifier")
+            val data = loadFromFile<IbkrMarketDataDto>(targetFile).toHistoricalMarketDataDto()
 
             data.history
                 .filter { it.date in from..to }
@@ -47,47 +57,9 @@ internal object IbkrHistoricalMarketDataRepository : IHistoricalMarketDataProvid
 
     //===========================================================//
 
-    // TODO : Redo this, cuz its expensive
-    override suspend fun getAllSecurityIdentifiers(): Result<List<SecurityIdentifier>> {
+    override fun getAllSecurityIdentifiers(): Result<List<SecurityIdentifier>> {
         return runCatching {
-            val data = getAll()
-            data.map {
-                SecurityIdentifier(it.meta.isin, it.meta.tickerSymbol, it.meta.currency)
-            }
-        }
-    }
-
-    //===========================================================//
-    //===========================================================//
-    // Private Method(s)
-
-    private suspend fun getBySecurityIdentifier(securityIdentifier: SecurityIdentifier): HistoricalMarketDataDto = withContext(Dispatchers.IO) {
-        val targetFile = s_RootDir.walkTopDown()
-            .filter { it.isFile }
-            .find {
-                val yahooMarketDataDto = loadFromFile<IbkrMarketDataDto>(it)
-                yahooMarketDataDto.isin == securityIdentifier.isin
-            }
-
-        require(targetFile != null) { "There is no file with the given identifier" }
-        return@withContext loadFromFile<IbkrMarketDataDto>(targetFile).toHistoricalMarketDataDto()
-    }
-
-    //===========================================================//
-
-    private suspend fun getAll(): List<HistoricalMarketDataDto> = withContext(Dispatchers.IO) {
-        val files = s_RootDir
-            .walkTopDown()
-            .filter { it.isFile }
-            .toList()
-
-        coroutineScope {
-            files.map {
-                async {
-                    loadFromFile<IbkrMarketDataDto>(it)
-                        .toHistoricalMarketDataDto()
-                }
-            }.awaitAll()
+            s_SecurityToFileMap.keys.toList()
         }
     }
 }

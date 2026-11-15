@@ -13,7 +13,7 @@ class PortfolioRepository(
     //===========================================================//
     // Public Method(s)
 
-    override suspend fun save(portfolio: PortfolioEntity): Result<PortfolioEntity> {
+    override fun save(portfolio: PortfolioEntity): Result<PortfolioEntity> {
        return runCatching {
            repository.save(portfolio)
        }
@@ -21,7 +21,7 @@ class PortfolioRepository(
 
     //===========================================================//
 
-    override suspend fun getById(portfolioId: UUID): Result<PortfolioEntity> {
+    override fun getById(portfolioId: UUID): Result<PortfolioEntity> {
         return runCatching {
             repository.findWithRelationsById(portfolioId)
                 ?: throw PortfolioNotFoundException(portfolioId)

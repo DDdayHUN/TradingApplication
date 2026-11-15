@@ -43,7 +43,7 @@ class TraderService(
     // Public Method(s)
 
     @Transactional
-    override suspend fun createTrader(portfolioId: UUID, trader: Trader): TraderEntity {
+    override fun createTrader(portfolioId: UUID, trader: Trader): TraderEntity {
         val portfolioEntity = portfolioRepository.getById(portfolioId).getOrThrow()
 
         traderRepository.getById(trader.id)
@@ -63,7 +63,7 @@ class TraderService(
     //===========================================================//
 
     @Transactional
-    override suspend fun updateTrader(trader: Trader): TraderEntity {
+    override fun updateTrader(trader: Trader): TraderEntity {
         val traderEntity = traderRepository.getById(trader.id).getOrThrow()
         traderEntity.securityIdentifier = trader.securityIdentifier.toEntity()
         traderEntity.capital = trader.availableCapital
@@ -101,7 +101,7 @@ class TraderService(
     //===========================================================//
 
     @Transactional
-    override suspend fun deleteTrader(traderId: UUID) {
+    override fun deleteTrader(traderId: UUID) {
         val traderEntity = traderRepository.getById(traderId).getOrThrow()
 
         if(traderEntity.holdings.isNotEmpty()) throw IllegalStateException("Holdings are not empty for trader with ID: {$traderId}")
@@ -114,7 +114,7 @@ class TraderService(
     //===========================================================//
 
     @Transactional
-    override suspend fun executeAllTrader(userId: UUID): List<TradingOrder> {
+    override fun executeAllTrader(userId: UUID): List<TradingOrder> {
         val userEntity = userRepository.getById(userId).getOrThrow()
         val traders = userEntity.portfolio.traders
 
@@ -135,7 +135,7 @@ class TraderService(
     //===========================================================//
 
     @Transactional
-    override suspend fun executeAllTrader(): List<TradingOrder> {
+    override fun executeAllTrader(): List<TradingOrder> {
         val userIds = userRepository.getAll().getOrThrow().map { it.id }
         val orders = userIds.flatMap { userId -> executeAllTrader(userId) }
         return orders
@@ -144,7 +144,7 @@ class TraderService(
     //===========================================================//
 
     @Transactional(readOnly = true)
-    override suspend fun forceSellAllHolding(userId: UUID, traderId: UUID): TradingOrder {
+    override fun forceSellAllHolding(userId: UUID, traderId: UUID): TradingOrder {
         val trader = traderRepository.getById(traderId).getOrThrow().toDomain()
 
         val holdingsToBeSold = trader.holdings
@@ -166,7 +166,7 @@ class TraderService(
     //===========================================================//
 
     @Transactional(readOnly = true)
-    override suspend fun forceSellAllHolding(userId: UUID): List<TradingOrder> {
+    override fun forceSellAllHolding(userId: UUID): List<TradingOrder> {
         val userEntity = userRepository.getById(userId).getOrThrow()
 
         val orders = userEntity.portfolio.traders.map {
@@ -192,7 +192,7 @@ class TraderService(
 
     @Deprecated("Will be moved to another service in the future")
     @Transactional
-    override suspend fun applyBuyFill(traderId: UUID, filledQuantity: Int, averageFillPrice: Double) {
+    override fun applyBuyFill(traderId: UUID, filledQuantity: Int, averageFillPrice: Double) {
         val traderEntity = traderRepository.getById(traderId).getOrThrow()
         val traderDomain = traderEntity.toDomain()
 
@@ -210,7 +210,7 @@ class TraderService(
 
     @Deprecated("Will be moved to another service in the future")
     @Transactional
-    override suspend fun applySellFill(traderId: UUID, sellAllocations: Set<SellSecurityHolding>, averageFillPrice: Double) {
+    override fun applySellFill(traderId: UUID, sellAllocations: Set<SellSecurityHolding>, averageFillPrice: Double) {
         val traderEntity = traderRepository.getById(traderId).getOrThrow()
         val traderDomain = traderEntity.toDomain()
 
@@ -226,7 +226,7 @@ class TraderService(
 
     //===========================================================//
 
-    private suspend fun getCurrentQuote(userId: UUID, securityIdentifier: SecurityIdentifier): Quote {
+    private fun getCurrentQuote(userId: UUID, securityIdentifier: SecurityIdentifier): Quote {
         var quote = currentMarketDataProvider.get(MarketDataProvider.Type.Finnhub).getQuote(userId, securityIdentifier)
 
         if(!quote.isSuccess) {

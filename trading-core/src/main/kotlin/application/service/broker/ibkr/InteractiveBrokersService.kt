@@ -21,6 +21,7 @@ import data.repository.trader.ITraderRepository
 import data.repository.user.IUserRepository
 import domain.market.security.SecurityIdentifier
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.util.*
@@ -47,7 +48,7 @@ class InteractiveBrokersService(
     // Public Method(s)
 
     @Transactional
-    override suspend fun submitOrderForUser(userId: UUID, order: TradingOrder) {
+    override fun submitOrderForUser(userId: UUID, order: TradingOrder) {
         val userEntity = userRepository.getById(userId).getOrThrow()
         val traderEntity = traderRepository.getById(order.traderId).getOrThrow()
 
@@ -81,13 +82,13 @@ class InteractiveBrokersService(
     //===========================================================//
 
     @Transactional(readOnly = true)
-    override suspend fun getAllOrderForUser(userId: UUID): List<TradingOrder> {
+    override fun getAllOrderForUser(userId: UUID): List<TradingOrder> {
         return ibkrOrderRepository.getAllByUserId(userId).getOrThrow().map { order -> order.tradingOrder.toDomain() }
     }
 
     //===========================================================//
 
-    override suspend fun getAccountSummary(userId: UUID): User.AccountSummary {
+    override fun getAccountSummary(userId: UUID): User.AccountSummary {
         val client = sessionManager.getClientSession(userId)
         val ibkrAccSum = client.getAccountSummary()
 
@@ -99,7 +100,7 @@ class InteractiveBrokersService(
 
     //===========================================================//
 
-    suspend fun getHistoricalData(userId: UUID, securityIdentifier: SecurityIdentifier, from: Instant, to: Instant): List<IbkrHistoricalBar> {
+    fun getHistoricalData(userId: UUID, securityIdentifier: SecurityIdentifier, from: Instant, to: Instant): List<IbkrHistoricalBar> = runBlocking {
         val client = sessionManager.getClientSession(userId)
 
         val allBars = mutableListOf<IbkrHistoricalBar>()
@@ -135,7 +136,7 @@ class InteractiveBrokersService(
             delay(500.milliseconds)
         }
 
-        return allBars
+        allBars
             .distinctBy { it.timestamp }
             .sortedBy { it.timestamp }
     }
@@ -174,7 +175,7 @@ class InteractiveBrokersService(
 
     //===========================================================//
 
-    private suspend fun reserveOrderId(userId: UUID): Int {
+    private fun reserveOrderId(userId: UUID): Int {
         val client = sessionManager.getClientSession(userId)
         return client.reserveOrderId()
     }

@@ -21,8 +21,12 @@ import kotlin.concurrent.*
 
 //===========================================================//
 //===========================================================//
+// NOTE : This class is not well multithreaded when it comes to errors,
+//        But with coroutines its a pain to multithread so its a problem
+//        for the future.
 
 @Component
+@OptIn(ExperimentalAtomicApi::class)
 class InteractiveBrokerSessionManager(
     private val ibkrUserRepository: IInteractiveBrokersUserRepository,
     private val userRepository: IUserRepository,
@@ -31,7 +35,6 @@ class InteractiveBrokerSessionManager(
     private val traderService: ITraderService,
     private val ibkrOrderRepository: IInteractiveBrokersOrderRepository,
 ) {
-    // TODO : 'ReentrantReadWriteLock' is not safe to use with Kotlin coroutines, so we need to rework that part.
     //===========================================================//
     //===========================================================//
     // Private Field(s)
@@ -41,124 +44,110 @@ class InteractiveBrokerSessionManager(
     private val m_Sessions = ConcurrentHashMap<UUID, IbkrClientSession>()
     private val m_UserLocks = ConcurrentHashMap<UUID, Mutex>()
 
-    @OptIn(ExperimentalAtomicApi::class)
     private val m_IsShuttingDown = AtomicBoolean(false)
-    private val m_SessionMutex = ReentrantReadWriteLock()
-    // NOTE : If fairness becomes a problem with 'm_SessionMutex', then set constructor(p0 = true)
-    //        For more information read the official documentation of 'ReentrantReadWriteLock'
 
     //===========================================================//
     //===========================================================//
     // Public Method(s)
 
-    @Transactional
-    suspend fun startClientSession(userId: UUID, port: Int) {
-        m_SessionMutex.read {
+    fun startClientSession(userId: UUID, port: Int): Unit = runBlocking {
+        val mutex = m_UserLocks.computeIfAbsent(userId) { Mutex() }
+
+        mutex.withLock {
             throwIfShuttingDown()
-            val mutex = m_UserLocks.computeIfAbsent(userId) { Mutex() }
-
-            return mutex.withLock {
-                // NOTE : This is not the best place for saving a new ibkrUser, but it stays for now.
-                m_Sessions[userId] ?: run {
-                    try {
-                        val ibkrUserEntity = ibkrUserRepository.getById(userId).getOrNull() ?: run {
-                            val userEntity = userRepository.getById(userId).getOrThrow()
-                            ibkrUserRepository.save(user = InteractiveBrokersUserEntity(
-                                user = userEntity,
-                                clientId = ibkrUserRepository.fetchNextId().getOrThrow()
-                            )).getOrThrow()
-                        }
-
-                        val clientSession = IbkrClientSession(
-                            userId = userId,
-                            clientId = ibkrUserEntity.clientId,
-                            host = config.host,
-                            port = port,
-                            orderHandlerService = IbkrOrderHandlerService(traderService, ibkrOrderRepository)
-                        )
-
-                        clientSession.start()
-
-                        m_Sessions[userId] = clientSession
-                    }
-                    catch (e: Exception) {
-                        m_Logger.info("$e")
-                        throw e
-                    }
-                }
-            }
-        }
-    }
-
-    //===========================================================//
-
-    suspend fun getClientSession(userId: UUID): IbkrClientSession {
-        m_SessionMutex.read {
-            throwIfShuttingDown()
-            val mutex = m_UserLocks.computeIfAbsent(userId) { Mutex() }
-
-            return mutex.withLock {
-                m_Sessions[userId] ?: throw IllegalArgumentException("No active IBKR session for user with ID:{${userId}}")
-            }
-        }
-    }
-
-    //===========================================================//
-
-    suspend fun isActive(userId: UUID): Boolean {
-        m_SessionMutex.read {
-            throwIfShuttingDown()
-            val mutex = m_UserLocks.computeIfAbsent(userId) { Mutex() }
-
-            return mutex.withLock {
-                m_Sessions[userId]?.isActive == true
-            }
-        }
-    }
-
-    //===========================================================//
-
-    suspend fun disconnect(userId: UUID) {
-        m_SessionMutex.read {
-            throwIfShuttingDown()
-            val mutex = m_UserLocks.computeIfAbsent(userId) { Mutex() }
-
-            mutex.withLock {
-                m_Sessions.remove(userId)?.stop()
-                m_UserLocks.remove(userId)
-            }
-        }
-    }
-
-    //===========================================================//
-
-    @OptIn(ExperimentalAtomicApi::class)
-    @PreDestroy
-    fun shutdown() = runBlocking {
-        m_SessionMutex.write {
-            m_IsShuttingDown.store(true)
-
-            m_Sessions.values.forEach {
+            // NOTE : This is not the best place for saving a new ibkrUser, but it stays for now.
+            m_Sessions[userId] ?: run {
                 try {
-                    it.stop()
+                    val ibkrUserEntity = ibkrUserRepository.getById(userId).getOrNull() ?: run {
+                        val userEntity = userRepository.getById(userId).getOrThrow()
+                        ibkrUserRepository.save(user = InteractiveBrokersUserEntity(
+                            user = userEntity,
+                            clientId = ibkrUserRepository.fetchNextId().getOrThrow()
+                        )).getOrThrow()
+                    }
+
+                    val clientSession = IbkrClientSession(
+                        userId = userId,
+                        clientId = ibkrUserEntity.clientId,
+                        host = config.host,
+                        port = port,
+                        orderHandlerService = IbkrOrderHandlerService(traderService, ibkrOrderRepository)
+                    )
+
+                    clientSession.start()
+
+                    m_Sessions[userId] = clientSession
                 }
                 catch (e: Exception) {
                     m_Logger.info("$e")
+                    throw e
                 }
             }
-
-            m_UserLocks.clear()
-            m_Sessions.clear()
-
-            m_Logger.info("IBKR session manager is shutdown successfully.")
         }
+    }
+
+    //===========================================================//
+
+    fun getClientSession(userId: UUID): IbkrClientSession = runBlocking {
+        val mutex = m_UserLocks[userId] ?: throw IllegalArgumentException("No active IBKR session for user with ID:{${userId}}")
+
+        mutex.withLock {
+            throwIfShuttingDown()
+            val session = m_Sessions[userId] ?: throw IllegalArgumentException("No active IBKR session for user with ID:{${userId}}")
+            if(!session.isActive) session.start()
+            session
+        }
+    }
+
+    //===========================================================//
+
+    fun isActive(userId: UUID): Boolean = runBlocking {
+        val mutex = m_UserLocks[userId] ?: throw IllegalArgumentException("No active IBKR session for user with ID:{${userId}}")
+
+        mutex.withLock {
+            throwIfShuttingDown()
+            m_Sessions[userId]!!.isActive
+        }
+    }
+
+    //===========================================================//
+
+    fun disconnect(userId: UUID) = runBlocking {
+        val mutex = m_UserLocks[userId] ?: throw IllegalArgumentException("No active IBKR session for user with ID:{${userId}}")
+
+        mutex.withLock {
+            throwIfShuttingDown()
+            m_Sessions.remove(userId)!!.stop()
+            m_UserLocks.remove(userId)
+        }
+    }
+
+    //===========================================================//
+
+    @PreDestroy
+    fun shutdown() = runBlocking {
+        m_UserLocks.values.forEach { it.lock() }
+        m_IsShuttingDown.store(true)
+
+        m_Sessions.values.forEach {
+            try {
+                it.stop()
+            }
+            catch (e: Exception) {
+                m_Logger.info("$e")
+            }
+        }
+
+        m_UserLocks.clear()
+        m_Sessions.clear()
+
+        m_Logger.info("IBKR session manager is shutdown successfully.")
     }
 
     //===========================================================//
     //===========================================================//
     // Private Method(s)
 
-    @OptIn(ExperimentalAtomicApi::class)
     private fun throwIfShuttingDown() {
         if (m_IsShuttingDown.load()) throw IllegalStateException("IBKR session manager has already been shutdown.")
     }
