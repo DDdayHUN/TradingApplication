@@ -1,0 +1,21 @@
+services:
+  ib-gateway:
+    image: ghcr.io/gnzsnz/ib-gateway:stable
+    container_name: ib-gateway
+
+    restart: unless-stopped
+
+    environment:
+      TWS_USERID: ${TWS_USERID}
+      TWS_PASSWORD: ${TWS_PASSWORD}
+      VNC_SERVER_PASSWORD: ${VNC_SERVER_PASSWORD}
+
+      TRADING_MODE: paper
+      READ_ONLY_API: "no"
+
+      AUTO_RESTART_TIME: "11:59 PM"
+      TIME_ZONE: Europe/Budapest
+
+    ports:
+      - "127.0.0.1:4002:4004"
+      - "127.0.0.1:5900:5900"
