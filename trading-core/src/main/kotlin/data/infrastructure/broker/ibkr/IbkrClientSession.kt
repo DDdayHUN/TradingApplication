@@ -28,7 +28,6 @@ class IbkrClientSession : IbkrInterfaceWrapper {
 
     val userId: UUID
     val clientId: Int
-    val isActive: Boolean get() = checkHealth()
 
     //===========================================================//
     //===========================================================//
@@ -74,8 +73,8 @@ class IbkrClientSession : IbkrInterfaceWrapper {
     //===========================================================//
     // Public Method(s)
 
-    suspend fun start() {
-        if(isActive) return
+    fun start() = runBlocking {
+        if(isActive()) return@runBlocking
 
         repeat(m_MaxRetryAttempts) {
             val attempt = it + 1
@@ -113,7 +112,7 @@ class IbkrClientSession : IbkrInterfaceWrapper {
 
                 m_IsActive.store(true)
                 m_Logger.info("Connecting to IBKR gateway is successful for user with ID:{${userId}}")
-                return
+                return@runBlocking
             }
             catch(e: Exception) {
                 if(m_AwaitInitAccountSummary.isCompleted) m_Client.cancelAccountSummary(clientId)
@@ -134,8 +133,15 @@ class IbkrClientSession : IbkrInterfaceWrapper {
 
     //===========================================================//
 
+    fun isActive(): Boolean {
+        if(m_ReaderFailed.load()) stop()
+        return m_IsActive.load()
+    }
+
+    //===========================================================//
+
     fun stop() {
-        if(!isActive) return
+        if(!isActive()) return
         m_IsActive.store(false)
 
         m_Client.cancelAccountSummary(clientId)
@@ -154,7 +160,7 @@ class IbkrClientSession : IbkrInterfaceWrapper {
     //===========================================================//
 
     fun placeOrder(orderId: Int, contract: Contract, order: Order) {
-        check(isActive) { "IBKR session is not active for user with ID:{${userId}}" }
+        check(isActive()) { "IBKR session is not active for user with ID:{${userId}}" }
         check(m_NextOrderId.get() >= 0) { "IBKR has not provided a valid order id for user with ID:{${userId}}" }
 
         m_Client.placeOrder(
@@ -176,7 +182,7 @@ class IbkrClientSession : IbkrInterfaceWrapper {
     //===========================================================//
 
     fun getAccountSummary(): IbkrPortfolioAccountSummary {
-        check(isActive) { "IBKR session is not active for user with ID:{${userId}}" }
+        check(isActive()) { "IBKR session is not active for user with ID:{${userId}}" }
 
         return IbkrPortfolioAccountSummary(
             availableCapital = m_LatestAvailableFunds,
@@ -187,7 +193,7 @@ class IbkrClientSession : IbkrInterfaceWrapper {
     //===========================================================//
 
     fun getCurrentPrice(ticker: String, currency: String): Double = runBlocking {
-        check(isActive) { "IBKR session is not active for user with ID:{${userId}}" }
+        check(isActive()) { "IBKR session is not active for user with ID:{${userId}}" }
 
         val requestId = m_MarketDataRequestId.getAndIncrement()
         val result = CompletableDeferred<Double>()
@@ -225,7 +231,7 @@ class IbkrClientSession : IbkrInterfaceWrapper {
     //===========================================================//
 
     fun getHistoricalData(identifier: SecurityIdentifier, from: Instant, to: Instant): List<IbkrHistoricalBar> = runBlocking {
-        check(isActive) { "IBKR session is not active for user with ID:{${userId}}" }
+        check(isActive()) { "IBKR session is not active for user with ID:{${userId}}" }
 
         val requestId =
             m_HistoricalDataRequestId.getAndIncrement()
@@ -272,7 +278,7 @@ class IbkrClientSession : IbkrInterfaceWrapper {
     //===========================================================//
 
     fun requestOpenOrders() {
-        check(isActive) { "IBKR session is not active for user with ID:{${userId}}" }
+        check(isActive()) { "IBKR session is not active for user with ID:{${userId}}" }
         m_Logger.debug("Requesting current IBKR open orders")
         m_Client.reqOpenOrders()
     }
@@ -280,7 +286,7 @@ class IbkrClientSession : IbkrInterfaceWrapper {
     //===========================================================//
 
     fun reserveOrderId(): Int {
-        check(isActive) { "IBKR session is not active for user with ID:{${userId}}" }
+        check(isActive()) { "IBKR session is not active for user with ID:{${userId}}" }
 
         val orderId = m_NextOrderId.getAndIncrement()
         check(orderId >= 0) { "IBKR has not provided a valid order id for user with ID:{${userId}}" }
@@ -598,13 +604,6 @@ class IbkrClientSession : IbkrInterfaceWrapper {
         )
 
         return m_HistoricalEndDateFormatter.format(javaInstant)
-    }
-
-    //===========================================================//
-
-    private fun checkHealth(): Boolean {
-        if(m_ReaderFailed.load()) stop()
-        return m_IsActive.load()
     }
 
     //===========================================================//
