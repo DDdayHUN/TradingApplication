@@ -1,15 +1,9 @@
 package data.repository.historical_data.json.yahoo
 
-import data.repository.historical_data.HistoricalMarketDataDto
 import data.repository.historical_data.IHistoricalMarketDataProvider
 import data.repository.loadFromFile
 import domain.market.security.SecurityHistory
 import domain.market.security.SecurityIdentifier
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.withContext
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.stereotype.Component
 import java.io.File
@@ -45,13 +39,14 @@ internal object YahooHistoricalMarketDataRepository : IHistoricalMarketDataProvi
     //===========================================================//
     // Public Method(s)
 
-    override suspend fun getBySecurityIdentifier(
+    override fun getBySecurityIdentifier(
         securityIdentifier: SecurityIdentifier,
         from: Instant,
         to: Instant
     ): Result<List<SecurityHistory>> {
         return runCatching {
-            val data = getBySecurityIdentifier(securityIdentifier)
+            val targetFile = s_SecurityToFileMap[securityIdentifier] ?: throw IllegalArgumentException("There is no file with the given identifier")
+            val data = loadFromFile<YahooMarketDataDto>(targetFile).toHistoricalMarketDataDto()
 
             data.history
                 .filter { it.date in from..to }
@@ -63,20 +58,9 @@ internal object YahooHistoricalMarketDataRepository : IHistoricalMarketDataProvi
 
     //===========================================================//
 
-    override suspend fun getAllSecurityIdentifiers(): Result<List<SecurityIdentifier>> {
+    override fun getAllSecurityIdentifiers(): Result<List<SecurityIdentifier>> {
         return runCatching {
             s_SecurityToFileMap.keys.toList()
         }
-    }
-
-    //===========================================================//
-    //===========================================================//
-    // Private Method(s)
-
-    private fun getBySecurityIdentifier(securityIdentifier: SecurityIdentifier): HistoricalMarketDataDto {
-        val targetFile = s_SecurityToFileMap[securityIdentifier]
-
-        require(targetFile != null) { "There is no file with the given identifier" }
-        return loadFromFile<YahooMarketDataDto>(targetFile).toHistoricalMarketDataDto()
     }
 }

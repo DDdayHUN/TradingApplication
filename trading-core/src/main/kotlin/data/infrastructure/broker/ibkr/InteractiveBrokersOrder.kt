@@ -13,7 +13,7 @@ data class InteractiveBrokersOrder(
     enum class Status {
         PENDING,
         SUBMITTED,
-        PRE_SUBMITTED,
+        PENDING_SUBMIT,
         FILLED,
         CANCELLED,
         INACTIVE,

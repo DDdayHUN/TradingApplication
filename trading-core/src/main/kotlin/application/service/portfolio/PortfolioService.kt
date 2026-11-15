@@ -25,7 +25,7 @@ class PortfolioService(
     // Public Method(s)
 
     @Transactional
-    override suspend fun updatePortfolio(portfolio: Portfolio): PortfolioEntity {
+    override fun updatePortfolio(portfolio: Portfolio): PortfolioEntity {
         val portfolioEntity = portfolioRepository.getById(portfolio.id).getOrThrow()
         val domainTradersById = portfolio.traders.associateBy { it.id }
         val entityTradersById = portfolioEntity.traders.associateBy { it.id }

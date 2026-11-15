@@ -6,6 +6,7 @@ import com.google.gson.JsonSyntaxException
 import data.network.httpGetRequestBuilder
 import domain.market.security.SecurityIdentifier
 import kotlinx.coroutines.future.await
+import kotlinx.coroutines.runBlocking
 import org.springframework.stereotype.Component
 import java.io.IOException
 import java.net.URLEncoder
@@ -48,7 +49,7 @@ class FinnhubClient (
      * @return [Result] containing finnhub quote dto.
      */
 
-    suspend fun getQuoteAsync(identifier: SecurityIdentifier): Result<FinnhubQuoteResponseDto> {
+    fun getQuote(identifier: SecurityIdentifier): Result<FinnhubQuoteResponseDto> = runBlocking {
         val ticker = identifier.tickerSymbol
         val encodedTicker = URLEncoder.encode(ticker, StandardCharsets.UTF_8)
 
@@ -56,17 +57,17 @@ class FinnhubClient (
             getJsonAsync<FinnhubQuoteResponseDto>("/quote?symbol=$encodedTicker")
 
         if (tickerResult.isSuccess) {
-            return tickerResult
+            return@runBlocking tickerResult
         }
 
         val symbol = getSymbolAsync(identifier.isin).getOrElse {
-            return Result.failure(it)
+            return@runBlocking Result.failure(it)
         }
 
         val encodedSymbol =
             URLEncoder.encode(symbol, StandardCharsets.UTF_8)
 
-        return getJsonAsync("/quote?symbol=$encodedSymbol")
+        return@runBlocking getJsonAsync("/quote?symbol=$encodedSymbol")
     }
 
     /*===================================================*/

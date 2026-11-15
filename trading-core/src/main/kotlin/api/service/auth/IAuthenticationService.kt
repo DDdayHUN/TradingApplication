@@ -3,6 +3,6 @@ package api.service.auth
 import java.util.UUID
 
 interface IAuthenticationService {
-    suspend fun currentUser(): UUID
-    suspend fun createUser(): UUID
+    fun currentUser(): UUID
+    fun createUser(): UUID
 }

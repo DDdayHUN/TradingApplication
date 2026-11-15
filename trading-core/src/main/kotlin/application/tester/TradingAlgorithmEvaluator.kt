@@ -11,9 +11,12 @@ import domain.utils.Math.median
 import domain.utils.Math.top
 import domain.utils.Math.trim
 import format
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import java.time.Duration
 import java.time.ZoneOffset
 import kotlin.collections.component1
@@ -50,13 +53,13 @@ class TradingAlgorithmEvaluator {
     //===========================================================//
     // Public Method(s)
 
-    suspend fun runEvaluationOnAll(): Output {
+    fun runEvaluationOnAll(): Output {
         return runEvaluation(m_Provider.getAllSecurityIdentifiers().getOrThrow())
     }
 
     //===========================================================//
 
-    suspend fun runEvaluation(securityIdentifiers: List<SecurityIdentifier>): Output = coroutineScope {
+    fun runEvaluation(securityIdentifiers: List<SecurityIdentifier>): Output = runBlocking {
         val timePeriods = listOf(
             TimePeriod.Year10,
             TimePeriod.Year5,
@@ -68,7 +71,7 @@ class TradingAlgorithmEvaluator {
         val results = timePeriods
             .mapNotNull { years(it, securityIdentifiers) }
 
-        return@coroutineScope Output(results)
+        return@runBlocking Output(results)
     }
 
     //===========================================================//
@@ -79,7 +82,7 @@ class TradingAlgorithmEvaluator {
     private suspend fun years(
         cycle: TimePeriod,
         listOfSecurityIdentifiers: List<SecurityIdentifier>
-    ): Pair<TimePeriod, EvaluationStatistics>? = coroutineScope {
+    ): Pair<TimePeriod, EvaluationStatistics>? = withContext(Dispatchers.Default) {
         val zone = ZoneOffset.UTC
         val windowSizeYears = cycle.toInt()
 
@@ -93,7 +96,7 @@ class TradingAlgorithmEvaluator {
             .atZone(zone)
             .year
 
-        if ((endYear - windowSizeYears) < startYear) return@coroutineScope null
+        if ((endYear - windowSizeYears) < startYear) return@withContext null
 
         val source = listOfSecurityIdentifiers
             .map { securityIdentifier ->
@@ -127,7 +130,7 @@ class TradingAlgorithmEvaluator {
             source = source,
         )
 
-        return@coroutineScope Pair(cycle, evaluationStatistic)
+        return@withContext Pair(cycle, evaluationStatistic)
     }
 
     //===========================================================//

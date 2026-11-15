@@ -5,5 +5,5 @@ import domain.Portfolio
 import java.util.*
 
 interface IPortfolioService {
-    suspend fun updatePortfolio(portfolio: Portfolio): PortfolioEntity
+    fun updatePortfolio(portfolio: Portfolio): PortfolioEntity
 }

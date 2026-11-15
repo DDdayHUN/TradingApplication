@@ -13,7 +13,7 @@ class UserRepository(
     //===========================================================//
     // Public Method(s)
 
-    override suspend fun save(user: UserEntity): Result<UserEntity> {
+    override fun save(user: UserEntity): Result<UserEntity> {
         return runCatching {
             repository.save(user)
         }
@@ -21,7 +21,7 @@ class UserRepository(
 
     //===========================================================//
 
-    override suspend fun saveAll(users: Iterable<UserEntity>): Result<List<UserEntity>> {
+    override fun saveAll(users: Iterable<UserEntity>): Result<List<UserEntity>> {
         return runCatching {
             repository.saveAll(users)
         }
@@ -29,7 +29,7 @@ class UserRepository(
 
     //===========================================================//
 
-    override suspend fun getById(userId: UUID): Result<UserEntity> {
+    override fun getById(userId: UUID): Result<UserEntity> {
         return runCatching {
             val entity = repository.findById(userId)
                 .orElseThrow { UserNotFoundException(userId) }
@@ -40,7 +40,7 @@ class UserRepository(
 
     //===========================================================//
 
-    override suspend fun getAllById(userIds: Iterable<UUID>): Result<List<UserEntity>> {
+    override fun getAllById(userIds: Iterable<UUID>): Result<List<UserEntity>> {
         return runCatching {
             repository.findAllById(userIds)
         }
@@ -48,7 +48,7 @@ class UserRepository(
 
     //===========================================================//
 
-    override suspend fun getAll(): Result<List<UserEntity>> {
+    override fun getAll(): Result<List<UserEntity>> {
         return runCatching {
             repository.findAll()
         }
@@ -56,7 +56,7 @@ class UserRepository(
 
     //===========================================================//
 
-    override suspend fun deleteById(userId: UUID): Result<Unit> {
+    override fun deleteById(userId: UUID): Result<Unit> {
         return runCatching {
             repository.deleteById(userId)
         }
@@ -64,7 +64,7 @@ class UserRepository(
 
     //===========================================================//
 
-    override suspend fun deleteAllById(userIds: Iterable<UUID>): Result<Unit> {
+    override fun deleteAllById(userIds: Iterable<UUID>): Result<Unit> {
         return runCatching {
             repository.deleteAllById(userIds)
         }
@@ -72,7 +72,7 @@ class UserRepository(
 
     //===========================================================//
 
-    override suspend fun deleteAll(): Result<Unit> {
+    override fun deleteAll(): Result<Unit> {
         return runCatching {
             repository.deleteAll()
         }

@@ -24,7 +24,7 @@ class IbkrController(
         val userId = authService.currentUser()
 
         return ResponseEntity.ok(
-            ibkrSessionManager.isConnected(userId)
+            ibkrSessionManager.isActive(userId)
         )
     }
 
@@ -36,12 +36,12 @@ class IbkrController(
     suspend fun ibkrConnect(@RequestBody request: ConnectIbkrRequest): ResponseEntity<Boolean> {
         val userId = authService.currentUser()
 
-        ibkrSessionManager.connect(
+        ibkrSessionManager.startClientSession(
             userId = userId,
             port = request.port
         )
 
-        val response = ibkrSessionManager.isConnected(userId)
+        val response = ibkrSessionManager.isActive(userId)
 
         return ResponseEntity.ok(response)
     }
@@ -54,7 +54,7 @@ class IbkrController(
 
         ibkrSessionManager.disconnect(userId)
 
-        val response = ibkrSessionManager.isConnected(userId)
+        val response = ibkrSessionManager.isActive(userId)
         return ResponseEntity.ok(response)
     }
 }
