@@ -103,10 +103,7 @@ class TradingAlgorithmBackTester {
     //===========================================================//
 
     private fun internalRunBackTest(): Output {
-        for (history in m_HistoryWeRunAgainst) {
-            val currentPrice = history.closingPrice
-            runOneIteration(currentPrice)
-        }
+        m_HistoryWeRunAgainst.forEach { runOneIteration(it) }
 
         forceSell()
 
@@ -157,7 +154,10 @@ class TradingAlgorithmBackTester {
 
     //===========================================================//
 
-    private fun runOneIteration(currentPrice: Double) {
+    private fun runOneIteration(history: SecurityHistory) {
+        val currentPrice = history.closingPrice
+        val timestamp = history.timestamp.toJavaInstant()
+
         val output = m_TradingAlgorithm.run(m_Holdings, m_CurrentCapital, currentPrice)
 
         if(output.buy != null) {
@@ -166,7 +166,8 @@ class TradingAlgorithmBackTester {
                     traderId = m_TraderId,
                     securityIdentifier = m_SecurityIdentifier,
                     signal = TradingOrder.Signal.Buy(output.buy.amount),
-                    atPrice = currentPrice
+                    atPrice = currentPrice,
+                    createdAt = timestamp,
                 )
             )
         }
@@ -180,7 +181,8 @@ class TradingAlgorithmBackTester {
                     traderId = m_TraderId,
                     securityIdentifier = m_SecurityIdentifier,
                     signal = TradingOrder.Signal.Sell(sellHoldings),
-                    atPrice = currentPrice
+                    atPrice = currentPrice,
+                    createdAt = timestamp,
                 )
             )
         }

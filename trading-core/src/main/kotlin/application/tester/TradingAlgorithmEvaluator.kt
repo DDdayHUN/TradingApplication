@@ -14,6 +14,7 @@ import format
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.runBlocking
 import java.time.Duration
 import java.time.ZoneOffset
 import kotlin.collections.component1
@@ -50,13 +51,13 @@ class TradingAlgorithmEvaluator {
     //===========================================================//
     // Public Method(s)
 
-    suspend fun runEvaluationOnAll(): Output {
+    fun runEvaluationOnAll(): Output {
         return runEvaluation(m_Provider.getAllSecurityIdentifiers().getOrThrow())
     }
 
     //===========================================================//
 
-    suspend fun runEvaluation(securityIdentifiers: List<SecurityIdentifier>): Output = coroutineScope {
+    fun runEvaluation(securityIdentifiers: List<SecurityIdentifier>): Output = runBlocking {
         val timePeriods = listOf(
             TimePeriod.Year10,
             TimePeriod.Year5,
@@ -68,7 +69,7 @@ class TradingAlgorithmEvaluator {
         val results = timePeriods
             .mapNotNull { years(it, securityIdentifiers) }
 
-        return@coroutineScope Output(results)
+        return@runBlocking Output(results)
     }
 
     //===========================================================//
