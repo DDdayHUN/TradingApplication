@@ -87,7 +87,7 @@ class IbkrClientSession : IbkrInterfaceWrapper {
             try {
                 // Connect to gateway
                 m_AwaitInitOrderId = CompletableDeferred()
-                withTimeout(10_000.milliseconds) {
+                withTimeout(1_000.milliseconds) {
 
                     m_Client.eConnect(m_Host, m_Port, clientId)
                     if(!m_Client.isConnected) throw IllegalStateException("Could not connect to IBKR Gateway")
@@ -100,7 +100,7 @@ class IbkrClientSession : IbkrInterfaceWrapper {
 
                 // Subscribe to accountSummary
                 m_AwaitInitAccountSummary = CompletableDeferred()
-                withTimeout(10_000.milliseconds) {
+                withTimeout(1_000.milliseconds) {
                     m_Client.reqAccountSummary(
                         clientId,
                         "All",
