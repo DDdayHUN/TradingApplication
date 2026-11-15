@@ -9,6 +9,7 @@ import data.infrastructure.broker.ibkr.sql.user.InteractiveBrokersUserEntity
 import data.repository.user.IUserRepository
 import jakarta.annotation.PreDestroy
 import org.springframework.stereotype.Component
+import org.springframework.stereotype.Service
 import java.util.*
 import java.util.concurrent.locks.ReentrantLock
 import java.util.concurrent.locks.ReentrantReadWriteLock
@@ -19,21 +20,21 @@ import kotlin.concurrent.*
 
 @Component
 class InteractiveBrokerSessionManager(
+    private val ibkrOrderHandlerService: IbkrOrderHandlerService,
     private val ibkrUserRepository: IInteractiveBrokersUserRepository,
     private val userRepository: IUserRepository,
     private val config: IbkrConfig,
-
-    private val traderService: ITraderService,
-    private val ibkrOrderRepository: IInteractiveBrokersOrderRepository,
 ) {
     //===========================================================//
     //===========================================================//
     // Private Field(s)
 
+    private val HASH_ARRAY_SIZE: Int = 32
+
     private val m_Logger = logger<InteractiveBrokerSessionManager>()
 
     private val m_Sessions = HashMap<UUID, IbkrClientSession>()
-    private val m_UserLocks = Array(256) { ReentrantLock() }
+    private val m_UserLocks = Array(HASH_ARRAY_SIZE) { ReentrantLock() }
     private val m_SessionManagerLock = ReentrantReadWriteLock()
 
     private var m_IsShuttingDown: Boolean = false
@@ -64,7 +65,7 @@ class InteractiveBrokerSessionManager(
                             clientId = ibkrUserEntity.clientId,
                             host = config.host,
                             port = port,
-                            orderHandlerService = IbkrOrderHandlerService(traderService, ibkrOrderRepository)
+                            orderHandlerService = ibkrOrderHandlerService
                         )
 
                         clientSession.start()

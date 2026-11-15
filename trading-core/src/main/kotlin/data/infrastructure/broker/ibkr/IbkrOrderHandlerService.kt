@@ -7,16 +7,15 @@ import data.infrastructure.broker.ibkr.sql.order.IInteractiveBrokersOrderReposit
 import data.repository.order.sql.TradingOrderEntity
 import data.repository.security.toDomain
 import kotlinx.coroutines.runBlocking
+import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
 
 //===========================================================//
 //===========================================================//
-// NOTE : This class is purposefully left unmanaged by Spring,
-//        we instantiate and manage this class ourselves,
-//        also this class is marked 'open' because of @Transactional.
 
-open class IbkrOrderHandlerService(
+@Component
+class IbkrOrderHandlerService(
     private val traderService: ITraderService,
     private val ibkrOrderRepository: IInteractiveBrokersOrderRepository
 ) {
@@ -32,7 +31,7 @@ open class IbkrOrderHandlerService(
     // Public Method(s)
 
     @Transactional
-    open fun handle(orderEvent: OrderEvent) = runBlocking {
+    fun handle(orderEvent: OrderEvent) = runBlocking {
         when (orderEvent) {
             is OrderEvent.Pending       -> orderPending(orderEvent)
 
