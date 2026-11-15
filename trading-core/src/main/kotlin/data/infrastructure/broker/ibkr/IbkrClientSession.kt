@@ -4,18 +4,23 @@ import application.logging.logger
 import com.ib.client.*
 import com.ib.client.protobuf.*
 import domain.market.security.SecurityIdentifier
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.withTimeout
-import org.springframework.context.ApplicationEventPublisher
+import kotlinx.coroutines.*
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.concurrent.atomics.AtomicBoolean
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.properties.Delegates
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 
+//===========================================================//
+//===========================================================//
+// NOTE : Multithreading overengineering at its finest, and it probably doesn't even work correctly :)
+
+@OptIn(ExperimentalAtomicApi::class)
 class IbkrClientSession : IbkrInterfaceWrapper {
     //===========================================================//
     //===========================================================//
@@ -30,184 +35,170 @@ class IbkrClientSession : IbkrInterfaceWrapper {
 
     private val m_Host: String
     private val m_Port: Int
-    private val m_EventPublisher: ApplicationEventPublisher
+    private val m_OrderHandlerService: IbkrOrderHandlerService
+
+    private val m_Logger = logger<IbkrClientSession>()
 
     //===========================================================//
 
-    private val m_Logger = logger<IbkrClientSession>()
+    private var m_IsActive = AtomicBoolean(false)
+    private var m_ReaderFailed = AtomicBoolean(false)
+
+    private val m_MaxRetryAttempts: Int = 5
+    private var m_AwaitInitOrderId = CompletableDeferred<Unit>()
+    private var m_AwaitInitAccountSummary = CompletableDeferred<Unit>()
+
     private val m_Signal = EJavaSignal()
-    private val client = EClientSocket(this, m_Signal)
-    private var reader: EReader? = null
-    private var readerThread: Thread? = null
-    private val nextOrderId = AtomicInteger(-1)
-    private var readySignal = CompletableDeferred<Unit>()
-    private val marketDataRequestId = AtomicInteger(1_000)
-    private val pendingPrices = ConcurrentHashMap<Int, CompletableDeferred<Double>>()
+    private val m_Client = EClientSocket(this, m_Signal)
 
-    private val accountSummaryRequestId = 2_000
+    private var m_Reader: EReader? = null
+    private var m_ReaderThread: Thread? = null
 
-    @Volatile
-    private var latestAvailableFunds: Double? = null
+    //===========================================================//
 
-    @Volatile
-    private var latestNetLiquidation: Double? = null
+    private val m_NextOrderId = AtomicInteger(-1)
 
-    private val historicalDataRequestId = AtomicInteger(3_000)
-    private val pendingHistoricalData = ConcurrentHashMap<Int, HistoricalDataRequest>()
+    private var m_LatestAvailableFunds by Delegates.notNull<Double>()
+    private var m_LatestNetLiquidation by Delegates.notNull<Double>()
 
-    private val historicalEndDateFormatter = DateTimeFormatter.ofPattern("yyyyMMdd HH:mm:ss 'UTC'").withZone(ZoneOffset.UTC)!!
+    private val m_MarketDataRequestId = AtomicInteger(0)
+    private val m_PendingPrices = ConcurrentHashMap<Int, CompletableDeferred<Double>>()
+
+    private val m_HistoricalDataRequestId = AtomicInteger(3_000)
+    private val m_PendingHistoricalData = ConcurrentHashMap<Int, HistoricalDataRequest>()
+
+    private val m_HistoricalEndDateFormatter = DateTimeFormatter.ofPattern("yyyyMMdd HH:mm:ss 'UTC'").withZone(ZoneOffset.UTC)!!
 
     //===========================================================//
     //===========================================================//
     // Public Method(s)
 
-    suspend fun connect(maxAttempts: Int = 5) {
-        if(client.isConnected && nextOrderId.get() >= 0) {
-            m_Logger.warn("IBKR client is already connected and ready")
-            return
-        }
+    fun start() = runBlocking {
+        if(isActive()) return@runBlocking
 
-        repeat(maxAttempts) { attempt ->
-            try{
-                m_Logger.info("Connecting to IBKR attemp={}/{} host={}, port={} clientId={}",
-                    attempt + 1, maxAttempts, m_Host, m_Port, clientId)
+        repeat(m_MaxRetryAttempts) {
+            val attempt = it + 1
 
-                nextOrderId.set(-1)
-                readySignal = CompletableDeferred()
+            m_Logger.info(
+                "Trying to establish session to IBKR gateway for user with ID:{{}}, ClientId:{{}}, Attempt:{{}/{}}, Host:{{}}, Port:{{}}",
+                userId,clientId, attempt, m_MaxRetryAttempts, m_Host, m_Port
+            )
 
-                if(client.isConnected) {
-                    client.eDisconnect()
+            try {
+                // Connect to gateway
+                m_AwaitInitOrderId = CompletableDeferred()
+                withTimeout(1_000.milliseconds) {
+
+                    m_Client.eConnect(m_Host, m_Port, clientId)
+                    if(!m_Client.isConnected) throw IllegalStateException("Could not connect to IBKR Gateway")
+
+                    startEReaderAndReaderThread()
+
+                    m_AwaitInitOrderId.await()
+                    if(m_NextOrderId.get() == -1) throw IllegalStateException("IBKR has no nextOrderId")
                 }
 
-                client.eConnect(m_Host, m_Port, clientId)
-
-                if(!client.isConnected) {
-                    throw IllegalStateException(
-                        "Could not connect to IBKR Gateway"
+                // Subscribe to accountSummary
+                m_AwaitInitAccountSummary = CompletableDeferred()
+                withTimeout(1_000.milliseconds) {
+                    m_Client.reqAccountSummary(
+                        clientId,
+                        "All",
+                        "AvailableFunds,NetLiquidation"
                     )
+
+                    m_AwaitInitAccountSummary.await()
                 }
 
-                startMessageReader()
+                m_IsActive.store(true)
+                m_Logger.info("Connecting to IBKR gateway is successful for user with ID:{${userId}}")
+                return@runBlocking
+            }
+            catch(e: Exception) {
+                if(m_AwaitInitAccountSummary.isCompleted) m_Client.cancelAccountSummary(clientId)
+                if(m_AwaitInitOrderId.isCompleted) m_NextOrderId.set(-1)
+                if(m_Client.isConnected) m_Client.eDisconnect()
 
-                withTimeout(10_000.milliseconds) {
-                    readySignal.await()
-                }
+                stopEReaderAndReaderThread()
 
-                m_Logger.info("IBKR client is ready")
-
-                subscribeAccountSummary()
-                return
-            } catch(e: Exception) {
-                m_Logger.warn("IBKR conntection attempt {}/{} failed",
-                    attempt + 1, maxAttempts, e)
-
-                if(client.isConnected) {
-                    client.eDisconnect()
-                }
-
-                readerThread?.interrupt()
-                readerThread = null
-                reader = null
-
-                nextOrderId.set(-1)
-
-                if(attempt == maxAttempts - 1) {
+                if(attempt >= m_MaxRetryAttempts) {
+                    m_Logger.warn("Unable to connect to IBKR gateway for user with ID:{${userId}}")
                     throw e
                 }
 
-                delay(10_000.milliseconds)
+                delay(3_000.milliseconds)
             }
         }
     }
 
     //===========================================================//
 
-    fun isConnected(): Boolean = client.isConnected
-
-    //===========================================================//
-
-    fun disconnect() {
-        if(!client.isConnected) {
-            m_Logger.debug("IBKR client is already disconnected")
-            return
-        }
-
-        m_Logger.info("Disconnecting from IBKR Gateway")
-        client.cancelAccountSummary(
-            accountSummaryRequestId
-        )
-
-        client.eDisconnect()
-
-        readerThread?.interrupt()
-        readerThread = null
-        reader = null
-        nextOrderId.set(-1)
-        pendingPrices.values.forEach { pending -> pending.cancel() }
-        pendingPrices.clear()
-        pendingHistoricalData.values.forEach {pending ->pending.result.cancel()}
-        pendingHistoricalData.clear()
-
+    fun isActive(): Boolean {
+        if(m_ReaderFailed.load()) stop()
+        return m_IsActive.load()
     }
 
     //===========================================================//
 
-    fun placeOrder(orderId: Int, contract: Contract, order: Order): Int {
-        check(client.isConnected){
-            "IBKR client is not connected"
-        }
+    fun stop() {
+        if(!isActive()) return
+        m_IsActive.store(false)
 
-        check(nextOrderId.get() >= 0) {
-            "IBKR has not provided a valid order id"
-        }
+        m_Client.cancelAccountSummary(clientId)
+        m_Client.eDisconnect()
+        stopEReaderAndReaderThread()
 
-        m_Logger.info(
-            "Submitting IBKR order orderId={} symbol={} action={} quantity={}",
-            orderId,
-            contract.symbol(),
-            order.action(),
-            order.totalQuantity()
-        )
+        m_NextOrderId.set(-1)
+        m_PendingPrices.values.forEach { pending -> pending.cancel() }
+        m_PendingPrices.clear()
+        m_PendingHistoricalData.values.forEach { pending ->pending.result.cancel()}
+        m_PendingHistoricalData.clear()
 
-        client.placeOrder(
+        m_Logger.info("Disconnected from IBKR Gateway for user with ID:{${userId}}")
+    }
+
+    //===========================================================//
+
+    fun placeOrder(orderId: Int, contract: Contract, order: Order) {
+        check(isActive()) { "IBKR session is not active for user with ID:{${userId}}" }
+        check(m_NextOrderId.get() >= 0) { "IBKR has not provided a valid order id for user with ID:{${userId}}" }
+
+        m_Client.placeOrder(
             orderId,
             contract,
             order
         )
 
-        return orderId
-    }
-
-    //===========================================================//
-
-    fun getAccountSummary(): IbkrPortfolioAccountSummary {
-        val availableFunds = latestAvailableFunds
-            ?: throw IllegalStateException(
-                "IBKR AvailableFunds has not been received yet"
-            )
-
-        val netLiquidation = latestNetLiquidation
-            ?: throw IllegalStateException(
-                "IBKR NetLiquidation has not been received yet"
-            )
-
-        return IbkrPortfolioAccountSummary(
-            availableCapital = availableFunds,
-            netLiquidation = netLiquidation
+        m_Logger.info(
+            "IBKR order submitted for user with ID:{{}}, OrderId:{{}}, Symbol:{{}}, Action:{{}}, Quantity:{{}}",
+            userId,
+            orderId,
+            contract.symbol(),
+            order.action(),
+            order.totalQuantity()
         )
     }
 
     //===========================================================//
 
-    suspend fun getCurrentPrice(ticker: String, currency: String): Double {
-        check(client.isConnected){
-            "IBKR client is not connected"
-        }
+    fun getAccountSummary(): IbkrPortfolioAccountSummary {
+        check(isActive()) { "IBKR session is not active for user with ID:{${userId}}" }
 
-        val requestId = marketDataRequestId.getAndIncrement()
+        return IbkrPortfolioAccountSummary(
+            availableCapital = m_LatestAvailableFunds,
+            netLiquidation = m_LatestNetLiquidation
+        )
+    }
+
+    //===========================================================//
+
+    fun getCurrentPrice(ticker: String, currency: String): Double = runBlocking {
+        check(isActive()) { "IBKR session is not active for user with ID:{${userId}}" }
+
+        val requestId = m_MarketDataRequestId.getAndIncrement()
         val result = CompletableDeferred<Double>()
 
-        pendingPrices[requestId] = result
+        m_PendingPrices[requestId] = result
         val contract = Contract().apply{
             symbol(ticker)
             secType("STK")
@@ -215,9 +206,9 @@ class IbkrClientSession : IbkrInterfaceWrapper {
             currency(currency)
         }
 
-        client.reqMarketDataType(3)
+        m_Client.reqMarketDataType(3)
 
-        client.reqMktData(
+        m_Client.reqMktData(
             requestId,
             contract,
             "",
@@ -226,31 +217,28 @@ class IbkrClientSession : IbkrInterfaceWrapper {
             null
         )
 
-        return try {
+        return@runBlocking try {
             withTimeout(10_000.milliseconds){
                 result.await()
             }
         } finally {
-            pendingPrices.remove(requestId)
-            client.cancelMktData(requestId)
+            m_PendingPrices.remove(requestId)
+            m_Client.cancelMktData(requestId)
             delay(1_000.milliseconds)
         }
     }
 
     //===========================================================//
 
-    suspend fun getHistoricalData(identifier: SecurityIdentifier, from: Instant, to: Instant): List<IbkrHistoricalBar> {
-        check(client.isConnected) {
-            "IBKR client is not connected"
-        }
+    fun getHistoricalData(identifier: SecurityIdentifier, from: Instant, to: Instant): List<IbkrHistoricalBar> = runBlocking {
+        check(isActive()) { "IBKR session is not active for user with ID:{${userId}}" }
 
         val requestId =
-            historicalDataRequestId.getAndIncrement()
+            m_HistoricalDataRequestId.getAndIncrement()
 
-        val result =
-            CompletableDeferred<List<IbkrHistoricalBar>>()
+        val result = CompletableDeferred<List<IbkrHistoricalBar>>()
 
-        pendingHistoricalData[requestId] =
+        m_PendingHistoricalData[requestId] =
             HistoricalDataRequest(
                 result = result
             )
@@ -265,7 +253,7 @@ class IbkrClientSession : IbkrInterfaceWrapper {
         val endDateTime =
             formatHistoricalEndDate(to)
 
-        client.reqHistoricalData(
+        m_Client.reqHistoricalData(
             requestId,
             contract,
             endDateTime,
@@ -278,31 +266,30 @@ class IbkrClientSession : IbkrInterfaceWrapper {
             null
         )
 
-        return try {
+        try {
             withTimeout(30_000.milliseconds) {
                 result.await()
             }
         } finally {
-            pendingHistoricalData.remove(requestId)
+            m_PendingHistoricalData.remove(requestId)
         }
     }
 
     //===========================================================//
 
     fun requestOpenOrders() {
-        check(client.isConnected) {"IBKR client is not connected"}
+        check(isActive()) { "IBKR session is not active for user with ID:{${userId}}" }
         m_Logger.debug("Requesting current IBKR open orders")
-        client.reqOpenOrders()
+        m_Client.reqOpenOrders()
     }
 
     //===========================================================//
 
     fun reserveOrderId(): Int {
-        val orderId = nextOrderId.getAndIncrement()
+        check(isActive()) { "IBKR session is not active for user with ID:{${userId}}" }
 
-        check(orderId >= 0) {
-            "IBKR has not provided a valid order id"
-        }
+        val orderId = m_NextOrderId.getAndIncrement()
+        check(orderId >= 0) { "IBKR has not provided a valid order id for user with ID:{${userId}}" }
 
         return orderId
     }
@@ -310,11 +297,6 @@ class IbkrClientSession : IbkrInterfaceWrapper {
     //===========================================================//
     //===========================================================//
     // Ibkr Method(s)
-
-    override fun connectionClosed() = m_Logger.info("IBKR connection closed")
-    override fun connectAck() = m_Logger.info("IBKR connection acknowledged")
-
-    //===========================================================//
 
     override fun orderStatusProtoBuf(message: OrderStatusProto.OrderStatus?) {
         if(message == null) {
@@ -324,26 +306,39 @@ class IbkrClientSession : IbkrInterfaceWrapper {
 
         when(message.status) {
             "ApiPending", "PendingSubmit" -> {
-                m_EventPublisher.publishEvent(IbkrEvent.OrderPendingEvent(userId, message.orderId))
+                m_OrderHandlerService.handle(
+                    orderEvent = IbkrOrderHandlerService.OrderEvent.Pending(userId, message.orderId)
+                )
             }
             "PreSubmitted" -> {
-                m_EventPublisher.publishEvent(IbkrEvent.OrderPreSubmittedEvent(userId, message.orderId))
+                m_OrderHandlerService.handle(
+                    orderEvent = IbkrOrderHandlerService.OrderEvent.PendingSubmit(userId, message.orderId)
+                )
             }
             "Submitted" -> {
-                m_EventPublisher.publishEvent(IbkrEvent.OrderSubmittedEvent(userId, message.orderId))
+                m_OrderHandlerService.handle(
+                    orderEvent = IbkrOrderHandlerService.OrderEvent.Submitted(userId, message.orderId)
+                )
             }
             "PendingCancel" -> {
-                m_EventPublisher.publishEvent(IbkrEvent.OrderPendingCancelEvent(userId, message.orderId))
+                m_OrderHandlerService.handle(
+                    orderEvent = IbkrOrderHandlerService.OrderEvent.PendingCancel(userId, message.orderId)
+                )
             }
             "Filled" -> {
-                m_EventPublisher.publishEvent(IbkrEvent.OrderFilledEvent(userId, message.orderId, message.filled, message.avgFillPrice))
+                m_OrderHandlerService.handle(
+                    orderEvent = IbkrOrderHandlerService.OrderEvent.Filled(userId, message.orderId, message.filled, averageFillPrice = message.avgFillPrice)
+                )
             }
             "ApiCancelled", "Cancelled" -> {
-                m_EventPublisher.publishEvent(IbkrEvent.OrderCancelledEvent(userId, message.orderId))
+                m_OrderHandlerService.handle(
+                    orderEvent = IbkrOrderHandlerService.OrderEvent.Cancelled(userId, message.orderId)
+                )
             }
+            /*
             "Inactive" -> {
-                m_EventPublisher.publishEvent(IbkrEvent.OrderInactiveEvent(userId, message.orderId))
-            }
+                m_OrderHandlerService.handle(IbkrEvent.OrderInactiveEvent(userId, message.orderId))
+            }*/
         }
     }
 
@@ -458,7 +453,7 @@ class IbkrClientSession : IbkrInterfaceWrapper {
             9,   // CLOSE
             75   // DELAYED_CLOSE
                 -> {
-                pendingPrices[message.reqId]
+                m_PendingPrices[message.reqId]
                     ?.takeIf { !it.isCompleted }
                     ?.complete(message.price)
             }
@@ -490,7 +485,7 @@ class IbkrClientSession : IbkrInterfaceWrapper {
         when (message.tag) {
 
             "AvailableFunds" -> {
-                latestAvailableFunds = value
+                m_LatestAvailableFunds = value
 
                 m_Logger.debug(
                     "IBKR AvailableFunds updated: {}",
@@ -499,7 +494,7 @@ class IbkrClientSession : IbkrInterfaceWrapper {
             }
 
             "NetLiquidation" -> {
-                latestNetLiquidation = value
+                m_LatestNetLiquidation = value
 
                 m_Logger.debug(
                     "IBKR NetLiquidation updated: {}",
@@ -507,6 +502,8 @@ class IbkrClientSession : IbkrInterfaceWrapper {
                 )
             }
         }
+
+        m_AwaitInitAccountSummary.complete(Unit)
     }
 
     //===========================================================//
@@ -519,7 +516,7 @@ class IbkrClientSession : IbkrInterfaceWrapper {
 
     override fun historicalDataProtoBuf(message: HistoricalDataProto.HistoricalData?) {
         if(message == null) return
-        val request = pendingHistoricalData[message.reqId]?:return
+        val request = m_PendingHistoricalData[message.reqId]?:return
 
         message.historicalDataBarsList.forEach {bar ->
             request.bars.add(
@@ -538,7 +535,7 @@ class IbkrClientSession : IbkrInterfaceWrapper {
             return
         }
 
-        val request = pendingHistoricalData[message.reqId]
+        val request = m_PendingHistoricalData[message.reqId]
             ?: return
 
         if(!request.result.isCompleted) {
@@ -552,66 +549,51 @@ class IbkrClientSession : IbkrInterfaceWrapper {
 
     override fun nextValidIdProtoBuf(message: NextValidIdProto.NextValidId?) {
         if(message == null) {
-            m_Logger.warn("Received null IBKR nextValidId protobuf message")
+            m_Logger.warn("IBKR nextValidIdProtobuf message was null")
             return
         }
 
-        nextOrderId.updateAndGet { current ->
+        m_NextOrderId.updateAndGet { current ->
             maxOf(current, message.orderId)
         }
-
-        m_Logger.info("IBKR next valid orderId={}", message.orderId)
-
-        if(!readySignal.isCompleted) {
-            readySignal.complete(Unit)
-        }
+        m_AwaitInitOrderId.complete(Unit)
     }
 
     //===========================================================//
     //===========================================================//
     // Private Method(s)
 
-    private fun subscribeAccountSummary() {
-        check(client.isConnected) {
-            "IBKR client is not connected"
-        }
-
-        client.reqAccountSummary(
-            accountSummaryRequestId,
-            "All",
-            "AvailableFunds,NetLiquidation"
-        )
-
-        m_Logger.info("Subscribed to IBKR account summary")
+    private fun startEReaderAndReaderThread() {
+        m_Reader = EReader(m_Client, m_Signal)
+        m_Reader!!.start()
+        m_ReaderThread = Thread.ofVirtual()
+            .name("ibkr-reader-thread-{${clientId}}")
+            .start {
+                while(true) {
+                    try {
+                        m_Signal.waitForSignal()
+                        m_Reader!!.processMsgs()
+                    }
+                    catch(_: InterruptedException) {
+                        Thread.currentThread().interrupt()
+                        break
+                    }
+                    catch(_: Exception) {
+                        m_Logger.error("Unexpected error in IBKR reader.")
+                        m_ReaderFailed.store(true)
+                        break
+                    }
+                }
+            }
     }
 
     //===========================================================//
 
-    private fun startMessageReader() {
-        m_Logger.debug("Starting IBKR message reader")
-
-        reader = EReader(client, m_Signal)
-
-        reader?.start()
-
-        readerThread = Thread {
-            while(client.isConnected){
-                try{
-                    m_Signal.waitForSignal()
-                    reader?.processMsgs()
-                } catch(e: InterruptedException){
-                    Thread.currentThread().interrupt()
-                    m_Logger.debug("IBKR reader thread interrupted")
-                    break
-                } catch(e: Exception){
-                    m_Logger.error("Unexpected error in IBKR reader thread", e)
-                }
-            }
-        }.apply {
-            name = "ibkr-reader"
-            isDaemon = true
-            start()
-        }
+    private fun stopEReaderAndReaderThread() {
+        m_ReaderThread?.interrupt()
+        m_ReaderThread = null
+        m_Reader?.interrupt()
+        m_Reader = null
     }
 
     //===========================================================//
@@ -621,19 +603,19 @@ class IbkrClientSession : IbkrInterfaceWrapper {
             to.toEpochMilliseconds()
         )
 
-        return historicalEndDateFormatter.format(javaInstant)
+        return m_HistoricalEndDateFormatter.format(javaInstant)
     }
 
     //===========================================================//
     //===========================================================//
     // Constructor(s)
 
-    constructor(userId: UUID, clientId: Int, host: String, port: Int, eventPublisher: ApplicationEventPublisher) {
+    constructor(userId: UUID, clientId: Int, host: String, port: Int, orderHandlerService: IbkrOrderHandlerService) {
         this.userId = userId
         this.clientId = clientId
 
         m_Host = host
         m_Port = port
-        m_EventPublisher = eventPublisher
+        m_OrderHandlerService = orderHandlerService
     }
 }

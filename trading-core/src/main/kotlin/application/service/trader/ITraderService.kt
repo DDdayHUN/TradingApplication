@@ -8,19 +8,19 @@ import domain.trader.TradingOrder
 import java.util.*
 
 interface ITraderService {
-    suspend fun createTrader(portfolioId: UUID, trader: Trader): TraderEntity
-    suspend fun updateTrader(trader: Trader): TraderEntity
-    suspend fun deleteTrader(traderId: UUID)
+    fun createTrader(portfolioId: UUID, trader: Trader): TraderEntity
+    fun updateTrader(trader: Trader): TraderEntity
+    fun deleteTrader(traderId: UUID)
 
-    suspend fun executeAllTrader(userId: UUID): List<TradingOrder>
+    fun executeAllTrader(userId: UUID): List<TradingOrder>
     // TODO [v2.0]: "This must be replaced in future releases, cuz this doesn't support large amounts of users"
-    suspend fun executeAllTrader(): List<TradingOrder>
-    suspend fun forceSellAllHolding(userId: UUID, traderId: UUID): TradingOrder
-    suspend fun forceSellAllHolding(userId: UUID): List<TradingOrder>
+    fun executeAllTrader(): List<TradingOrder>
+    fun forceSellAllHolding(userId: UUID, traderId: UUID): TradingOrder
+    fun forceSellAllHolding(userId: UUID): List<TradingOrder>
 
     // TODO [v1.0] : Move this into TradingOrderService or a more related service
     @Deprecated("Will be moved to another service in the future")
-    suspend fun applyBuyFill(traderId: UUID, filledQuantity: Int, averageFillPrice: Double)
+    fun applyBuyFill(traderId: UUID, filledQuantity: Int, averageFillPrice: Double)
     @Deprecated("Will be moved to another service in the future")
-    suspend fun applySellFill(traderId: UUID, sellAllocations: Set<SellSecurityHolding>, averageFillPrice: Double)
+    fun applySellFill(traderId: UUID, sellAllocations: Set<SellSecurityHolding>, averageFillPrice: Double)
 }

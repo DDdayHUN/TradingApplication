@@ -10,8 +10,6 @@ interface IbkrInterfaceWrapper : EWrapper {
     // NOTE : Implementations don't throw 'UnsupportedOperation' and/or any Exceptions for that matter,
     // NOTE : because Ibkr calls legacy functions as well, so implementations are intentionally left empty.
 
-    override fun connectionClosed() {}
-    override fun connectAck() {}
     override fun orderStatusProtoBuf(message: OrderStatusProto.OrderStatus?) {}
     override fun openOrderProtoBuf(message: OpenOrderProto.OpenOrder?) {}
     override fun openOrdersEndProtoBuf(message: OpenOrdersEndProto.OpenOrdersEnd?) {}
@@ -99,6 +97,8 @@ interface IbkrInterfaceWrapper : EWrapper {
     //===========================================================//
     // LEGACY
 
+    override fun connectionClosed() {}
+    override fun connectAck() {}
     override fun tickPrice(tickerId: Int, field: Int, price: Double, attrib: TickAttrib?) {}
     override fun tickSize(p0: Int, p1: Int, p2: Decimal?) {}
     override fun tickOptionComputation(p0: Int, p1: Int, p2: Int, p3: Double, p4: Double, p5: Double, p6: Double, p7: Double, p8: Double, p9: Double, p10: Double) {}

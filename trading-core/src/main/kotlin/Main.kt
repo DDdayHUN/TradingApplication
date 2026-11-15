@@ -6,10 +6,10 @@ import domain.market.security.SecurityIdentifier
 import domain.tax.Taxation
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.runBlocking
 import kotlin.time.Instant
 
-suspend fun main() {
+fun main() {
     //===========================================================//
     //===========================================================//
     // Backtest
@@ -25,7 +25,7 @@ suspend fun main() {
     val c_RUN_EVAL_ON_ONE_ALGORITHM = false
     val c_RUN_EVAL_ON_ONE_ALGORITHM_WITH_BEST_OUTPUT = false; val percentToGetAfterEval = 0.07
     val c_RUN_EVAL_ON_ONE_ALGORITHM_N_SECURITY = false
-    val c_RUN_EVAL_ON_ALL_ALGORITHM = false
+    val c_RUN_EVAL_ON_ALL_ALGORITHM = true
 
     //===========================================================//
     //===========================================================//
@@ -84,8 +84,6 @@ suspend fun main() {
     val ibkrHistoricalMarketDataProvider =
         HistoricalMarketDataProvider.get(HistoricalMarketDataProvider.Type.IbkrHistoricalMarketDataRepository)
 
-    val securityHistory = yahooHistoricalMarketDataProvider.getBySecurityIdentifier(identifier).getOrThrow()
-
     //===========================================================//
     //===========================================================//
     // Config Checks
@@ -114,7 +112,7 @@ suspend fun main() {
     if(c_RUN_BACKTEST_ON_ONE_SECURITY) {
         run{
             TradingAlgorithmBackTester(
-                history = securityHistory,
+                history = yahooHistoricalMarketDataProvider.getBySecurityIdentifier(identifier).getOrThrow(),
                 type = algorithm,
                 securityIdentifier = identifier,
                 startingCapital = startCapital,
@@ -128,27 +126,25 @@ suspend fun main() {
     //===========================================================//
 
     if(c_RUN_BACKTEST_ON_ALL_SECURITY) {
-        run {
-            coroutineScope {
-                val listOfOutput = yahooHistoricalMarketDataProvider
-                    .getAllSecurityIdentifiers()
-                    .getOrThrow().map {
-                        async {
-                            TradingAlgorithmBackTester(
-                                history = securityHistory,
-                                type = algorithm,
-                                securityIdentifier = it,
-                                startingCapital = startCapital,
-                                taxation = taxation,
-                                from = startDate,
-                                to = endDate
-                            ).runBackTest()
-                        }
+        runBlocking {
+            val listOfOutput = yahooHistoricalMarketDataProvider
+                .getAllSecurityIdentifiers()
+                .getOrThrow().map {
+                    async {
+                        TradingAlgorithmBackTester(
+                            history = yahooHistoricalMarketDataProvider.getBySecurityIdentifier(identifier).getOrThrow(),
+                            type = algorithm,
+                            securityIdentifier = it,
+                            startingCapital = startCapital,
+                            taxation = taxation,
+                            from = startDate,
+                            to = endDate
+                        ).runBackTest()
+                    }
                 }.awaitAll()
 
-                listOfOutput.forEach {
-                    it.display()
-                }
+            listOfOutput.forEach {
+                it.display()
             }
         }
     }
@@ -156,7 +152,7 @@ suspend fun main() {
     //===========================================================//
 
     if(c_RUN_EVAL_ON_ONE_ALGORITHM) {
-        run{
+        runBlocking {
             TradingAlgorithmEvaluator(
                 yahooHistoricalMarketDataProvider,
                 algorithm,
@@ -172,7 +168,7 @@ suspend fun main() {
     //===========================================================//
 
     if(c_RUN_EVAL_ON_ONE_ALGORITHM_WITH_BEST_OUTPUT){
-        run {
+        runBlocking {
             val first = TradingAlgorithmEvaluator(
                 yahooHistoricalMarketDataProvider,
                 algorithm,
@@ -202,7 +198,7 @@ suspend fun main() {
     //===========================================================//
 
     if(c_RUN_EVAL_ON_ONE_ALGORITHM_N_SECURITY) {
-        run {
+        runBlocking {
             TradingAlgorithmEvaluator(
                 yahooHistoricalMarketDataProvider,
                 algorithm,
@@ -218,25 +214,23 @@ suspend fun main() {
     //===========================================================//
 
     if(c_RUN_EVAL_ON_ALL_ALGORITHM) {
-        run {
-            coroutineScope {
-                val listOfOutput = TradingAlgorithm.REGISTRY.map {
-                    async {
-                        TradingAlgorithmEvaluator(
-                            yahooHistoricalMarketDataProvider,
-                            it.type,
-                            startCapital,
-                            taxation,
-                            startDate,
-                            endDate,
-                            evaluationWindowStepYears
-                        ).runEvaluationOnAll()
-                    }
-                }.awaitAll()
-
-                listOfOutput.forEach {
-                    it.display()
+        runBlocking {
+            val listOfOutput = TradingAlgorithm.REGISTRY.map {
+                async {
+                    TradingAlgorithmEvaluator(
+                        yahooHistoricalMarketDataProvider,
+                        it.type,
+                        startCapital,
+                        taxation,
+                        startDate,
+                        endDate,
+                        evaluationWindowStepYears
+                    ).runEvaluationOnAll()
                 }
+            }.awaitAll()
+
+            listOfOutput.forEach {
+                it.display()
             }
         }
     }

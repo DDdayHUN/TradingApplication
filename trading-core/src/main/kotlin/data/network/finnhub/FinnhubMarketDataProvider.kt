@@ -20,9 +20,9 @@ class FinnhubMarketDataProvider(
     // Public Method(s)
 
     // NOTE : Itt nincsen használva a UserId?
-    override suspend fun getQuote(userId: UUID, identifier: SecurityIdentifier): Result<Quote> {
+    override fun getQuote(userId: UUID, identifier: SecurityIdentifier): Result<Quote> {
         try {
-            val ret = client.getQuoteAsync(identifier)
+            val ret = client.getQuote(identifier)
                 .getOrThrow()
                 .toDomain()
 

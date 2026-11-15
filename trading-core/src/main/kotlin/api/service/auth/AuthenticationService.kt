@@ -29,7 +29,7 @@ class AuthenticationService(
     //===========================================================//
     // Public Method(s)
 
-    override suspend fun currentUser(): UUID {
+    override fun currentUser(): UUID {
         val auth = SecurityContextHolder.getContext().authentication
             ?: throw AuthenticationException("No authentication present")
 
@@ -43,7 +43,7 @@ class AuthenticationService(
     //===========================================================//
 
     @Transactional
-    override suspend fun createUser(): UUID {
+    override fun createUser(): UUID {
         val auth = SecurityContextHolder.getContext().authentication
             ?: run {
                 m_Logger.warn("User creation attempted without authentication")

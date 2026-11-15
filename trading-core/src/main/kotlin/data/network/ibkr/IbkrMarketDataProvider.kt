@@ -15,9 +15,9 @@ class IbkrMarketDataProvider(
     //===========================================================//
     // Public Method(s)
 
-    override suspend fun getQuote(userId: UUID, identifier: SecurityIdentifier): Result<Quote> {
+    override fun getQuote(userId: UUID, identifier: SecurityIdentifier): Result<Quote> {
         return runCatching {
-            val client = session.getClient(userId)
+            val client = session.getClientSession(userId)
 
             val price = client.getCurrentPrice(
                 ticker = identifier.tickerSymbol,

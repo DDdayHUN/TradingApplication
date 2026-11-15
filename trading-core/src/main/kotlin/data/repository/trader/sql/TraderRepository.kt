@@ -14,7 +14,7 @@ class TraderRepository(
     //===========================================================//
     // Public Method(s)
 
-    override suspend fun save(trader: TraderEntity): Result<TraderEntity> {
+    override fun save(trader: TraderEntity): Result<TraderEntity> {
         return runCatching {
             repository.save(trader)
         }
@@ -22,7 +22,7 @@ class TraderRepository(
 
     //===========================================================//
 
-    override suspend fun saveAll(traders: Iterable<TraderEntity>): Result<List<TraderEntity>> {
+    override fun saveAll(traders: Iterable<TraderEntity>): Result<List<TraderEntity>> {
         return runCatching {
             repository.saveAll(traders)
         }
@@ -30,7 +30,7 @@ class TraderRepository(
 
     //===========================================================//
 
-    override suspend fun getById(traderId: UUID): Result<TraderEntity> {
+    override fun getById(traderId: UUID): Result<TraderEntity> {
         return runCatching {
             repository.findByIdWithHoldings(traderId)
                 ?: throw TraderNotFoundException(traderId)
@@ -39,7 +39,7 @@ class TraderRepository(
 
     //===========================================================//
 
-    override suspend fun getAllById(traderIds: Iterable<UUID>): Result<List<TraderEntity>> {
+    override fun getAllById(traderIds: Iterable<UUID>): Result<List<TraderEntity>> {
         return runCatching {
             val ids = traderIds.toList()
             val entities = repository.findAllByIdWithHoldings(ids)
@@ -51,7 +51,7 @@ class TraderRepository(
 
     //===========================================================//
 
-    override suspend fun deleteById(traderId: UUID): Result<Unit> {
+    override fun deleteById(traderId: UUID): Result<Unit> {
         return runCatching {
             val entity = getById(traderId).getOrThrow()
             if (entity.holdings.isNotEmpty()) throw TraderHoldingsNotEmptyException(traderId)
@@ -62,7 +62,7 @@ class TraderRepository(
 
     //===========================================================//
 
-    override suspend fun deleteAllById(traderIds: Iterable<UUID>): Result<Unit> {
+    override fun deleteAllById(traderIds: Iterable<UUID>): Result<Unit> {
         return runCatching {
             val entities = getAllById(traderIds).getOrThrow()
 
@@ -78,7 +78,7 @@ class TraderRepository(
 
     //===========================================================//
 
-    override suspend fun deleteAll(): Result<Unit> {
+    override fun deleteAll(): Result<Unit> {
         return runCatching {
             repository.deleteAll()
         }

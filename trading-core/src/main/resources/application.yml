@@ -1,5 +1,9 @@
 spring:
 
+  threads:
+    virtual:
+      enabled: true
+
   config:
     import: "file:./.env[.properties]"
 

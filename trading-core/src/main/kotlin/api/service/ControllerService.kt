@@ -20,7 +20,7 @@ class ControllerService(
     // Public Method(s)
 
     @Transactional(readOnly = true)
-    override suspend fun getUser(userId: UUID): User {
+    override fun getUser(userId: UUID): User {
         val userEntity = userRepository.getById(userId).getOrThrow()
         return userEntity.toDomain()
     }
@@ -28,7 +28,7 @@ class ControllerService(
     //===========================================================//
 
     @Transactional(readOnly = true)
-    override suspend fun getPortfolio(userId: UUID): Portfolio {
+    override fun getPortfolio(userId: UUID): Portfolio {
         val userEntity = userRepository.getById(userId).getOrThrow()
         return userEntity.portfolio.toDomain()
     }
@@ -36,7 +36,7 @@ class ControllerService(
     //===========================================================//
 
     @Transactional(readOnly = true)
-    override suspend fun getAllTraders(userId: UUID): List<Trader> {
+    override fun getAllTraders(userId: UUID): List<Trader> {
         val userEntity = userRepository.getById(userId).getOrThrow()
         return userEntity.portfolio.traders.map { it.toDomain() }
     }
@@ -44,7 +44,7 @@ class ControllerService(
     //===========================================================//
 
     @Transactional(readOnly = true)
-    override suspend fun getTrader(userId: UUID, traderId: UUID): Trader {
+    override fun getTrader(userId: UUID, traderId: UUID): Trader {
         val userEntity = userRepository.getById(userId).getOrThrow()
         return userEntity.portfolio.traders.first { it.id == traderId }.toDomain()
     }

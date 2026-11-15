@@ -12,7 +12,7 @@ class TradingOrderRepository(
     //===========================================================//
     // Public Method(s)
 
-    override suspend fun save(order: TradingOrderEntity): Result<TradingOrderEntity> {
+    override fun save(order: TradingOrderEntity): Result<TradingOrderEntity> {
         return runCatching {
             repository.save(order)
         }
@@ -20,7 +20,7 @@ class TradingOrderRepository(
 
     //===========================================================//
 
-    override suspend fun saveAll(order: Iterable<TradingOrderEntity>): Result<List<TradingOrderEntity>> {
+    override fun saveAll(order: Iterable<TradingOrderEntity>): Result<List<TradingOrderEntity>> {
         return runCatching {
             repository.saveAll(order)
         }
@@ -28,7 +28,7 @@ class TradingOrderRepository(
 
     //===========================================================//
 
-    override suspend fun getById(orderId: UUID): Result<TradingOrderEntity> {
+    override fun getById(orderId: UUID): Result<TradingOrderEntity> {
         return runCatching {
             repository.findById(orderId).orElseThrow()
         }
@@ -36,7 +36,7 @@ class TradingOrderRepository(
 
     //===========================================================//
 
-    override suspend fun getAllById(orderIds: Iterable<UUID>): Result<List<TradingOrderEntity>> {
+    override fun getAllById(orderIds: Iterable<UUID>): Result<List<TradingOrderEntity>> {
         return runCatching {
             repository.findAllById(orderIds)
         }
@@ -44,7 +44,7 @@ class TradingOrderRepository(
 
     //===========================================================//
 
-    override suspend fun deleteById(orderId: UUID): Result<Unit> {
+    override fun deleteById(orderId: UUID): Result<Unit> {
         return runCatching {
             repository.deleteById(orderId)
         }
@@ -52,7 +52,7 @@ class TradingOrderRepository(
 
     //===========================================================//
 
-    override suspend fun deleteAllById(orderIds: Iterable<UUID>): Result<Unit> {
+    override fun deleteAllById(orderIds: Iterable<UUID>): Result<Unit> {
         return runCatching {
             repository.deleteAllById(orderIds)
         }
@@ -60,7 +60,7 @@ class TradingOrderRepository(
 
     //===========================================================//
 
-    override suspend fun deleteAll(): Result<Unit> {
+    override fun deleteAll(): Result<Unit> {
         return runCatching {
             repository.deleteAll()
         }

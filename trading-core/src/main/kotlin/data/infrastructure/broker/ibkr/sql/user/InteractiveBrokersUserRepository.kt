@@ -11,7 +11,7 @@ class InteractiveBrokersUserRepository(
     //===========================================================//
     // Public Method(s)
 
-    override suspend fun save(user: InteractiveBrokersUserEntity): Result<InteractiveBrokersUserEntity> {
+    override fun save(user: InteractiveBrokersUserEntity): Result<InteractiveBrokersUserEntity> {
         return runCatching {
             repository.save(user)
         }
@@ -19,7 +19,7 @@ class InteractiveBrokersUserRepository(
 
     //===========================================================//
 
-    override suspend fun saveAll(users: Iterable<InteractiveBrokersUserEntity>): Result<List<InteractiveBrokersUserEntity>> {
+    override fun saveAll(users: Iterable<InteractiveBrokersUserEntity>): Result<List<InteractiveBrokersUserEntity>> {
         return runCatching {
             repository.saveAll(users)
         }
@@ -27,7 +27,7 @@ class InteractiveBrokersUserRepository(
 
     //===========================================================//
 
-    override suspend fun getById(userId: UUID): Result<InteractiveBrokersUserEntity> {
+    override fun getById(userId: UUID): Result<InteractiveBrokersUserEntity> {
         return runCatching {
             repository.findById(userId).orElseThrow()
         }
@@ -35,7 +35,7 @@ class InteractiveBrokersUserRepository(
 
     //===========================================================//
 
-    override suspend fun getAllById(userIds: Iterable<UUID>): Result<List<InteractiveBrokersUserEntity>> {
+    override fun getAllById(userIds: Iterable<UUID>): Result<List<InteractiveBrokersUserEntity>> {
         return runCatching {
             repository.findAllById(userIds)
         }
@@ -43,7 +43,7 @@ class InteractiveBrokersUserRepository(
 
     //===========================================================//
 
-    override suspend fun deleteById(userId: UUID): Result<Unit> {
+    override fun deleteById(userId: UUID): Result<Unit> {
         return runCatching {
             repository.deleteById(userId)
         }
@@ -51,7 +51,7 @@ class InteractiveBrokersUserRepository(
 
     //===========================================================//
 
-    override suspend fun deleteAllById(userIds: Iterable<UUID>): Result<Unit> {
+    override fun deleteAllById(userIds: Iterable<UUID>): Result<Unit> {
         return runCatching {
             repository.deleteAllById(userIds)
         }
@@ -59,7 +59,7 @@ class InteractiveBrokersUserRepository(
 
     //===========================================================//
 
-    override suspend fun deleteAll(): Result<Unit> {
+    override fun deleteAll(): Result<Unit> {
         return runCatching {
             repository.deleteAll()
         }
@@ -67,7 +67,7 @@ class InteractiveBrokersUserRepository(
 
     //===========================================================//
 
-    override suspend fun fetchNextId(): Result<Int> {
+    override fun fetchNextId(): Result<Int> {
         return runCatching {
             repository.findLargestClientId() + 1
         }
