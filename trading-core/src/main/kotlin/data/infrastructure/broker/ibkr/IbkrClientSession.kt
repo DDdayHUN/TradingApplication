@@ -87,7 +87,7 @@ class IbkrClientSession : IbkrInterfaceWrapper {
             try {
                 // Connect to gateway
                 m_AwaitInitOrderId = CompletableDeferred()
-                withTimeout(1_000.milliseconds) {
+                withTimeout(10_000.milliseconds) {
 
                     m_Client.eConnect(m_Host, m_Port, clientId)
                     if(!m_Client.isConnected) throw IllegalStateException("Could not connect to IBKR Gateway")
@@ -100,7 +100,7 @@ class IbkrClientSession : IbkrInterfaceWrapper {
 
                 // Subscribe to accountSummary
                 m_AwaitInitAccountSummary = CompletableDeferred()
-                withTimeout(1_000.milliseconds) {
+                withTimeout(10_000.milliseconds) {
                     m_Client.reqAccountSummary(
                         clientId,
                         "All",
@@ -303,43 +303,47 @@ class IbkrClientSession : IbkrInterfaceWrapper {
             m_Logger.warn("Received null IBKR orderStatus protobuf message")
             return
         }
-
-        when(message.status) {
-            "ApiPending", "PendingSubmit" -> {
-                m_OrderHandlerService.handle(
-                    orderEvent = IbkrOrderHandlerService.OrderEvent.Pending(userId, message.orderId)
-                )
+        try {
+            when(message.status) {
+                "ApiPending", "PendingSubmit" -> {
+                    m_OrderHandlerService.handle(
+                        orderEvent = IbkrOrderHandlerService.OrderEvent.Pending(userId, message.orderId)
+                    )
+                }
+                "PreSubmitted" -> {
+                    m_OrderHandlerService.handle(
+                        orderEvent = IbkrOrderHandlerService.OrderEvent.PendingSubmit(userId, message.orderId)
+                    )
+                }
+                "Submitted" -> {
+                    m_OrderHandlerService.handle(
+                        orderEvent = IbkrOrderHandlerService.OrderEvent.Submitted(userId, message.orderId)
+                    )
+                }
+                "PendingCancel" -> {
+                    m_OrderHandlerService.handle(
+                        orderEvent = IbkrOrderHandlerService.OrderEvent.PendingCancel(userId, message.orderId)
+                    )
+                }
+                "Filled" -> {
+                    m_OrderHandlerService.handle(
+                        orderEvent = IbkrOrderHandlerService.OrderEvent.Filled(userId, message.orderId, message.filled, averageFillPrice = message.avgFillPrice)
+                    )
+                }
+                "ApiCancelled", "Cancelled" -> {
+                    m_OrderHandlerService.handle(
+                        orderEvent = IbkrOrderHandlerService.OrderEvent.Cancelled(userId, message.orderId)
+                    )
+                }
+                /*
+                "Inactive" -> {
+                    m_OrderHandlerService.handle(IbkrEvent.OrderInactiveEvent(userId, message.orderId))
+                }*/
             }
-            "PreSubmitted" -> {
-                m_OrderHandlerService.handle(
-                    orderEvent = IbkrOrderHandlerService.OrderEvent.PendingSubmit(userId, message.orderId)
-                )
-            }
-            "Submitted" -> {
-                m_OrderHandlerService.handle(
-                    orderEvent = IbkrOrderHandlerService.OrderEvent.Submitted(userId, message.orderId)
-                )
-            }
-            "PendingCancel" -> {
-                m_OrderHandlerService.handle(
-                    orderEvent = IbkrOrderHandlerService.OrderEvent.PendingCancel(userId, message.orderId)
-                )
-            }
-            "Filled" -> {
-                m_OrderHandlerService.handle(
-                    orderEvent = IbkrOrderHandlerService.OrderEvent.Filled(userId, message.orderId, message.filled, averageFillPrice = message.avgFillPrice)
-                )
-            }
-            "ApiCancelled", "Cancelled" -> {
-                m_OrderHandlerService.handle(
-                    orderEvent = IbkrOrderHandlerService.OrderEvent.Cancelled(userId, message.orderId)
-                )
-            }
-            /*
-            "Inactive" -> {
-                m_OrderHandlerService.handle(IbkrEvent.OrderInactiveEvent(userId, message.orderId))
-            }*/
+        }catch(e: Exception){
+            m_Logger.error("Failed to process IBKR order event: orderId={}", message.orderId, e)
         }
+
     }
 
     //===========================================================//
@@ -578,8 +582,8 @@ class IbkrClientSession : IbkrInterfaceWrapper {
                         Thread.currentThread().interrupt()
                         break
                     }
-                    catch(_: Exception) {
-                        m_Logger.error("Unexpected error in IBKR reader.")
+                    catch(e : Exception) {
+                        m_Logger.error("Unexpected error in IBKR reader.", e)
                         m_ReaderFailed.store(true)
                         break
                     }
