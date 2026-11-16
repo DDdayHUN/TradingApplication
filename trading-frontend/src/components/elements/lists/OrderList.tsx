@@ -13,7 +13,7 @@ export default function OrderList(props: OrderListProps): ReactElement{
         <ListLayout
             elements={props.orders}
             RowComponent={OrderElement}
-            flexDirection={"flex-col"}
+            flexDirection={"flex-row"}
             maxLength={props.nElement}
         />
     )

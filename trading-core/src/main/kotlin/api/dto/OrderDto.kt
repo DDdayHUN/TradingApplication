@@ -10,7 +10,9 @@ import java.time.Instant
 data class OrderResponse(
     val id: UUID,
     val securityIdentifier: SecurityIdentifierResponse,
-    val signalPrice: Double,
+    val signal: String,
+    val amount: Int,
+    val atPrice: Double,
     val timestamp: Instant
 )
 
@@ -24,7 +26,15 @@ fun TradingOrder.toResponse(): OrderResponse {
             tickerSymbol = securityIdentifier.tickerSymbol,
             currency = securityIdentifier.currency,
         ),
-        signalPrice = atPrice,
+        signal = when (this.signal){
+            is TradingOrder.Signal.Buy -> "Buy"
+            is TradingOrder.Signal.Sell -> "Sell"
+        },
+        amount = when (val orderSignal = this.signal){
+            is TradingOrder.Signal.Buy -> orderSignal.amount
+            is TradingOrder.Signal.Sell -> orderSignal.sellHoldings.size
+        },
+        atPrice = atPrice,
         timestamp = createdAt
     )
 }

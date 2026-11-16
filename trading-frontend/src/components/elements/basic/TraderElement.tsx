@@ -7,7 +7,7 @@ interface TraderElementProps{
 
 export default function TraderElement({item}: TraderElementProps): ReactElement {
     return(
-        <div className = "flex flex-col w-min-full h-full bg-blue-300 m-1">
+        <div className = "flex flex-col w-min-full h-full bg-gray-900 m-1 text-white">
             <div>{item.id}</div>
             <div>{item.capital}</div>
             <div>
