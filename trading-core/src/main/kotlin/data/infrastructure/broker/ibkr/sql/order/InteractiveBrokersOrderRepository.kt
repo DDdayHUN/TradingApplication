@@ -27,17 +27,17 @@ class InteractiveBrokersOrderRepository(
 
     //===========================================================//
 
-    override fun getById(orderId: UUID): Result<InteractiveBrokersOrderEntity> {
+    override fun getByIbkrOrderId(userId: UUID, ibkrOrderId: Int): Result<InteractiveBrokersOrderEntity> {
         return runCatching {
-            repository.findById(orderId).orElseThrow()
+            repository.findByUserIdAndIbkrOrderId(userId, ibkrOrderId)
         }
     }
 
     //===========================================================//
 
-    override fun getAllById(orderIds: Iterable<UUID>): Result<List<InteractiveBrokersOrderEntity>> {
-        return runCatching {
-            repository.findAllById(orderIds)
+    override fun getById(orderId: UUID): Result<InteractiveBrokersOrderEntity> {
+        return runCatching{
+            repository.findById(orderId).orElseThrow()
         }
     }
 
@@ -46,14 +46,6 @@ class InteractiveBrokersOrderRepository(
     override fun deleteById(orderId: UUID): Result<Unit> {
         return runCatching {
             repository.deleteById(orderId)
-        }
-    }
-
-    //===========================================================//
-
-    override fun deleteAllById(orderIds: Iterable<UUID>): Result<Unit> {
-        return runCatching {
-            repository.deleteAllById(orderIds)
         }
     }
 
