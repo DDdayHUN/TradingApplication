@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RestController
 //===========================================================//
 
 @RestController
-@RequestMapping("/api/portfolio/")
+@RequestMapping("/api/portfolio")
 class PortfolioController(
     private val authService: IAuthenticationService,
     private val controllerService: IControllerService,

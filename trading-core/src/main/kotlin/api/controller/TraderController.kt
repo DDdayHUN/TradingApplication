@@ -13,7 +13,7 @@ import java.util.*
 //===========================================================//
 
 @RestController
-@RequestMapping("/api/portfolio/traders/")
+@RequestMapping("/api/portfolio/trader")
 class TraderController(
     private val authService: IAuthenticationService,
     private val controllerService: IControllerService
@@ -35,7 +35,7 @@ class TraderController(
 
     //===========================================================//
 
-    @GetMapping("{traderId}/")
+    @GetMapping("/{traderId}")
     suspend fun getTraderById(@PathVariable traderId: UUID): ResponseEntity<TraderResponse> {
         val userId = authService.currentUser()
         val traderResponse = controllerService.getTrader(userId, traderId).toResponse()

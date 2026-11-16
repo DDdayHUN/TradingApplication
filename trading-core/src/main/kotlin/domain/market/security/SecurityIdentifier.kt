@@ -22,6 +22,6 @@ data class SecurityIdentifier(
     init {
         require(isin.matches(Regex("[A-Z]{2}[A-Z0-9]{9}[0-9]"))) { "ISIN" }
         require(!tickerSymbol.isBlank() && tickerSymbol.length in 1..20) { "TickerSymbol" }
-        require(currency.matches(Regex("[A-Za-z]{3}"))) { "Currency" }
+        require(currency.matches(Regex("[A-Z]{3}"))) { "Currency" }
     }
 }

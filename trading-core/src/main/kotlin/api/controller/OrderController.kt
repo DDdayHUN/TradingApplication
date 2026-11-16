@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RestController
 //===========================================================//
 
 @RestController
-@RequestMapping("/api/portfolio/orders/")
+@RequestMapping("/api/order")
 class OrderController(
     private val authService: IAuthenticationService,
     private val brokerService: IBrokerService

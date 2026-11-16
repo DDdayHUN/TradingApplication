@@ -12,12 +12,12 @@ data class InteractiveBrokersOrder(
 ) {
     enum class Status {
         PENDING,
-        SUBMITTED,
         PENDING_SUBMIT,
+        SUBMITTED,
         FILLED,
+        PENDING_CANCEL,
         CANCELLED,
-        INACTIVE,
-        PENDING_CANCEL
+        INACTIVE
     }
 }
 

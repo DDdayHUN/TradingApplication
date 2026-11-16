@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.RestController
 //===========================================================//
 
 @RestController
-@RequestMapping("/api/users/")
+@RequestMapping("/api/user")
 class UserController(
     private val auth: IAuthenticationService,
     private val controllerService: IControllerService

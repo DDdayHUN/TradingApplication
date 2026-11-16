@@ -3,9 +3,7 @@ package application.service.trader
 import application.logging.logger
 import application.provider.MarketDataProvider
 import data.repository.g_GSON
-import data.repository.historical_data.IHistoricalMarketDataProvider
 import data.repository.portfolio.IPortfolioRepository
-import data.repository.security.toDomain
 import data.repository.security.toEntity
 import data.repository.trader.ITraderRepository
 import data.repository.trader.sql.TraderEntity
@@ -18,8 +16,6 @@ import domain.market.security.SecurityIdentifier
 import domain.trader.SellSecurityHolding
 import domain.trader.Trader
 import domain.trader.TradingOrder
-import exception.TraderNotFoundException
-import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.util.*
