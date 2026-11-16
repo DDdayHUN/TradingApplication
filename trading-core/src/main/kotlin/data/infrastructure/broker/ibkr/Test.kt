@@ -152,7 +152,7 @@ class Test(
     //===========================================================//
 
     @Scheduled(
-        cron="0 40 04 * * *",
+        cron="0 19 03 * * *",
         zone = "Europe/Budapest"
     )
     fun createTraders() {
@@ -185,7 +185,7 @@ class Test(
     //===========================================================//
 
     @Scheduled(
-        cron="15 40 04 * * *",
+        cron="15 19 03 * * *",
         zone = "Europe/Budapest"
     )
     fun deleteTraders() {
@@ -205,7 +205,7 @@ class Test(
     //===========================================================//
 
     @Scheduled(
-        cron="30 40 04 * * *",
+        cron="30 19 03 * * *",
         zone = "Europe/Budapest"
     )
     fun createTradersByEvalOutput() {
