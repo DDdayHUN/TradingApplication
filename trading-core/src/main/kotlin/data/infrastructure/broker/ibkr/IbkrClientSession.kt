@@ -188,7 +188,7 @@ class IbkrClientSession : IbkrClientInterfaceWrapper {
         )
 
         m_Logger.info(
-            "IBKR order submitted for user with ID:{{}}, OrderId:{{}}, Symbol:{{}}, Action:{{}}, Quantity:{{}}",
+            "IBKR order submitted to IBKR Gateway for user with ID:{{}}, OrderId:{{}}, Symbol:{{}}, Action:{{}}, Quantity:{{}}",
             userId,
             orderId,
             contract.symbol(),
@@ -362,7 +362,6 @@ class IbkrClientSession : IbkrClientInterfaceWrapper {
                         orderEvent = IbkrOrderHandlerService.OrderEvent.Cancelled(userId, message.orderId)
                     )
                 }
-
             }
         }
         catch(e: Exception) {
@@ -372,108 +371,8 @@ class IbkrClientSession : IbkrClientInterfaceWrapper {
 
     //===========================================================//
 
-    override fun openOrderProtoBuf(message: OpenOrderProto.OpenOrder?) {
-        if(message == null) {
-            m_Logger.warn("Received null IBKR openOrder protobuf message")
-            return
-        }
-
-        m_Logger.debug(
-            "IBKR open order orderId={} symbol={} action={} status={}",
-            message.orderId,
-            message.contract.symbol,
-            message.order.action,
-            message.orderState.status
-        )
-    }
-
-    //===========================================================//
-
-    override fun openOrdersEndProtoBuf(message: OpenOrdersEndProto.OpenOrdersEnd?) {
-        m_Logger.debug("IBKR open-order snapshot completed")
-    }
-
-    //===========================================================//
-
-    override fun errorProtoBuf(message: ErrorMessageProto.ErrorMessage?) {
-        if(message == null) {
-            m_Logger.warn("Received null IBKR protobuf error message")
-            return
-        }
-
-        when(message.errorCode) {
-            2104, 2106, 2158 -> m_Logger.info(
-                "IBKR status requestId={} code={} message={}",
-                message.id,
-                message.errorCode,
-                message.errorMsg
-            )
-
-            2107, 2108 -> m_Logger.debug(
-                "IBKR status requestId={} code={} message={}",
-                message.id,
-                message.errorCode,
-                message.errorMsg
-            )
-
-            399 -> m_Logger.warn(
-                "IBKR order warning requestId={} code={} message={}",
-                message.id,
-                message.errorCode,
-                message.errorMsg
-            )
-
-            else -> m_Logger.error(
-                "IBKR error requestId={} code={} message={}",
-                message.id,
-                message.errorCode,
-                message.errorMsg
-            )
-        }
-    }
-
-    //===========================================================//
-
-    override fun execDetailsProtoBuf(message: ExecutionDetailsProto.ExecutionDetails?) {
-        if(message == null) {
-            m_Logger.warn("Received null IBKR executionDetails protobuf message")
-            return
-        }
-
-        m_Logger.info(
-            "IBKR execution reqId={} symbol={} shares={} price={}",
-            message.reqId,
-            message.contract.symbol,
-            message.execution.shares,
-            message.execution.price
-        )
-    }
-
-    //===========================================================//
-
-    override fun execDetailsEndProtoBuf(message: ExecutionDetailsEndProto.ExecutionDetailsEnd?) {
-        if(message == null) {
-            m_Logger.warn("Received null IBKR executionDetailsEnd protobuf message")
-            return
-        }
-
-        m_Logger.debug(
-            "IBKR execution details completed reqId={}",
-            message.reqId
-        )
-    }
-
-    //===========================================================//
-
     override fun tickPriceProtoBuf(message: TickPriceProto.TickPrice?) {
         if (message == null || message.price <= 0) return
-
-        m_Logger.info(
-            "IBKR PRICE TICK reqId={} tickType={} price={}",
-            message.reqId,
-            message.tickType,
-            message.price
-        )
 
         when (message.tickType) {
             4,   // LAST
@@ -490,20 +389,6 @@ class IbkrClientSession : IbkrClientInterfaceWrapper {
 
     //===========================================================//
 
-    override fun managedAccountsProtoBuf(message: ManagedAccountsProto.ManagedAccounts?) {
-        if(message == null) {
-            m_Logger.warn("Received null IBKR managedAccounts protobuf message")
-            return
-        }
-
-        m_Logger.info(
-            "IBKR managed accounts account={}",
-            message.accountsList
-        )
-    }
-
-    //===========================================================//
-
     override fun accountSummaryProtoBuf(message: AccountSummaryProto.AccountSummary?) {
         if (message == null) return
 
@@ -514,30 +399,14 @@ class IbkrClientSession : IbkrClientInterfaceWrapper {
 
             "AvailableFunds" -> {
                 m_LatestAvailableFunds = value
-
-                m_Logger.debug(
-                    "IBKR AvailableFunds updated: {}",
-                    value
-                )
             }
 
             "NetLiquidation" -> {
                 m_LatestNetLiquidation = value
-
-                m_Logger.debug(
-                    "IBKR NetLiquidation updated: {}",
-                    value
-                )
             }
         }
 
         m_AwaitInitAccountSummary.complete(Unit)
-    }
-
-    //===========================================================//
-
-    override fun accountSummaryEndProtoBuf(p0: AccountSummaryEndProto.AccountSummaryEnd?) {
-        m_Logger.debug("IBKR account summary snapshot completed")
     }
 
     //===========================================================//
@@ -559,12 +428,9 @@ class IbkrClientSession : IbkrClientInterfaceWrapper {
     //===========================================================//
 
     override fun historicalDataEndProtoBuf(message: HistoricalDataEndProto.HistoricalDataEnd?) {
-        if(message == null) {
-            return
-        }
+        if(message == null) return
 
-        val request = m_PendingHistoricalData[message.reqId]
-            ?: return
+        val request = m_PendingHistoricalData[message.reqId] ?: return
 
         if(!request.result.isCompleted) {
             request.result.complete(
@@ -577,13 +443,14 @@ class IbkrClientSession : IbkrClientInterfaceWrapper {
 
     override fun nextValidIdProtoBuf(message: NextValidIdProto.NextValidId?) {
         if(message == null) {
-            m_Logger.warn("IBKR nextValidIdProtobuf message was null")
+            m_Logger.warn("IBKR nextValidIdProtobuf message was null for user with ID:{$userId}")
             return
         }
 
         m_NextOrderId.updateAndGet { current ->
             maxOf(current, message.orderId)
         }
+
         m_AwaitInitOrderId.complete(Unit)
     }
 

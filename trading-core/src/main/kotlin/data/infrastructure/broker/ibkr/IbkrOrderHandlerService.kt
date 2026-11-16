@@ -54,6 +54,7 @@ class IbkrOrderHandlerService(
     // Callback(s)
 
     private fun orderInactive(event: OrderEvent.Inactive) {
+        m_Logger.info("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA ${event.orderId}")
         // Purposefully left empty, maybe we need to implement this later
     }
 
@@ -92,10 +93,6 @@ class IbkrOrderHandlerService(
     // TODO [v1.0]: Handle partially filled orders. Basically do apply buy fill here as well.
     private fun orderSubmitted(event: OrderEvent.Submitted) {
         val order = ibkrOrderRepository.getByIbkrOrderId(userId = event.userId, ibkrOrderId = event.orderId).getOrThrow()
-        if (order.status != Status.PRE_SUBMITTED) {
-            m_Logger.error("IBKR order submitted failed with ID:{${order.tradingOrder.id}}, Status:{${order.status}}")
-            return
-        }
 
         order.status = Status.SUBMITTED
         ibkrOrderRepository.save(order).getOrThrow()

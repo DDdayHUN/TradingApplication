@@ -75,6 +75,10 @@ class Test(
 
     //===========================================================//
 
+    @Scheduled(
+        cron="0 09 19 * * *",
+        zone = "Europe/Budapest"
+    )
     fun placeConcurrentTestOrders() {
         scope.launch {
             try {
