@@ -4,8 +4,11 @@ import application.logging.logger
 import application.service.trader.ITraderService
 import data.infrastructure.broker.ibkr.InteractiveBrokersOrder.Status
 import data.infrastructure.broker.ibkr.sql.order.IInteractiveBrokersOrderRepository
+import data.infrastructure.broker.ibkr.sql.order.InteractiveBrokersOrderEntity
 import data.repository.order.sql.TradingOrderEntity
 import data.repository.security.toDomain
+import data.repository.trader.sql.toDomain
+import domain.trader.SellSecurityHolding
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
@@ -32,34 +35,36 @@ class IbkrOrderHandlerService(
     @Transactional
     fun handle(orderEvent: OrderEvent) {
         when (orderEvent) {
-            is OrderEvent.Pending       -> orderPending(orderEvent)
+            is OrderEvent.Inactive      -> orderInactive(orderEvent)
 
             is OrderEvent.PendingSubmit -> orderPendingSubmit(orderEvent)
+            is OrderEvent.PreSubmitted  -> orderPreSubmitted(orderEvent)
             is OrderEvent.Submitted     -> orderSubmitted(orderEvent)
 
-            is OrderEvent.PendingCancel -> orderPendingCancel(orderEvent)
-            is OrderEvent.Cancelled     -> orderCancelled(orderEvent)
-
             is OrderEvent.Filled        -> orderFilled(orderEvent)
+
+            is OrderEvent.PendingCancel -> orderPendingCancel(orderEvent)
+            is OrderEvent.PreCancelled  -> orderPreCancelled(orderEvent)
+            is OrderEvent.Cancelled     -> orderCancelled(orderEvent)
         }
     }
 
     //===========================================================//
     //===========================================================//
-    // Private Method(s)
+    // Callback(s)
 
-    private fun orderPending(event: OrderEvent.Pending) {
-        val order = ibkrOrderRepository.getByIbkrOrderId(userId = event.userId, ibkrOrderId = event.orderId).getOrThrow()
-        if(order.status != Status.INACTIVE) return
-
-        m_Logger.info("IBKR order pending with ID:{${order.tradingOrder.id}}")
+    private fun orderInactive(event: OrderEvent.Inactive) {
+        // Purposefully left empty, maybe we need to implement this later
     }
 
     //===========================================================//
 
     private fun orderPendingSubmit(event: OrderEvent.PendingSubmit) {
         val order = ibkrOrderRepository.getByIbkrOrderId(userId = event.userId, ibkrOrderId = event.orderId).getOrThrow()
-        if(order.status != Status.INACTIVE) return
+        if (order.status != Status.INACTIVE) {
+            m_Logger.error("IBKR order pending submit failed with ID:{${order.tradingOrder.id}}, Status:{${order.status}}")
+            return
+        }
 
         order.status = Status.PENDING_SUBMIT
         ibkrOrderRepository.save(order).getOrThrow()
@@ -69,12 +74,28 @@ class IbkrOrderHandlerService(
 
     //===========================================================//
 
+    private fun orderPreSubmitted(event: OrderEvent.PreSubmitted) {
+        val order = ibkrOrderRepository.getByIbkrOrderId(userId = event.userId, ibkrOrderId = event.orderId).getOrThrow()
+        if (order.status != Status.PENDING_SUBMIT) {
+            m_Logger.error("IBKR order pre submitted failed with ID:{${order.tradingOrder.id}}, Status:{${order.status}}")
+            return
+        }
+
+        order.status = Status.PRE_SUBMITTED
+        ibkrOrderRepository.save(order).getOrThrow()
+
+        m_Logger.info("IBKR order pre submitted with ID:{${order.tradingOrder.id}}")
+    }
+
+    //===========================================================//
+
+    // TODO [v1.0]: Handle partially filled orders. Basically do apply buy fill here as well.
     private fun orderSubmitted(event: OrderEvent.Submitted) {
         val order = ibkrOrderRepository.getByIbkrOrderId(userId = event.userId, ibkrOrderId = event.orderId).getOrThrow()
-        if (order.status == Status.FILLED       ||
-            order.status == Status.CANCELLED    ||
-            order.status == Status.SUBMITTED
-        ) return
+        if (order.status != Status.PRE_SUBMITTED) {
+            m_Logger.error("IBKR order submitted failed with ID:{${order.tradingOrder.id}}, Status:{${order.status}}")
+            return
+        }
 
         order.status = Status.SUBMITTED
         ibkrOrderRepository.save(order).getOrThrow()
@@ -84,52 +105,26 @@ class IbkrOrderHandlerService(
 
     //===========================================================//
 
-    private fun orderPendingCancel(event: OrderEvent.PendingCancel) {
-        val order = ibkrOrderRepository.getByIbkrOrderId(userId = event.userId, ibkrOrderId = event.orderId).getOrThrow()
-
-        if (order.status == Status.FILLED           ||
-            order.status == Status.CANCELLED        ||
-            order.status == Status.PENDING_CANCEL
-        ) return
-
-        order.status = Status.PENDING_CANCEL
-
-        ibkrOrderRepository.save(order).getOrThrow()
-
-        m_Logger.info("IBKR order pending cancellation with ID:{${order.tradingOrder.id}}")
-    }
-
-    //===========================================================//
-
-    private fun orderCancelled(event: OrderEvent.Cancelled) {
-        val order = ibkrOrderRepository.getByIbkrOrderId(userId = event.userId, ibkrOrderId = event.orderId).getOrThrow()
-        if(order.status == Status.FILLED) return
-
-        order.status = Status.CANCELLED
-        ibkrOrderRepository.save(order).getOrThrow()
-
-        m_Logger.info("IBKR order cancelled with ID:{${order.tradingOrder.id}}")
-    }
-
-    //===========================================================//
-
     private fun orderFilled(event: OrderEvent.Filled) {
         val order = ibkrOrderRepository.getByIbkrOrderId(userId = event.userId, ibkrOrderId = event.orderId).getOrThrow()
-        if(order.status != Status.INACTIVE || order.status != Status.SUBMITTED) return
+        if (order.status != Status.SUBMITTED) {
+            m_Logger.error("IBKR order filled failed with ID:{${order.tradingOrder.id}}, Status:{${order.status}}")
+            return
+        }
 
         when (order.tradingOrder.action) {
             TradingOrderEntity.Action.BUY -> {
-                traderService.applyBuyFill(
-                    traderId = order.tradingOrder.trader.id,
-                    filledQuantity = event.filled.toInt(),
-                    averageFillPrice = event.averageFillPrice
+                applyBuyFill(
+                    order = order,
+                    averageFillPrice = event.averageFillPrice,
+                    filledQuantity = event.filled.toInt()
                 )
             }
             TradingOrderEntity.Action.SELL -> {
-                traderService.applySellFill(
-                    traderId = order.tradingOrder.trader.id,
-                    sellAllocations = order.tradingOrder.sellHoldings!!.map{ it.toDomain() }.toSet(),
-                    averageFillPrice = event.averageFillPrice
+                applySellFill(
+                    order = order,
+                    averageFillPrice = event.averageFillPrice,
+                    sellHoldings = order.tradingOrder.sellHoldings!!.map{ it.toDomain() }.toSet(),
                 )
             }
         }
@@ -144,6 +139,89 @@ class IbkrOrderHandlerService(
     }
 
     //===========================================================//
+
+    private fun orderPendingCancel(event: OrderEvent.PendingCancel) {
+        val order = ibkrOrderRepository.getByIbkrOrderId(userId = event.userId, ibkrOrderId = event.orderId).getOrThrow()
+        if (order.status == Status.FILLED           ||
+            order.status == Status.PENDING_CANCEL   ||
+            order.status == Status.PRE_CANCELLED    ||
+            order.status == Status.CANCELLED
+        ) {
+            m_Logger.error("IBKR order pending cancelled failed with ID:{${order.tradingOrder.id}}, Status:{${order.status}}")
+            return
+        }
+
+        order.status = Status.PENDING_CANCEL
+        ibkrOrderRepository.save(order).getOrThrow()
+
+        m_Logger.info("IBKR order pending cancellation with ID:{${order.tradingOrder.id}}")
+    }
+
+    //===========================================================//
+
+    private fun orderPreCancelled(event: OrderEvent.PreCancelled) {
+        val order = ibkrOrderRepository.getByIbkrOrderId(userId = event.userId, ibkrOrderId = event.orderId).getOrThrow()
+        if (order.status == Status.FILLED           ||
+            order.status == Status.PRE_CANCELLED    ||
+            order.status == Status.CANCELLED
+        ) {
+            m_Logger.error("IBKR order pre cancelled failed with ID:{${order.tradingOrder.id}}, Status:{${order.status}}")
+            return
+        }
+
+        order.status = Status.PRE_CANCELLED
+        ibkrOrderRepository.save(order).getOrThrow()
+
+        m_Logger.info("IBKR order pre cancelled with ID:{${order.tradingOrder.id}}")
+    }
+
+    //===========================================================//
+
+    private fun orderCancelled(event: OrderEvent.Cancelled) {
+        val order = ibkrOrderRepository.getByIbkrOrderId(userId = event.userId, ibkrOrderId = event.orderId).getOrThrow()
+        if (order.status == Status.FILLED           ||
+            order.status == Status.PENDING_CANCEL    ||
+            order.status == Status.CANCELLED
+        ) {
+            m_Logger.error("IBKR order cancelled failed with ID:{${order.tradingOrder.id}}, Status:{${order.status}}")
+            return
+        }
+
+        order.status = Status.CANCELLED
+        ibkrOrderRepository.save(order).getOrThrow()
+
+        m_Logger.info("IBKR order cancelled with ID:{${order.tradingOrder.id}}")
+    }
+
+    //===========================================================//
+    //===========================================================//
+    // Private Method(s)
+
+    private fun applyBuyFill(order: InteractiveBrokersOrderEntity, averageFillPrice: Double, filledQuantity: Int, ) {
+        val traderDomain = order.tradingOrder.trader.toDomain()
+
+        traderDomain.applyBuyFill(
+            price = averageFillPrice,
+            amount = filledQuantity
+        )
+
+        traderService.updateTrader(traderDomain)
+    }
+
+    //===========================================================//
+
+    private fun applySellFill(order: InteractiveBrokersOrderEntity, averageFillPrice: Double, sellHoldings: Set<SellSecurityHolding>) {
+        val traderDomain = order.tradingOrder.trader.toDomain()
+
+        traderDomain.applySellFill(
+            price = averageFillPrice,
+            holdingsToSell = sellHoldings
+        )
+
+        traderService.updateTrader(traderDomain)
+    }
+
+    //===========================================================//
     //===========================================================//
     // Helper Class(es)
 
@@ -151,14 +229,16 @@ class IbkrOrderHandlerService(
         val userId: UUID
         val orderId: Int
 
-        data class Pending(override val userId: UUID, override val orderId: Int): OrderEvent
+        data class Inactive(override val userId: UUID, override val orderId: Int) : OrderEvent
 
         data class PendingSubmit(override val userId: UUID, override val orderId: Int): OrderEvent
+        data class PreSubmitted(override val userId: UUID, override val orderId: Int): OrderEvent
         data class Submitted(override val userId: UUID, override val orderId: Int): OrderEvent
 
-        data class PendingCancel(override val userId: UUID, override val orderId: Int): OrderEvent
-        data class Cancelled(override val userId: UUID, override val orderId: Int): OrderEvent
-
         data class Filled(override val userId: UUID, override val orderId: Int, val filled: String, val averageFillPrice: Double): OrderEvent
+
+        data class PendingCancel(override val userId: UUID, override val orderId: Int): OrderEvent
+        data class PreCancelled(override val userId: UUID, override val orderId: Int): OrderEvent
+        data class Cancelled(override val userId: UUID, override val orderId: Int): OrderEvent
     }
 }

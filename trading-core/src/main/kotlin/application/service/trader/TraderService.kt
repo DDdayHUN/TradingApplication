@@ -188,42 +188,6 @@ class TraderService(
 
     //===========================================================//
 
-    @Deprecated("Will be moved to another service in the future")
-    @Transactional
-    override fun applyBuyFill(traderId: UUID, filledQuantity: Int, averageFillPrice: Double) {
-        val traderEntity = traderRepository.getById(traderId).getOrThrow()
-        val traderDomain = traderEntity.toDomain()
-
-        traderDomain.applyBuyFill(
-            price = averageFillPrice,
-            amount = filledQuantity
-        )
-
-        updateTrader(traderDomain)
-
-        m_Logger.info("Buy Fill was applied for trader with ID:{$traderId}")
-    }
-
-    //===========================================================//
-
-    @Deprecated("Will be moved to another service in the future")
-    @Transactional
-    override fun applySellFill(traderId: UUID, sellAllocations: Set<SellSecurityHolding>, averageFillPrice: Double) {
-        val traderEntity = traderRepository.getById(traderId).getOrThrow()
-        val traderDomain = traderEntity.toDomain()
-
-        traderDomain.applySellFill(
-            price = averageFillPrice,
-            holdingsToSell = sellAllocations
-        )
-
-        updateTrader(traderDomain)
-
-        m_Logger.info("Sell Fill was applied for trader with ID:{$traderId}")
-    }
-
-    //===========================================================//
-
     private fun getCurrentQuote(userId: UUID, securityIdentifier: SecurityIdentifier): Quote {
         var quote = currentMarketDataProvider.get(MarketDataProvider.Type.Finnhub).getQuote(userId, securityIdentifier)
 

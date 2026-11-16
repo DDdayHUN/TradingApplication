@@ -1,6 +1,5 @@
 package data.infrastructure.broker.ibkr
 
-import data.infrastructure.broker.ibkr.InteractiveBrokersOrder.Status
 import domain.trader.TradingOrder
 
 data class InteractiveBrokersOrder(
@@ -65,7 +64,6 @@ data class InteractiveBrokersOrder(
 fun TradingOrder.toInteractiveBrokersOrder(ibkrOrderId: Int): InteractiveBrokersOrder {
     return InteractiveBrokersOrder(
         tradingOrder = this,
-        brokerOrderId = ibkrOrderId,
-        status = Status.INACTIVE,
+        brokerOrderId = ibkrOrderId
     )
 }

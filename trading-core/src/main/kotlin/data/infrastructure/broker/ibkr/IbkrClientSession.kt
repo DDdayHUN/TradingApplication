@@ -324,14 +324,17 @@ class IbkrClientSession : IbkrClientInterfaceWrapper {
 
         try {
             when(message.status) {
-                "ApiPending", "PendingSubmit" -> {
+                "Inactive" -> {
+                    m_OrderHandlerService.handle(IbkrOrderHandlerService.OrderEvent.Inactive(userId, message.orderId))
+                }
+                "PendingSubmit" -> {
                     m_OrderHandlerService.handle(
-                        orderEvent = IbkrOrderHandlerService.OrderEvent.Pending(userId, message.orderId)
+                        orderEvent = IbkrOrderHandlerService.OrderEvent.PendingSubmit(userId, message.orderId)
                     )
                 }
                 "PreSubmitted" -> {
                     m_OrderHandlerService.handle(
-                        orderEvent = IbkrOrderHandlerService.OrderEvent.PendingSubmit(userId, message.orderId)
+                        orderEvent = IbkrOrderHandlerService.OrderEvent.PreSubmitted(userId, message.orderId)
                     )
                 }
                 "Submitted" -> {
@@ -339,25 +342,27 @@ class IbkrClientSession : IbkrClientInterfaceWrapper {
                         orderEvent = IbkrOrderHandlerService.OrderEvent.Submitted(userId, message.orderId)
                     )
                 }
-                "PendingCancel" -> {
-                    m_OrderHandlerService.handle(
-                        orderEvent = IbkrOrderHandlerService.OrderEvent.PendingCancel(userId, message.orderId)
-                    )
-                }
                 "Filled" -> {
                     m_OrderHandlerService.handle(
                         orderEvent = IbkrOrderHandlerService.OrderEvent.Filled(userId, message.orderId, message.filled, averageFillPrice = message.avgFillPrice)
                     )
                 }
-                "ApiCancelled", "Cancelled" -> {
+                "PendingCancel" -> {
+                    m_OrderHandlerService.handle(
+                        orderEvent = IbkrOrderHandlerService.OrderEvent.PendingCancel(userId, message.orderId)
+                    )
+                }
+                "PreCancelled" -> {
+                    m_OrderHandlerService.handle(
+                        orderEvent = IbkrOrderHandlerService.OrderEvent.PreCancelled(userId, message.orderId)
+                    )
+                }
+                "Cancelled" -> {
                     m_OrderHandlerService.handle(
                         orderEvent = IbkrOrderHandlerService.OrderEvent.Cancelled(userId, message.orderId)
                     )
                 }
-                /*
-                "Inactive" -> {
-                    m_OrderHandlerService.handle(IbkrEvent.OrderInactiveEvent(userId, message.orderId))
-                }*/
+
             }
         }
         catch(e: Exception) {
