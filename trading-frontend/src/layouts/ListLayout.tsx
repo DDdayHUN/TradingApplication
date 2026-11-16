@@ -15,6 +15,7 @@ export default function ListLayout<T extends ListItem>({elements, RowComponent, 
     if(!elements || elements.length === 0) {
         return (
             <>
+                <p>No values</p>
             </>
         );
     }
