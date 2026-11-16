@@ -6,14 +6,7 @@ import java.util.*
 
 //===========================================================//
 //===========================================================//
-
-data class CreateTraderRequest(
-    val securityIdentifier: SecurityIdentifierRequest,
-    val capital: Double,
-    val algorithmType: String
-)
-
-//===========================================================//
+// Response(s)
 
 data class TraderResponse(
     val id: UUID,

@@ -5,11 +5,12 @@ import java.util.*
 
 //===========================================================//
 //===========================================================//
+// Response(s)
 
 data class PortfolioResponse(
     val id: UUID,
-    val ibkrAvailableFunds: Double?,
-    val ibkrNetLiquidation: Double?,
+    val ibkrAvailableFunds: Double,
+    val ibkrNetLiquidation: Double,
     val availableCapital: Double,
     val netLiquidation: Double,
     val traders: List<TraderResponse>
@@ -17,7 +18,7 @@ data class PortfolioResponse(
 
 //===========================================================//
 
-fun Portfolio.toResponse(ibkrAvailableFunds: Double? = null, ibkrNetLiquidation: Double? = null): PortfolioResponse {
+fun Portfolio.toResponse(ibkrAvailableFunds: Double, ibkrNetLiquidation: Double): PortfolioResponse {
     return PortfolioResponse(
         id = id,
         availableCapital = availableCapital,

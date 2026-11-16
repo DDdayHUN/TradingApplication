@@ -41,6 +41,8 @@ class InteractiveBrokerSessionManager(
     // Public Method(s)
 
     fun startClientSession(userId: UUID, port: Int) {
+        require(port == 4001 || port == 4002) { "Invalid IBKR port specified." }
+
         m_SessionManagerLock.read {
             throwIfShuttingDown()
             val mutex = getLockFor(userId)

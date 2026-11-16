@@ -11,6 +11,7 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
@@ -74,6 +75,7 @@ class IbkrClientSession : IbkrClientInterfaceWrapper {
     //===========================================================//
     // Public Method(s)
 
+    // NOTE : Damn... Mother of all functions.
     fun start() = runBlocking {
         m_ObjectMutex.withLock {
             if(m_State.load() == SessionState.ACTIVE) return@runBlocking
@@ -88,32 +90,42 @@ class IbkrClientSession : IbkrClientInterfaceWrapper {
 
                 try {
                     // Connect to gateway
-                    m_AwaitInitOrderId = CompletableDeferred()
-                    withTimeout(1_000.milliseconds) {
+                    try {
+                        m_AwaitInitOrderId = CompletableDeferred()
+                        withTimeout(1_000.milliseconds) {
 
-                        m_Client.eConnect(m_Host, m_Port, clientId)
-                        if(!m_Client.isConnected) throw IllegalStateException("Could not connect to IBKR Gateway")
+                            m_Client.eConnect(m_Host, m_Port, clientId)
+                            if(!m_Client.isConnected) throw IllegalStateException("Could not connect to IBKR Gateway.")
 
-                        startEReaderAndReaderThread()
+                            startEReaderAndReaderThread()
 
-                        m_AwaitInitOrderId.await()
-                        if(m_NextOrderId.get() == -1) throw IllegalStateException("IBKR has no nextOrderId")
+                            m_AwaitInitOrderId.await()
+                            if(m_NextOrderId.get() == -1) throw IllegalStateException("IBKR has no nextOrderId.")
+                        }
+                    }
+                    catch (_: TimeoutCancellationException) {
+                        throw TimeoutException("IBKR Next Order ID timed out.")
                     }
 
                     // Subscribe to accountSummary
-                    m_AwaitInitAccountSummary = CompletableDeferred()
-                    withTimeout(1_000.milliseconds) {
-                        m_Client.reqAccountSummary(
-                            clientId,
-                            "All",
-                            "AvailableFunds,NetLiquidation"
-                        )
+                    try {
+                        m_AwaitInitAccountSummary = CompletableDeferred()
+                        withTimeout(1_000.milliseconds) {
+                            m_Client.reqAccountSummary(
+                                clientId,
+                                "All",
+                                "AvailableFunds,NetLiquidation"
+                            )
 
-                        m_AwaitInitAccountSummary.await()
+                            m_AwaitInitAccountSummary.await()
+                        }
+                    }
+                    catch (_: TimeoutCancellationException) {
+                        throw TimeoutException("IBKR Account Summary timed out.")
                     }
 
                     m_State.store(SessionState.ACTIVE)
-                    m_Logger.info("Connecting to IBKR gateway is successful for user with ID:{${userId}}")
+                    m_Logger.info("Successfully established session with IBKR Gateway for user with ID:{$userId}")
                     return@runBlocking
                 }
                 catch(e: Exception) {
@@ -124,8 +136,11 @@ class IbkrClientSession : IbkrClientInterfaceWrapper {
                     stopEReaderAndReaderThread()
 
                     if(attempt >= m_MaxRetryAttempts) {
-                        m_Logger.warn("Unable to connect to IBKR gateway for user with ID:{${userId}}")
-                        throw e
+                        // TODO : Change this to a 'throw' and maybe a custom throw would be best.
+                        m_Logger.warn("Unable to establish session with IBKR Gateway for user with ID:{$userId}. Reason: ${e.message}")
+                    }
+                    else {
+                        m_Logger.info("Failed attempt to establish session with IBKR Gateway for user with ID:{$userId}. Reason: ${e.message}")
                     }
 
                     delay(3_000.milliseconds)
@@ -157,7 +172,7 @@ class IbkrClientSession : IbkrClientInterfaceWrapper {
             m_PendingHistoricalData.clear()
 
             m_State.store(SessionState.INACTIVE)
-            m_Logger.info("Disconnected from IBKR Gateway for user with ID:{${userId}}")
+            m_Logger.info("Successfully closed session with IBKR Gateway for user with ID:{${userId}}")
         }
     }
 
@@ -589,7 +604,7 @@ class IbkrClientSession : IbkrClientInterfaceWrapper {
                         break
                     }
                     catch(_: Exception) {
-                        m_Logger.error("Unexpected error in IBKR reader.")
+                        m_Logger.error("Unexpected error in IBKR reader thread for user with ID:{$userId}.")
                         m_State.store(SessionState.ERROR)
                         Thread.ofVirtual()
                             .name("ibkr-reader-thread-error-handler-{$clientId}")

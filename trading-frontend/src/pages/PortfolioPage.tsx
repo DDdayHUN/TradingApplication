@@ -1,7 +1,8 @@
 import { type ReactElement, useEffect, useState } from "react";
 import { NavLink } from "react-router";
 
-import { getOrders, getPortfolio } from "../api/portfolioApi.ts";
+import { getPortfolio } from "../api/portfolioApi.ts";
+import { getOrders } from "../api/orderApi.ts";
 import { connect, disconnect, isIbkrConnected } from "../api/IbkrApi.ts";
 
 import type Portfolio from "../models/Portfolio.ts";
