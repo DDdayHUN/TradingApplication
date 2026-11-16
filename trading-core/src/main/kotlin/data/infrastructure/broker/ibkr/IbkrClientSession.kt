@@ -134,7 +134,7 @@ class IbkrClientSession : IbkrInterfaceWrapper {
     //===========================================================//
 
     fun isActive(): Boolean {
-        if(m_ReaderFailed.load()) stop()
+        if(m_ReaderFailed.compareAndSet(expectedValue = true, newValue = false)) stop()
         return m_IsActive.load()
     }
 
