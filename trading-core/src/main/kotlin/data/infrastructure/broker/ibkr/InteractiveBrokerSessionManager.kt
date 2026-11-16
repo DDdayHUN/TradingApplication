@@ -7,6 +7,7 @@ import data.infrastructure.broker.ibkr.sql.user.InteractiveBrokersUserEntity
 import data.repository.user.IUserRepository
 import jakarta.annotation.PreDestroy
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 import java.util.*
 import java.util.concurrent.locks.ReentrantLock
 import java.util.concurrent.locks.ReentrantReadWriteLock
@@ -40,8 +41,9 @@ class InteractiveBrokerSessionManager(
     //===========================================================//
     // Public Method(s)
 
+    @Transactional
     fun startClientSession(userId: UUID, port: Int) {
-        require(port == 4001 || port == 4002) { "Invalid IBKR port specified." }
+        if(port != 4001 && port != 4002) throw IllegalArgumentException("Invalid IBKR port specified, Specified Port:{$port}")
 
         m_SessionManagerLock.read {
             throwIfShuttingDown()
@@ -72,7 +74,7 @@ class InteractiveBrokerSessionManager(
                         m_Sessions[userId] = clientSession
                     }
                     catch (e: Exception) {
-                        m_Logger.info("$e")
+                        m_Logger.warn("${e.message}", e)
                         throw e
                     }
                 }
@@ -89,7 +91,7 @@ class InteractiveBrokerSessionManager(
 
             return mutex.withLock {
                 val session = m_Sessions[userId] ?: throw IllegalArgumentException("No active IBKR session for user with ID:{${userId}}")
-                if(!session.isActive()) session.start()
+                if(!session.isActive()) throw IllegalStateException("IBKR session is not active for user with ID:{${userId}}")
                 session
             }
         }

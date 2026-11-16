@@ -136,8 +136,7 @@ class IbkrClientSession : IbkrClientInterfaceWrapper {
                     stopEReaderAndReaderThread()
 
                     if(attempt >= m_MaxRetryAttempts) {
-                        // TODO : Change this to a 'throw' and maybe a custom throw would be best.
-                        m_Logger.warn("Unable to establish session with IBKR Gateway for user with ID:{$userId}. Reason: ${e.message}")
+                        throw IllegalStateException("Unable to establish session with IBKR Gateway for user with ID:{$userId}. Reason: ${e.message}")
                     }
                     else {
                         m_Logger.info("Failed attempt to establish session with IBKR Gateway for user with ID:{$userId}. Reason: ${e.message}")
@@ -603,8 +602,8 @@ class IbkrClientSession : IbkrClientInterfaceWrapper {
                         Thread.currentThread().interrupt()
                         break
                     }
-                    catch(_: Exception) {
-                        m_Logger.error("Unexpected error in IBKR reader thread for user with ID:{$userId}.")
+                    catch(e: Exception) {
+                        m_Logger.warn("Unexpected error in IBKR reader thread for user with ID:{$userId}.", e)
                         m_State.store(SessionState.ERROR)
                         Thread.ofVirtual()
                             .name("ibkr-reader-thread-error-handler-{$clientId}")

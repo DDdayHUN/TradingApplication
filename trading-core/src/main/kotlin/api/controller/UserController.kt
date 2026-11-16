@@ -27,7 +27,7 @@ class UserController(
     // GET
 
     @GetMapping
-    suspend fun getCurrentUser(): ResponseEntity<UserResponse> {
+    fun getCurrentUser(): ResponseEntity<UserResponse> {
         val userId = auth.currentUser()
 
         return ResponseEntity.ok(
@@ -40,7 +40,7 @@ class UserController(
     // POST
 
     @PostMapping
-    suspend fun create(): ResponseEntity<UserResponse> {
+    fun create(): ResponseEntity<UserResponse> {
         val userId = auth.createUser()
 
         return ResponseEntity

@@ -13,7 +13,9 @@ interface IInteractiveBrokersOrderJpaRepository : JpaRepository<InteractiveBroke
         WHERE ibkrOrder.tradingOrder.trader.portfolio.user.id = :userId
         """
     )
-    fun findAllForUser(userId: UUID): List<InteractiveBrokersOrderEntity>
+    fun findAllForUser(
+        @Param("userId") userId: UUID
+    ): List<InteractiveBrokersOrderEntity>
 
     @Query(
         """
@@ -23,7 +25,8 @@ interface IInteractiveBrokersOrderJpaRepository : JpaRepository<InteractiveBroke
             AND ibkrOrder.ibkrOrderId = :orderId
         """
     )
-    fun findByUserIdAndIbkrOrderId(@Param("userId") userId: UUID,
-                                   @Param("orderId") orderId: Int
+    fun findByUserIdAndIbkrOrderId(
+        @Param("userId") userId: UUID,
+        @Param("orderId") orderId: Int
     ): InteractiveBrokersOrderEntity
 }

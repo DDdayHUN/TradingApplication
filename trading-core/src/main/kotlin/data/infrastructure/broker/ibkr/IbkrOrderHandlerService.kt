@@ -31,7 +31,7 @@ class IbkrOrderHandlerService(
     // Public Method(s)
 
     @Transactional
-    fun handle(orderEvent: OrderEvent) = runBlocking {
+    fun handle(orderEvent: OrderEvent) {
         when (orderEvent) {
             is OrderEvent.Pending       -> orderPending(orderEvent)
 
@@ -50,7 +50,7 @@ class IbkrOrderHandlerService(
     // Private Method(s)
 
     private fun orderPending(event: OrderEvent.Pending) {
-        val order = ibkrOrderRepository.getByIbkrOrderId(event.userId, event.orderId).getOrThrow()
+        val order = ibkrOrderRepository.getByIbkrOrderId(userId = event.userId, ibkrOrderId = event.orderId).getOrThrow()
         if(order.status != Status.PENDING) return
 
         m_Logger.info("IBKR order pending with ID:{${order.tradingOrder.id}}")
@@ -59,19 +59,19 @@ class IbkrOrderHandlerService(
     //===========================================================//
 
     private fun orderPendingSubmit(event: OrderEvent.PendingSubmit) {
-        val order = ibkrOrderRepository.getByIbkrOrderId(event.userId, event.orderId).getOrThrow()
+        val order = ibkrOrderRepository.getByIbkrOrderId(userId = event.userId, ibkrOrderId = event.orderId).getOrThrow()
         if(order.status != Status.PENDING) return
 
         order.status = Status.PENDING_SUBMIT
         ibkrOrderRepository.save(order).getOrThrow()
 
-        m_Logger.info("IBKR order pre-submitted with ID:{${order.tradingOrder.id}}")
+        m_Logger.info("IBKR order pending submit with ID:{${order.tradingOrder.id}}")
     }
 
     //===========================================================//
 
     private fun orderSubmitted(event: OrderEvent.Submitted) {
-        val order = ibkrOrderRepository.getByIbkrOrderId(event.userId, event.orderId).getOrThrow()
+        val order = ibkrOrderRepository.getByIbkrOrderId(userId = event.userId, ibkrOrderId = event.orderId).getOrThrow()
         if (order.status == Status.FILLED       ||
             order.status == Status.CANCELLED    ||
             order.status == Status.SUBMITTED
@@ -86,7 +86,7 @@ class IbkrOrderHandlerService(
     //===========================================================//
 
     private fun orderPendingCancel(event: OrderEvent.PendingCancel) {
-        val order = ibkrOrderRepository.getByIbkrOrderId(event.userId, event.orderId).getOrThrow()
+        val order = ibkrOrderRepository.getByIbkrOrderId(userId = event.userId, ibkrOrderId = event.orderId).getOrThrow()
 
         if (order.status == Status.FILLED           ||
             order.status == Status.CANCELLED        ||
@@ -103,7 +103,7 @@ class IbkrOrderHandlerService(
     //===========================================================//
 
     private fun orderCancelled(event: OrderEvent.Cancelled) {
-        val order = ibkrOrderRepository.getByIbkrOrderId(event.userId, event.orderId).getOrThrow()
+        val order = ibkrOrderRepository.getByIbkrOrderId(userId = event.userId, ibkrOrderId = event.orderId).getOrThrow()
         if(order.status == Status.FILLED) return
 
         order.status = Status.CANCELLED
@@ -115,7 +115,7 @@ class IbkrOrderHandlerService(
     //===========================================================//
 
     private fun orderFilled(event: OrderEvent.Filled) {
-        val order = ibkrOrderRepository.getByIbkrOrderId(event.userId, event.orderId).getOrThrow()
+        val order = ibkrOrderRepository.getByIbkrOrderId(userId = event.userId, ibkrOrderId = event.orderId).getOrThrow()
         if(order.status != Status.PENDING || order.status != Status.SUBMITTED) return
 
         when (order.tradingOrder.action) {
@@ -135,13 +135,13 @@ class IbkrOrderHandlerService(
             }
         }
 
-        m_Logger.info("IBKR order filled with ID:{${order.tradingOrder.id}}, Quantity:{${event.filled}}, Average Fill Price:{${event.averageFillPrice}}")
-
         order.filledQuantity = event.filled
         order.averageFillPrice = event.averageFillPrice
         order.status = Status.FILLED
 
         ibkrOrderRepository.save(order).getOrThrow()
+
+        m_Logger.info("IBKR order filled with ID:{${order.tradingOrder.id}}, Quantity:{${event.filled}}, Average Fill Price:{${event.averageFillPrice}}")
     }
 
     //===========================================================//

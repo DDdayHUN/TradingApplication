@@ -25,7 +25,7 @@ class PortfolioController(
     // GET
 
     @GetMapping
-    suspend fun getPortfolio(): ResponseEntity<PortfolioResponse> {
+    fun getPortfolio(): ResponseEntity<PortfolioResponse> {
         val userId = authService.currentUser()
         val accSum = brokerService.getAccountSummary(userId)
 
