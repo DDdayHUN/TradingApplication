@@ -7,6 +7,7 @@ import data.infrastructure.broker.ibkr.sql.user.InteractiveBrokersUserEntity
 import data.repository.user.IUserRepository
 import jakarta.annotation.PreDestroy
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 import java.util.*
 import java.util.concurrent.locks.ReentrantLock
 import java.util.concurrent.locks.ReentrantReadWriteLock
@@ -40,8 +41,9 @@ class InteractiveBrokerSessionManager(
     //===========================================================//
     // Public Method(s)
 
+    @Transactional
     fun startClientSession(userId: UUID, port: Int) {
-        require(port == 4001 || port == 4002) { "Invalid IBKR port specified." }
+        if(port != 4001 && port != 4002) throw IllegalArgumentException("Invalid IBKR port specified, Specified Port:{$port}")
 
         m_SessionManagerLock.read {
             throwIfShuttingDown()
@@ -49,33 +51,28 @@ class InteractiveBrokerSessionManager(
 
             mutex.withLock {
                 // NOTE : This is not the best place for saving a new ibkrUser, but it stays for now.
-                m_Sessions[userId] ?: run {
-                    try {
-                        val ibkrUserEntity = ibkrUserRepository.getById(userId).getOrNull() ?: run {
-                            val userEntity = userRepository.getById(userId).getOrThrow()
-                            ibkrUserRepository.save(user = InteractiveBrokersUserEntity(
-                                user = userEntity,
-                                clientId = ibkrUserRepository.fetchNextId().getOrThrow()
-                            )).getOrThrow()
-                        }
-
-                        val clientSession = IbkrClientSession(
-                            userId = userId,
-                            clientId = ibkrUserEntity.clientId,
-                            host = config.host,
-                            port = port,
-                            orderHandlerService = ibkrOrderHandlerService
-                        )
-
-                        clientSession.start()
-
-                        m_Sessions[userId] = clientSession
+                val clientSession = m_Sessions[userId] ?: run {
+                    val ibkrUserEntity = ibkrUserRepository.getById(userId).getOrNull() ?: run {
+                        val userEntity = userRepository.getById(userId).getOrThrow()
+                        ibkrUserRepository.save(user = InteractiveBrokersUserEntity(
+                            user = userEntity,
+                            clientId = ibkrUserRepository.fetchNextId().getOrThrow()
+                        )).getOrThrow()
                     }
-                    catch (e: Exception) {
-                        m_Logger.info("$e")
-                        throw e
-                    }
+
+                    val clientSession = IbkrClientSession(
+                        userId = userId,
+                        clientId = ibkrUserEntity.clientId,
+                        host = config.host,
+                        port = port,
+                        orderHandlerService = ibkrOrderHandlerService
+                    )
+
+                    m_Sessions[userId] = clientSession
+                    clientSession
                 }
+
+                if(!clientSession.isActive()) clientSession.start()
             }
         }
     }
@@ -89,7 +86,7 @@ class InteractiveBrokerSessionManager(
 
             return mutex.withLock {
                 val session = m_Sessions[userId] ?: throw IllegalArgumentException("No active IBKR session for user with ID:{${userId}}")
-                if(!session.isActive()) session.start()
+                if(!session.isActive()) throw IllegalStateException("IBKR session is not active for user with ID:{${userId}}")
                 session
             }
         }

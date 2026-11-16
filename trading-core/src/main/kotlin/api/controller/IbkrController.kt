@@ -21,7 +21,7 @@ class IbkrController(
     // GET
 
     @GetMapping("/status")
-    suspend fun isConnected(): ResponseEntity<Boolean>{
+    fun isConnected(): ResponseEntity<Boolean>{
         val userId = authService.currentUser()
 
         return ResponseEntity.ok(
@@ -34,7 +34,7 @@ class IbkrController(
     // POST
 
     @PostMapping("/connect")
-    suspend fun ibkrConnect(
+    fun ibkrConnect(
         @Valid
         @RequestBody
         request: ConnectIbkrRequest
@@ -54,7 +54,7 @@ class IbkrController(
     //===========================================================//
 
     @PostMapping("/disconnect")
-    suspend fun ibkrDisconnect(): ResponseEntity<Boolean>{
+    fun ibkrDisconnect(): ResponseEntity<Boolean>{
         val userId = authService.currentUser()
 
         ibkrSessionManager.disconnect(userId)

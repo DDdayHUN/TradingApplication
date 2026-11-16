@@ -23,7 +23,7 @@ class TraderController(
     // GET
 
     @GetMapping
-    suspend fun getAllTraders(): ResponseEntity<List<TraderResponse>> {
+    fun getAllTraders(): ResponseEntity<List<TraderResponse>> {
         val userId = authService.currentUser()
         val tradersResponse = controllerService.getAllTraders(userId)
             .map { it.toResponse() }
@@ -36,7 +36,7 @@ class TraderController(
     //===========================================================//
 
     @GetMapping("/{traderId}")
-    suspend fun getTraderById(@PathVariable traderId: UUID): ResponseEntity<TraderResponse> {
+    fun getTraderById(@PathVariable traderId: UUID): ResponseEntity<TraderResponse> {
         val userId = authService.currentUser()
         val traderResponse = controllerService.getTrader(userId, traderId).toResponse()
 

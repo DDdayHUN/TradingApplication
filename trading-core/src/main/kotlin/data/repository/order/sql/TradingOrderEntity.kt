@@ -96,10 +96,10 @@ fun TradingOrder.toEntity(trader: TraderEntity): TradingOrderEntity {
     entity.sellHoldings =
         if(signal is Signal.Sell) {
             signal.sellHoldings
-                .map{
-                    it.toEntity(
-                    this.toEntity(trader),
-                    it.securityHolding.toEntity(trader)
+                .map{ sellHolding ->
+                    sellHolding.toEntity(
+                        order = entity,
+                        holding =sellHolding.securityHolding.toEntity(trader)
                     )
                 }
                 .toMutableSet()

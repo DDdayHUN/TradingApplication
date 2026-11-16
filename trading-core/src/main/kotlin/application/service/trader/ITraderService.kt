@@ -17,10 +17,4 @@ interface ITraderService {
     fun executeAllTrader(): List<TradingOrder>
     fun forceSellAllHolding(userId: UUID, traderId: UUID): TradingOrder
     fun forceSellAllHolding(userId: UUID): List<TradingOrder>
-
-    // TODO [v1.0] : Move this into TradingOrderService or a more related service
-    @Deprecated("Will be moved to another service in the future")
-    fun applyBuyFill(traderId: UUID, filledQuantity: Int, averageFillPrice: Double)
-    @Deprecated("Will be moved to another service in the future")
-    fun applySellFill(traderId: UUID, sellAllocations: Set<SellSecurityHolding>, averageFillPrice: Double)
 }

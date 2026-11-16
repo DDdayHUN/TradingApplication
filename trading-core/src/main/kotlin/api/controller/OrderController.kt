@@ -23,7 +23,7 @@ class OrderController(
     // GET
 
     @GetMapping
-    suspend fun getOutStandingOrders(): ResponseEntity<List<OrderResponse>> {
+    fun getOutStandingOrders(): ResponseEntity<List<OrderResponse>> {
         val response = brokerService.getAllOrderForUser(authService.currentUser())
             .map { order -> order.toResponse() }
             .sortedByDescending { order -> order.timestamp }
