@@ -51,33 +51,28 @@ class InteractiveBrokerSessionManager(
 
             mutex.withLock {
                 // NOTE : This is not the best place for saving a new ibkrUser, but it stays for now.
-                m_Sessions[userId] ?: run {
-                    try {
-                        val ibkrUserEntity = ibkrUserRepository.getById(userId).getOrNull() ?: run {
-                            val userEntity = userRepository.getById(userId).getOrThrow()
-                            ibkrUserRepository.save(user = InteractiveBrokersUserEntity(
-                                user = userEntity,
-                                clientId = ibkrUserRepository.fetchNextId().getOrThrow()
-                            )).getOrThrow()
-                        }
-
-                        val clientSession = IbkrClientSession(
-                            userId = userId,
-                            clientId = ibkrUserEntity.clientId,
-                            host = config.host,
-                            port = port,
-                            orderHandlerService = ibkrOrderHandlerService
-                        )
-
-                        clientSession.start()
-
-                        m_Sessions[userId] = clientSession
+                val clientSession = m_Sessions[userId] ?: run {
+                    val ibkrUserEntity = ibkrUserRepository.getById(userId).getOrNull() ?: run {
+                        val userEntity = userRepository.getById(userId).getOrThrow()
+                        ibkrUserRepository.save(user = InteractiveBrokersUserEntity(
+                            user = userEntity,
+                            clientId = ibkrUserRepository.fetchNextId().getOrThrow()
+                        )).getOrThrow()
                     }
-                    catch (e: Exception) {
-                        m_Logger.warn("${e.message}", e)
-                        throw e
-                    }
+
+                    val clientSession = IbkrClientSession(
+                        userId = userId,
+                        clientId = ibkrUserEntity.clientId,
+                        host = config.host,
+                        port = port,
+                        orderHandlerService = ibkrOrderHandlerService
+                    )
+
+                    m_Sessions[userId] = clientSession
+                    clientSession
                 }
+
+                if(!clientSession.isActive()) clientSession.start()
             }
         }
     }

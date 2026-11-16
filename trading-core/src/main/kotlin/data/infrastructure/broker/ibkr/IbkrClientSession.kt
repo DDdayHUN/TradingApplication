@@ -46,7 +46,7 @@ class IbkrClientSession : IbkrClientInterfaceWrapper {
     private var m_State = AtomicReference<SessionState>(SessionState.INACTIVE)
     private val m_ObjectMutex = Mutex()
 
-    private val m_MaxRetryAttempts: Int = 5
+    private val m_MaxRetryAttempts: Int = 3
     private var m_AwaitInitOrderId = CompletableDeferred<Unit>()
     private var m_AwaitInitAccountSummary = CompletableDeferred<Unit>()
 
@@ -136,7 +136,7 @@ class IbkrClientSession : IbkrClientInterfaceWrapper {
                     stopEReaderAndReaderThread()
 
                     if(attempt >= m_MaxRetryAttempts) {
-                        throw IllegalStateException("Unable to establish session with IBKR Gateway for user with ID:{$userId}. Reason: ${e.message}")
+                        m_Logger.warn("Unable to establish session with IBKR Gateway for user with ID:{$userId}. Reason: ${e.message}", e)
                     }
                     else {
                         m_Logger.info("Failed attempt to establish session with IBKR Gateway for user with ID:{$userId}. Reason: ${e.message}")
@@ -541,7 +541,7 @@ class IbkrClientSession : IbkrClientInterfaceWrapper {
         if(message == null) return
         val request = m_PendingHistoricalData[message.reqId]?:return
 
-        message.historicalDataBarsList.forEach {bar ->
+        message.historicalDataBarsList.forEach { bar ->
             request.bars.add(
                 IbkrHistoricalBar(
                     timestamp = bar.date,

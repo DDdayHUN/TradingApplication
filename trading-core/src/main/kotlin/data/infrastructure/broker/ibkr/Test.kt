@@ -39,7 +39,6 @@ class Test(
     private val provider: IHistoricalMarketDataProvider,
     private val userRepository: IUserRepository,
     private val marketDataProvider: MarketDataProvider,
-
 ) {
     //===========================================================//
     //===========================================================//
@@ -151,10 +150,6 @@ class Test(
 
     //===========================================================//
 
-    @Scheduled(
-        cron="0 19 03 * * *",
-        zone = "Europe/Budapest"
-    )
     fun createTraders() {
         scope.launch {
             val user = userRepository.getById(userId).getOrThrow().toDomain()
@@ -185,7 +180,7 @@ class Test(
     //===========================================================//
 
     @Scheduled(
-        cron="15 19 03 * * *",
+        cron="0 17 17 * * *",
         zone = "Europe/Budapest"
     )
     fun deleteTraders() {
@@ -205,7 +200,7 @@ class Test(
     //===========================================================//
 
     @Scheduled(
-        cron="30 19 03 * * *",
+        cron="15 17 17 * * *",
         zone = "Europe/Budapest"
     )
     fun createTradersByEvalOutput() {

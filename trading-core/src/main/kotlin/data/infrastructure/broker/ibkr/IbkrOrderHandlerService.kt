@@ -6,7 +6,6 @@ import data.infrastructure.broker.ibkr.InteractiveBrokersOrder.Status
 import data.infrastructure.broker.ibkr.sql.order.IInteractiveBrokersOrderRepository
 import data.repository.order.sql.TradingOrderEntity
 import data.repository.security.toDomain
-import kotlinx.coroutines.runBlocking
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
@@ -51,7 +50,7 @@ class IbkrOrderHandlerService(
 
     private fun orderPending(event: OrderEvent.Pending) {
         val order = ibkrOrderRepository.getByIbkrOrderId(userId = event.userId, ibkrOrderId = event.orderId).getOrThrow()
-        if(order.status != Status.PENDING) return
+        if(order.status != Status.INACTIVE) return
 
         m_Logger.info("IBKR order pending with ID:{${order.tradingOrder.id}}")
     }
@@ -60,7 +59,7 @@ class IbkrOrderHandlerService(
 
     private fun orderPendingSubmit(event: OrderEvent.PendingSubmit) {
         val order = ibkrOrderRepository.getByIbkrOrderId(userId = event.userId, ibkrOrderId = event.orderId).getOrThrow()
-        if(order.status != Status.PENDING) return
+        if(order.status != Status.INACTIVE) return
 
         order.status = Status.PENDING_SUBMIT
         ibkrOrderRepository.save(order).getOrThrow()
@@ -116,7 +115,7 @@ class IbkrOrderHandlerService(
 
     private fun orderFilled(event: OrderEvent.Filled) {
         val order = ibkrOrderRepository.getByIbkrOrderId(userId = event.userId, ibkrOrderId = event.orderId).getOrThrow()
-        if(order.status != Status.PENDING || order.status != Status.SUBMITTED) return
+        if(order.status != Status.INACTIVE || order.status != Status.SUBMITTED) return
 
         when (order.tradingOrder.action) {
             TradingOrderEntity.Action.BUY -> {
