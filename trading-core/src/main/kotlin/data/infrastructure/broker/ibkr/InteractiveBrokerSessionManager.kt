@@ -2,15 +2,10 @@ package data.infrastructure.broker.ibkr
 
 import api.config.IbkrConfig
 import application.logging.logger
-import application.service.trader.ITraderService
-import data.infrastructure.broker.ibkr.sql.order.IInteractiveBrokersOrderRepository
 import data.infrastructure.broker.ibkr.sql.user.IInteractiveBrokersUserRepository
 import data.infrastructure.broker.ibkr.sql.user.InteractiveBrokersUserEntity
 import data.repository.user.IUserRepository
 import jakarta.annotation.PreDestroy
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.withContext
-import org.springframework.stereotype.Component
 import org.springframework.stereotype.Service
 import java.util.*
 import java.util.concurrent.locks.ReentrantLock
@@ -20,7 +15,7 @@ import kotlin.concurrent.*
 //===========================================================//
 //===========================================================//
 
-@Component
+@Service
 class InteractiveBrokerSessionManager(
     private val ibkrOrderHandlerService: IbkrOrderHandlerService,
     private val ibkrUserRepository: IInteractiveBrokersUserRepository,
