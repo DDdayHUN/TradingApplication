@@ -50,7 +50,7 @@ class IbkrOrderHandlerService(
     // Private Method(s)
 
     private fun orderPending(event: OrderEvent.Pending) {
-        val order = ibkrOrderRepository.getById(event.userId).getOrThrow()
+        val order = ibkrOrderRepository.getByIbkrOrderId(event.userId, event.orderId).getOrThrow()
         if(order.status != Status.PENDING) return
 
         m_Logger.info("IBKR order pending with ID:{${order.tradingOrder.id}}")
@@ -59,7 +59,7 @@ class IbkrOrderHandlerService(
     //===========================================================//
 
     private fun orderPendingSubmit(event: OrderEvent.PendingSubmit) {
-        val order = ibkrOrderRepository.getById(event.userId).getOrThrow()
+        val order = ibkrOrderRepository.getByIbkrOrderId(event.userId, event.orderId).getOrThrow()
         if(order.status != Status.PENDING) return
 
         order.status = Status.PENDING_SUBMIT
@@ -71,7 +71,7 @@ class IbkrOrderHandlerService(
     //===========================================================//
 
     private fun orderSubmitted(event: OrderEvent.Submitted) {
-        val order = ibkrOrderRepository.getById(event.userId).getOrThrow()
+        val order = ibkrOrderRepository.getByIbkrOrderId(event.userId, event.orderId).getOrThrow()
         if (order.status == Status.FILLED       ||
             order.status == Status.CANCELLED    ||
             order.status == Status.SUBMITTED
@@ -86,7 +86,7 @@ class IbkrOrderHandlerService(
     //===========================================================//
 
     private fun orderPendingCancel(event: OrderEvent.PendingCancel) {
-        val order = ibkrOrderRepository.getById(event.userId).getOrThrow()
+        val order = ibkrOrderRepository.getByIbkrOrderId(event.userId, event.orderId).getOrThrow()
 
         if (order.status == Status.FILLED           ||
             order.status == Status.CANCELLED        ||
@@ -103,7 +103,7 @@ class IbkrOrderHandlerService(
     //===========================================================//
 
     private fun orderCancelled(event: OrderEvent.Cancelled) {
-        val order = ibkrOrderRepository.getById(event.userId).getOrThrow()
+        val order = ibkrOrderRepository.getByIbkrOrderId(event.userId, event.orderId).getOrThrow()
         if(order.status == Status.FILLED) return
 
         order.status = Status.CANCELLED
@@ -115,7 +115,7 @@ class IbkrOrderHandlerService(
     //===========================================================//
 
     private fun orderFilled(event: OrderEvent.Filled) {
-        val order = ibkrOrderRepository.getById(event.userId).getOrThrow()
+        val order = ibkrOrderRepository.getByIbkrOrderId(event.userId, event.orderId).getOrThrow()
         if(order.status != Status.PENDING || order.status != Status.SUBMITTED) return
 
         when (order.tradingOrder.action) {
