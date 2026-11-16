@@ -8,6 +8,8 @@ import data.infrastructure.broker.ibkr.sql.user.IInteractiveBrokersUserRepositor
 import data.infrastructure.broker.ibkr.sql.user.InteractiveBrokersUserEntity
 import data.repository.user.IUserRepository
 import jakarta.annotation.PreDestroy
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withContext
 import org.springframework.stereotype.Component
 import org.springframework.stereotype.Service
 import java.util.*

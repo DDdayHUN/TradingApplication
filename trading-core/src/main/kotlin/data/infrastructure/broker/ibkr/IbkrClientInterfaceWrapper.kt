@@ -3,7 +3,7 @@ package data.infrastructure.broker.ibkr
 import com.ib.client.*
 import com.ib.client.protobuf.*
 
-interface IbkrInterfaceWrapper : EWrapper {
+interface IbkrClientInterfaceWrapper : EWrapper {
     //===========================================================//
     //===========================================================//
     // Default Implementation(s)

@@ -5,12 +5,14 @@ import com.ib.client.*
 import com.ib.client.protobuf.*
 import domain.market.security.SecurityIdentifier
 import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
-import kotlin.concurrent.atomics.AtomicBoolean
+import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.properties.Delegates
 import kotlin.time.Duration.Companion.milliseconds
@@ -18,10 +20,9 @@ import kotlin.time.Instant
 
 //===========================================================//
 //===========================================================//
-// NOTE : Multithreading overengineering at its finest, and it probably doesn't even work correctly :)
 
 @OptIn(ExperimentalAtomicApi::class)
-class IbkrClientSession : IbkrInterfaceWrapper {
+class IbkrClientSession : IbkrClientInterfaceWrapper {
     //===========================================================//
     //===========================================================//
     // Public Field(s)
@@ -41,8 +42,8 @@ class IbkrClientSession : IbkrInterfaceWrapper {
 
     //===========================================================//
 
-    private var m_IsActive = AtomicBoolean(false)
-    private var m_ReaderFailed = AtomicBoolean(false)
+    private var m_State = AtomicReference<SessionState>(SessionState.INACTIVE)
+    private val m_ObjectMutex = Mutex()
 
     private val m_MaxRetryAttempts: Int = 5
     private var m_AwaitInitOrderId = CompletableDeferred<Unit>()
@@ -74,59 +75,61 @@ class IbkrClientSession : IbkrInterfaceWrapper {
     // Public Method(s)
 
     fun start() = runBlocking {
-        if(isActive()) return@runBlocking
+        m_ObjectMutex.withLock {
+            if(m_State.load() == SessionState.ACTIVE) return@runBlocking
 
-        repeat(m_MaxRetryAttempts) {
-            val attempt = it + 1
+            repeat(m_MaxRetryAttempts) {
+                val attempt = it + 1
 
-            m_Logger.info(
-                "Trying to establish session to IBKR gateway for user with ID:{{}}, ClientId:{{}}, Attempt:{{}/{}}, Host:{{}}, Port:{{}}",
-                userId,clientId, attempt, m_MaxRetryAttempts, m_Host, m_Port
-            )
+                m_Logger.info(
+                    "Trying to establish session to IBKR gateway for user with ID:{{}}, ClientId:{{}}, Attempt:{{}/{}}, Host:{{}}, Port:{{}}",
+                    userId,clientId, attempt, m_MaxRetryAttempts, m_Host, m_Port
+                )
 
-            try {
-                // Connect to gateway
-                m_AwaitInitOrderId = CompletableDeferred()
-                withTimeout(1_000.milliseconds) {
+                try {
+                    // Connect to gateway
+                    m_AwaitInitOrderId = CompletableDeferred()
+                    withTimeout(1_000.milliseconds) {
 
-                    m_Client.eConnect(m_Host, m_Port, clientId)
-                    if(!m_Client.isConnected) throw IllegalStateException("Could not connect to IBKR Gateway")
+                        m_Client.eConnect(m_Host, m_Port, clientId)
+                        if(!m_Client.isConnected) throw IllegalStateException("Could not connect to IBKR Gateway")
 
-                    startEReaderAndReaderThread()
+                        startEReaderAndReaderThread()
 
-                    m_AwaitInitOrderId.await()
-                    if(m_NextOrderId.get() == -1) throw IllegalStateException("IBKR has no nextOrderId")
+                        m_AwaitInitOrderId.await()
+                        if(m_NextOrderId.get() == -1) throw IllegalStateException("IBKR has no nextOrderId")
+                    }
+
+                    // Subscribe to accountSummary
+                    m_AwaitInitAccountSummary = CompletableDeferred()
+                    withTimeout(1_000.milliseconds) {
+                        m_Client.reqAccountSummary(
+                            clientId,
+                            "All",
+                            "AvailableFunds,NetLiquidation"
+                        )
+
+                        m_AwaitInitAccountSummary.await()
+                    }
+
+                    m_State.store(SessionState.ACTIVE)
+                    m_Logger.info("Connecting to IBKR gateway is successful for user with ID:{${userId}}")
+                    return@runBlocking
                 }
+                catch(e: Exception) {
+                    if(m_AwaitInitAccountSummary.isCompleted) m_Client.cancelAccountSummary(clientId)
+                    if(m_AwaitInitOrderId.isCompleted) m_NextOrderId.set(-1)
+                    if(m_Client.isConnected) m_Client.eDisconnect()
 
-                // Subscribe to accountSummary
-                m_AwaitInitAccountSummary = CompletableDeferred()
-                withTimeout(1_000.milliseconds) {
-                    m_Client.reqAccountSummary(
-                        clientId,
-                        "All",
-                        "AvailableFunds,NetLiquidation"
-                    )
+                    stopEReaderAndReaderThread()
 
-                    m_AwaitInitAccountSummary.await()
+                    if(attempt >= m_MaxRetryAttempts) {
+                        m_Logger.warn("Unable to connect to IBKR gateway for user with ID:{${userId}}")
+                        throw e
+                    }
+
+                    delay(3_000.milliseconds)
                 }
-
-                m_IsActive.store(true)
-                m_Logger.info("Connecting to IBKR gateway is successful for user with ID:{${userId}}")
-                return@runBlocking
-            }
-            catch(e: Exception) {
-                if(m_AwaitInitAccountSummary.isCompleted) m_Client.cancelAccountSummary(clientId)
-                if(m_AwaitInitOrderId.isCompleted) m_NextOrderId.set(-1)
-                if(m_Client.isConnected) m_Client.eDisconnect()
-
-                stopEReaderAndReaderThread()
-
-                if(attempt >= m_MaxRetryAttempts) {
-                    m_Logger.warn("Unable to connect to IBKR gateway for user with ID:{${userId}}")
-                    throw e
-                }
-
-                delay(3_000.milliseconds)
             }
         }
     }
@@ -134,27 +137,28 @@ class IbkrClientSession : IbkrInterfaceWrapper {
     //===========================================================//
 
     fun isActive(): Boolean {
-        if(m_ReaderFailed.compareAndSet(expectedValue = true, newValue = false)) stop()
-        return m_IsActive.load()
+        return !m_ObjectMutex.isLocked && m_State.load() == SessionState.ACTIVE
     }
 
     //===========================================================//
 
-    fun stop() {
-        if(!isActive()) return
-        m_IsActive.store(false)
+    fun stop() = runBlocking {
+        m_ObjectMutex.withLock {
+            if(m_State.load() == SessionState.INACTIVE) return@runBlocking
 
-        m_Client.cancelAccountSummary(clientId)
-        m_Client.eDisconnect()
-        stopEReaderAndReaderThread()
+            m_Client.cancelAccountSummary(clientId)
+            m_Client.eDisconnect()
+            stopEReaderAndReaderThread()
 
-        m_NextOrderId.set(-1)
-        m_PendingPrices.values.forEach { pending -> pending.cancel() }
-        m_PendingPrices.clear()
-        m_PendingHistoricalData.values.forEach { pending ->pending.result.cancel()}
-        m_PendingHistoricalData.clear()
+            m_NextOrderId.set(-1)
+            m_PendingPrices.values.forEach { pending -> pending.cancel() }
+            m_PendingPrices.clear()
+            m_PendingHistoricalData.values.forEach { pending -> pending.result.cancel()}
+            m_PendingHistoricalData.clear()
 
-        m_Logger.info("Disconnected from IBKR Gateway for user with ID:{${userId}}")
+            m_State.store(SessionState.INACTIVE)
+            m_Logger.info("Disconnected from IBKR Gateway for user with ID:{${userId}}")
+        }
     }
 
     //===========================================================//
@@ -564,15 +568,16 @@ class IbkrClientSession : IbkrInterfaceWrapper {
     // Private Method(s)
 
     private fun startEReaderAndReaderThread() {
-        m_Reader = EReader(m_Client, m_Signal)
-        m_Reader!!.start()
+        val reader = EReader(m_Client, m_Signal)
+        m_Reader = reader
+        reader.start()
         m_ReaderThread = Thread.ofVirtual()
-            .name("ibkr-reader-thread-{${clientId}}")
+            .name("ibkr-reader-thread-{$clientId}")
             .start {
                 while(true) {
                     try {
                         m_Signal.waitForSignal()
-                        m_Reader!!.processMsgs()
+                        reader.processMsgs()
                     }
                     catch(_: InterruptedException) {
                         Thread.currentThread().interrupt()
@@ -580,7 +585,12 @@ class IbkrClientSession : IbkrInterfaceWrapper {
                     }
                     catch(_: Exception) {
                         m_Logger.error("Unexpected error in IBKR reader.")
-                        m_ReaderFailed.store(true)
+                        m_State.store(SessionState.ERROR)
+                        Thread.ofVirtual()
+                            .name("ibkr-reader-thread-error-handler-{$clientId}")
+                            .start {
+                                this.stop()
+                            }
                         break
                     }
                 }
@@ -617,5 +627,15 @@ class IbkrClientSession : IbkrInterfaceWrapper {
         m_Host = host
         m_Port = port
         m_OrderHandlerService = orderHandlerService
+    }
+
+    //===========================================================//
+    //===========================================================//
+    // Helper Class(es)
+
+    private enum class SessionState {
+        INACTIVE,
+        ACTIVE,
+        ERROR
     }
 }
