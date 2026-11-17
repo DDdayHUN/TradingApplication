@@ -67,7 +67,7 @@ class TradingOrderEntity(
 ) {
     // When Action is SELL
     @OneToMany(mappedBy = "order", fetch = FetchType.LAZY, orphanRemoval = true, cascade = [CascadeType.ALL])
-    var sellHoldings: MutableSet<SellSecurityHoldingEntity>? = null
+    var sellHoldings: MutableSet<SellSecurityHoldingEntity> = mutableSetOf()
 
     enum class Action {
         BUY,
@@ -93,18 +93,16 @@ fun TradingOrder.toEntity(trader: TraderEntity): TradingOrderEntity {
         createdAt = createdAt
     )
 
-    entity.sellHoldings =
-        if(signal is Signal.Sell) {
-            signal.sellHoldings
-                .map{ sellHolding ->
-                    sellHolding.toEntity(
-                        order = entity,
-                        holding =sellHolding.securityHolding.toEntity(trader)
-                    )
-                }
-                .toMutableSet()
-        }
-        else null
+    if (signal is Signal.Sell) {
+        entity.sellHoldings.addAll(
+            signal.sellHoldings.map { sellHolding ->
+                sellHolding.toEntity(
+                    order = entity,
+                    holdingId = sellHolding.holdingId
+                )
+            }
+        )
+    }
 
     return entity;
 }
@@ -115,7 +113,7 @@ fun TradingOrderEntity.toDomain(): TradingOrder {
             Signal.Buy(buyAmount!!)
         }
         TradingOrderEntity.Action.SELL -> {
-            Signal.Sell(sellHoldings!!.map { it.toDomain() }.toSet())
+            Signal.Sell(sellHoldings.map { it.toDomain() }.toSet())
         }
     }
 

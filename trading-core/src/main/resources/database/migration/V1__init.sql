@@ -137,10 +137,6 @@ CREATE TABLE app_order_sell_holdings (
          REFERENCES app_order (id)
          ON DELETE CASCADE,
 
- CONSTRAINT fk_order_sell_allocation_holding
-     FOREIGN KEY (holding_fk)
-         REFERENCES app_security_holding (id),
-
  CONSTRAINT chk_order_sell_allocation_amount
      CHECK (amount > 0)
 );

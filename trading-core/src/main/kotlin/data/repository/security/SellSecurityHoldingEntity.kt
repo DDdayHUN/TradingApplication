@@ -18,25 +18,24 @@ class SellSecurityHoldingEntity(
     @JoinColumn(name = "order_fk", nullable = false, updatable = false)
     var order: TradingOrderEntity,
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "holding_fk", nullable = false, updatable = false)
-    var holding : SecurityHoldingEntity,
+    @Column(name = "holding_fk", nullable = false, updatable = false)
+    var holdingId: UUID,
 
     @Column(name = "amount", nullable = false)
     var amount: Int
 )
 
-fun SellSecurityHolding.toEntity(order: TradingOrderEntity, holding: SecurityHoldingEntity): SellSecurityHoldingEntity {
+fun SellSecurityHolding.toEntity(order: TradingOrderEntity, holdingId: UUID): SellSecurityHoldingEntity {
     return SellSecurityHoldingEntity(
         order = order,
-        holding = holding,
+        holdingId = holdingId,
         amount = amount
     )
 }
 
 fun SellSecurityHoldingEntity.toDomain(): SellSecurityHolding {
     return SellSecurityHolding(
-        securityHolding = holding.toDomain(),
+        holdingId = holdingId,
         amount = amount
     )
 }

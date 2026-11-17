@@ -62,10 +62,10 @@ class IbkrOrderHandlerService(
 
     private fun orderPendingSubmit(event: OrderEvent.PendingSubmit) {
         val order = ibkrOrderRepository.getByIbkrOrderId(userId = event.userId, ibkrOrderId = event.orderId).getOrThrow()
-        if (order.status != Status.INACTIVE) {
+        /*if (order.status != Status.INACTIVE) {
             m_Logger.error("IBKR order pending submit failed with ID:{${order.tradingOrder.id}}, Status:{${order.status}}")
             return
-        }
+        }*/
 
         order.status = Status.PENDING_SUBMIT
         ibkrOrderRepository.save(order).getOrThrow()
@@ -77,10 +77,10 @@ class IbkrOrderHandlerService(
 
     private fun orderPreSubmitted(event: OrderEvent.PreSubmitted) {
         val order = ibkrOrderRepository.getByIbkrOrderId(userId = event.userId, ibkrOrderId = event.orderId).getOrThrow()
-        if (order.status != Status.PENDING_SUBMIT) {
+        /*if (order.status != Status.PENDING_SUBMIT) {
             m_Logger.error("IBKR order pre submitted failed with ID:{${order.tradingOrder.id}}, Status:{${order.status}}")
             return
-        }
+        }*/
 
         order.status = Status.PRE_SUBMITTED
         ibkrOrderRepository.save(order).getOrThrow()
@@ -104,10 +104,10 @@ class IbkrOrderHandlerService(
 
     private fun orderFilled(event: OrderEvent.Filled) {
         val order = ibkrOrderRepository.getByIbkrOrderId(userId = event.userId, ibkrOrderId = event.orderId).getOrThrow()
-        if (order.status != Status.SUBMITTED) {
+        /*if (order.status != Status.SUBMITTED) {
             m_Logger.error("IBKR order filled failed with ID:{${order.tradingOrder.id}}, Status:{${order.status}}")
             return
-        }
+        }*/
 
         when (order.tradingOrder.action) {
             TradingOrderEntity.Action.BUY -> {
