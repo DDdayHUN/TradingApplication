@@ -120,6 +120,10 @@ class Test(
 
     //===========================================================//
 
+    @Scheduled(
+        cron="0 17 17 * * *",
+        zone = "Europe/Budapest"
+    )
     fun sellAllHolding() {
         scope.launch {
             val orders = traderService.forceSellAllHolding(userId)
@@ -217,7 +221,7 @@ class Test(
                 evaluationStartYear = startDate,
                 evaluationEndYear = endDate,
                 windowStepYears = evaluationWindowStepYears
-            ).runEvaluationOnAll().getBestList(10)
+            ).runEvaluationOnAll().getBestList(2)
 
             val user = userRepository.getById(userId).getOrThrow().toDomain()
             val portfolio = user.portfolio

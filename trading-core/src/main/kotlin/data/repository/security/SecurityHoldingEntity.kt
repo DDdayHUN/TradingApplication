@@ -25,7 +25,10 @@ class SecurityHoldingEntity(
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "trader_fk", nullable = false, updatable = false)
     var trader: TraderEntity
-)
+) {
+    @OneToOne(mappedBy = "holding", orphanRemoval = true)
+    private var sellHolding: SellSecurityHoldingEntity? = null
+}
 
 fun SecurityHolding.toEntity(trader: TraderEntity): SecurityHoldingEntity {
     return SecurityHoldingEntity(

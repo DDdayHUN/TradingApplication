@@ -124,32 +124,31 @@ CREATE INDEX idx_app_order_trader_fk
 -- ORDER SELL ALLOCATION
 -- =====================================================
 
-CREATE TABLE app_order_sell_holdings (
+CREATE TABLE app_order_sell_holding (
  id UUID PRIMARY KEY,
-
- order_fk UUID NOT NULL,
  holding_fk UUID NOT NULL,
-
+ order_fk UUID NOT NULL,
  amount INTEGER NOT NULL,
+
+ CONSTRAINT fk_order_sell_allocation_holding
+     FOREIGN KEY (holding_fk)
+         REFERENCES app_security_holding (id)
+         ON DELETE CASCADE,
 
  CONSTRAINT fk_order_sell_allocation_order
      FOREIGN KEY (order_fk)
          REFERENCES app_order (id)
          ON DELETE CASCADE,
 
- CONSTRAINT fk_order_sell_allocation_holding
-     FOREIGN KEY (holding_fk)
-         REFERENCES app_security_holding (id),
-
  CONSTRAINT chk_order_sell_allocation_amount
      CHECK (amount > 0)
 );
 
-CREATE INDEX idx_order_sell_allocation_order_fk
-    ON app_order_sell_holdings (order_fk);
-
 CREATE INDEX idx_order_sell_allocation_holding_fk
-    ON app_order_sell_holdings (holding_fk);
+    ON app_order_sell_holding (holding_fk);
+
+CREATE INDEX idx_order_sell_allocation_order_fk
+    ON app_order_sell_holding (order_fk);
 
 -- =====================================================
 -- INTERACTIVE BROKERS USER
@@ -157,7 +156,6 @@ CREATE INDEX idx_order_sell_allocation_holding_fk
 
 CREATE TABLE app_infrastructure_ibkr_user (
   id UUID PRIMARY KEY,
-
   client_id INTEGER NOT NULL,
 
   CONSTRAINT fk_ibkr_user
@@ -172,13 +170,9 @@ CREATE TABLE app_infrastructure_ibkr_user (
 
 CREATE TABLE app_infrastructure_ibkr_order (
    id UUID PRIMARY KEY,
-
    ibkr_order_id INTEGER NOT NULL,
-
    status VARCHAR(30) NOT NULL,
-
    filled_quantity VARCHAR(30) NOT NULL DEFAULT '',
-
    average_fill_price DOUBLE PRECISION,
 
    CONSTRAINT fk_ibkr_order_trading_order

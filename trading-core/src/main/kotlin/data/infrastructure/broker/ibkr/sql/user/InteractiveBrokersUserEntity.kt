@@ -7,13 +7,12 @@ import java.util.UUID
 @Entity
 @Table(name = "app_infrastructure_ibkr_user")
 class InteractiveBrokersUserEntity(
-
     @Id
-    @Column(name = "id")
-    var id: UUID? = null,
+    @Column(name = "id", nullable = false, updatable = false)
+    private var id: UUID? = null,
 
-    @OneToOne(fetch = FetchType.LAZY, optional = false)
     @MapsId
+    @OneToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "id", nullable = false, updatable = false)
     var user: UserEntity,
 

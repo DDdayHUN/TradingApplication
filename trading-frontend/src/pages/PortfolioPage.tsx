@@ -1,5 +1,5 @@
 import { type ReactElement, useEffect, useState } from "react";
-import { NavLink } from "react-router";
+import {NavLink, useLocation} from "react-router";
 
 import { getPortfolio } from "../api/portfolioApi.ts";
 import { getOrders } from "../api/orderApi.ts";
@@ -17,6 +17,7 @@ export default function PortfolioPage(): ReactElement {
     const [connected, setConnected] = useState<boolean>(false);
 
     const [orderListNumber, setOrderListNumber] = useState<number>(20);
+    const location = useLocation();
 
     const [loading, setLoading] = useState<boolean>(true);
     const [connecting, setConnecting] = useState<boolean>(false);
@@ -79,7 +80,7 @@ export default function PortfolioPage(): ReactElement {
 
         load();
 
-    }, [connected]);
+    }, [connected, location.key]);
 
     // ============================================================
     // Helpers
