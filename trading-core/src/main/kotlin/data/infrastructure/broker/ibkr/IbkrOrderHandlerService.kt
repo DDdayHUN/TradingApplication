@@ -63,7 +63,7 @@ class IbkrOrderHandlerService(
     private fun orderPendingSubmit(event: OrderEvent.PendingSubmit) {
         val order = ibkrOrderRepository.getByIbkrOrderId(userId = event.userId, ibkrOrderId = event.orderId).getOrThrow()
         /*if (order.status != Status.INACTIVE) {
-            m_Logger.error("IBKR order pending submit failed with ID:{${order.tradingOrder.id}}, Status:{${order.status}}")
+            m_Logger.debug("IBKR order pending submit failed with ID:{${order.tradingOrder.id}}, Status:{${order.status}}")
             return
         }*/
 
@@ -78,9 +78,10 @@ class IbkrOrderHandlerService(
     private fun orderPreSubmitted(event: OrderEvent.PreSubmitted) {
         val order = ibkrOrderRepository.getByIbkrOrderId(userId = event.userId, ibkrOrderId = event.orderId).getOrThrow()
         /*if (order.status != Status.PENDING_SUBMIT) {
-            m_Logger.error("IBKR order pre submitted failed with ID:{${order.tradingOrder.id}}, Status:{${order.status}}")
+            m_Logger.debug("IBKR order pre submitted failed with ID:{${order.tradingOrder.id}}, Status:{${order.status}}")
             return
         }*/
+        if(order.status == Status.PRE_SUBMITTED) return
 
         order.status = Status.PRE_SUBMITTED
         ibkrOrderRepository.save(order).getOrThrow()
@@ -93,6 +94,10 @@ class IbkrOrderHandlerService(
     // TODO [v1.0]: Handle partially filled orders. Basically do apply buy fill here as well.
     private fun orderSubmitted(event: OrderEvent.Submitted) {
         val order = ibkrOrderRepository.getByIbkrOrderId(userId = event.userId, ibkrOrderId = event.orderId).getOrThrow()
+        if( order.status == Status.FILLED ||
+            order.status == Status.CANCELLED ||
+            order.status == Status.SUBMITTED
+        ) return
 
         order.status = Status.SUBMITTED
         ibkrOrderRepository.save(order).getOrThrow()
@@ -105,9 +110,10 @@ class IbkrOrderHandlerService(
     private fun orderFilled(event: OrderEvent.Filled) {
         val order = ibkrOrderRepository.getByIbkrOrderId(userId = event.userId, ibkrOrderId = event.orderId).getOrThrow()
         /*if (order.status != Status.SUBMITTED) {
-            m_Logger.error("IBKR order filled failed with ID:{${order.tradingOrder.id}}, Status:{${order.status}}")
+            m_Logger.debug("IBKR order filled failed with ID:{${order.tradingOrder.id}}, Status:{${order.status}}")
             return
         }*/
+        if( order.status == Status.FILLED) return
 
         when (order.tradingOrder.action) {
             TradingOrderEntity.Action.BUY -> {
@@ -144,7 +150,7 @@ class IbkrOrderHandlerService(
             order.status == Status.PRE_CANCELLED    ||
             order.status == Status.CANCELLED
         ) {
-            m_Logger.error("IBKR order pending cancelled failed with ID:{${order.tradingOrder.id}}, Status:{${order.status}}")
+            m_Logger.debug("IBKR order pending cancelled failed with ID:{${order.tradingOrder.id}}, Status:{${order.status}}")
             return
         }
 
@@ -162,7 +168,7 @@ class IbkrOrderHandlerService(
             order.status == Status.PRE_CANCELLED    ||
             order.status == Status.CANCELLED
         ) {
-            m_Logger.error("IBKR order pre cancelled failed with ID:{${order.tradingOrder.id}}, Status:{${order.status}}")
+            m_Logger.debug("IBKR order pre cancelled failed with ID:{${order.tradingOrder.id}}, Status:{${order.status}}")
             return
         }
 
@@ -180,7 +186,7 @@ class IbkrOrderHandlerService(
             order.status == Status.PENDING_CANCEL    ||
             order.status == Status.CANCELLED
         ) {
-            m_Logger.error("IBKR order cancelled failed with ID:{${order.tradingOrder.id}}, Status:{${order.status}}")
+            m_Logger.debug("IBKR order cancelled failed with ID:{${order.tradingOrder.id}}, Status:{${order.status}}")
             return
         }
 
