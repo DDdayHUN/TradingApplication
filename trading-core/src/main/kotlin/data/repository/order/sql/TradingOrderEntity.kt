@@ -15,7 +15,7 @@ import java.util.UUID
 @Table(name = "app_order")
 class TradingOrderEntity(
     @Id
-    @Column(name = "id")
+    @Column(name = "id", nullable = false, updatable = false)
     var id: UUID,
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
@@ -99,7 +99,7 @@ fun TradingOrder.toEntity(trader: TraderEntity): TradingOrderEntity {
                 .map{ sellHolding ->
                     sellHolding.toEntity(
                         order = entity,
-                        holding =sellHolding.securityHolding.toEntity(trader)
+                        holding = sellHolding.securityHolding.toEntity(trader)
                     )
                 }
                 .toMutableSet()

@@ -3,11 +3,10 @@ package data.repository.security
 import data.repository.order.sql.TradingOrderEntity
 import domain.trader.SellSecurityHolding
 import jakarta.persistence.*
-import org.springframework.data.jpa.domain.AbstractPersistable_.id
 import java.util.*
 
 @Entity
-@Table(name = "app_order_sell_holdings")
+@Table(name = "app_order_sell_holding")
 class SellSecurityHoldingEntity(
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -18,7 +17,7 @@ class SellSecurityHoldingEntity(
     @JoinColumn(name = "order_fk", nullable = false, updatable = false)
     var order: TradingOrderEntity,
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @OneToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "holding_fk", nullable = false, updatable = false)
     var holding : SecurityHoldingEntity,
 
