@@ -33,7 +33,11 @@ fun TradingOrder.toResponse(): OrderResponse {
         },
         amount = when (val orderSignal = this.signal){
             is TradingOrder.Signal.Buy -> orderSignal.amount
-            is TradingOrder.Signal.Sell -> orderSignal.sellHoldings.size
+            /**
+             * amugy mirt setbe van a sellHolding amikor 1 sellholdingot adunk el?
+             * TODO fix this
+             */
+            is TradingOrder.Signal.Sell -> orderSignal.sellHoldings.first().amount
         },
         atPrice = atPrice,
         timestamp = createdAt
