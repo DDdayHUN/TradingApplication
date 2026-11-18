@@ -1,0 +1,23 @@
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: true
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8081/realms/trading
+
+  threads:
+    virtual:
+      enabled: true
+
+ibkr:
+  host: ${IBKR_HOST}
+
+finnhub:
+  apiKey: ${FINNHUB_API_KEY}
+  baseUrl: ${FINNHUB_BASE_URL}
+  timeout: 10s
