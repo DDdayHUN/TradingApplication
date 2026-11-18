@@ -1,8 +1,6 @@
 package data.repository.trader.sql
 
 import data.repository.trader.ITraderRepository
-import exception.TraderHoldingsNotEmptyException
-import exception.TraderNotFoundException
 import org.springframework.stereotype.Repository
 import java.util.UUID
 
@@ -32,8 +30,7 @@ class TraderRepository(
 
     override fun getById(traderId: UUID): Result<TraderEntity> {
         return runCatching {
-            repository.findByIdWithHoldings(traderId)
-                ?: throw TraderNotFoundException(traderId)
+            repository.findByIdWithHoldings(traderId) ?: throw IllegalArgumentException("Trader not found with ID:{$traderId}")
         }
     }
 
@@ -43,7 +40,13 @@ class TraderRepository(
         return runCatching {
             val ids = traderIds.toList()
             val entities = repository.findAllByIdWithHoldings(ids)
-            if (entities.size != ids.size) throw TraderNotFoundException(ids)
+
+            if (entities.size != ids.size) {
+                val originalIds = traderIds.toSet()
+                val foundIds = entities.map { it.id }.toSet()
+                val diff = originalIds - foundIds
+                throw IllegalArgumentException("Trader(s) have not been found with ID(s): {$diff}")
+            }
 
             entities
         }
@@ -54,7 +57,7 @@ class TraderRepository(
     override fun deleteById(traderId: UUID): Result<Unit> {
         return runCatching {
             val entity = getById(traderId).getOrThrow()
-            if (entity.holdings.isNotEmpty()) throw TraderHoldingsNotEmptyException(traderId)
+            if (entity.holdings.isNotEmpty()) throw IllegalArgumentException("Holdings are not empty for trader with ID:{$traderId}")
 
             repository.deleteById(entity.id)
         }
@@ -65,12 +68,13 @@ class TraderRepository(
     override fun deleteAllById(traderIds: Iterable<UUID>): Result<Unit> {
         return runCatching {
             val entities = getAllById(traderIds).getOrThrow()
-
             val traderIdsWithHoldings = entities
                 .filter { it.holdings.isNotEmpty() }
                 .map { it.id }
 
-            if(traderIdsWithHoldings.isNotEmpty()) throw TraderHoldingsNotEmptyException(traderIdsWithHoldings)
+            if(traderIdsWithHoldings.isNotEmpty()) {
+                throw IllegalArgumentException("Holdings are not empty for trader(s) with ID(s):{$traderIdsWithHoldings}")
+            }
 
             repository.deleteAllById(traderIds)
         }

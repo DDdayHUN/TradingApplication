@@ -1,14 +1,12 @@
 package api.service.auth
 
+import api.ValidationRegexPattern
 import application.logging.logger
 import data.repository.user.IUserRepository
 import application.service.user.User
-import data.repository.user.sql.UserEntity
-import data.repository.user.sql.toDomain
 import data.repository.user.sql.toEntity
 import domain.Portfolio
 import exception.AuthenticationException
-import exception.UserAlreadyExistsException
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken
 import org.springframework.stereotype.Service
@@ -19,11 +17,13 @@ import java.util.UUID
 class AuthenticationService(
     private val userRepository: IUserRepository
 ) : IAuthenticationService {
+    // TODO [v1.0] : Recheck this class so that we don't allow any non sanitised userInput to be used.
     //===========================================================//
     //===========================================================//
     // Private Field(s)
 
     private val m_Logger = logger<AuthenticationService>()
+    private val m_SanitizerRegex = Regex(ValidationRegexPattern.DEFAULT)
 
     //===========================================================//
     //===========================================================//
@@ -35,8 +35,8 @@ class AuthenticationService(
 
         return try {
             UUID.fromString(auth.name)
-        } catch (e: IllegalArgumentException) {
-            throw AuthenticationException("Invalid user UUID", e)
+        } catch (_: IllegalArgumentException) {
+            throw AuthenticationException("Invalid UUID in authentication.")
         }
     }
 
@@ -46,54 +46,53 @@ class AuthenticationService(
     override fun createUser(): UUID {
         val auth = SecurityContextHolder.getContext().authentication
             ?: run {
-                m_Logger.warn("User creation attempted without authentication")
-                throw AuthenticationException("No authentication present")
+                m_Logger.warn("User creation attempted without authentication.") // Maybe remove later as to not clutter logs with bot accesses.
+                throw AuthenticationException("No authentication present.")
             }
 
-        val uuid: UUID =
+        val uuid: UUID = // TODO : Especially check this code block.
             try { UUID.fromString(auth.name) }
-            catch (e: IllegalArgumentException) {
-                m_Logger.warn("Authentication contained invalid user UUID: {}", auth)
-                throw AuthenticationException("Invalid UUID", e)
+            catch (_: IllegalArgumentException) {
+                m_Logger.warn("User creation attempted with invalid UUID in authentication.") // Maybe remove later as to not clutter logs with bot accesses.
+                throw AuthenticationException("Invalid UUID in authentication.")
             }
 
         val jwtAuth = auth as? JwtAuthenticationToken
             ?: run {
-                m_Logger.warn("User creation attempted without authentication type")
-                throw AuthenticationException("Invalid JWT token")
+                m_Logger.warn("User creation attempted with invalid JWT token in authentication.") // Maybe remove later as to not clutter logs with bot accesses.
+                throw AuthenticationException("Invalid JWT token in authentication.")
             }
 
-        val username = jwtAuth.token.getClaimAsString("preferred_username")
+        val userName = jwtAuth.token.getClaimAsString("preferred_username")
             ?: run {
-                m_Logger.warn("JWT token missing preferred_username claim for user id={}", uuid)
-                throw AuthenticationException("Username missing from token")
+                m_Logger.warn("User creation attempted with missing username from token.") // Maybe remove later as to not clutter logs with bot accesses.
+                throw AuthenticationException("Username is missing from token.")
             }
+
+        if(!userName.matches(m_SanitizerRegex)) {
+            m_Logger.warn("User creation attempted with invalid username from token, according to regex rules.") // Maybe remove later as to not clutter logs with bot accesses.
+            throw AuthenticationException("Username is invalid according to regex rules.")
+        }
 
         val query = userRepository.getById(uuid)
 
         if(query.isSuccess) {
-            m_Logger.warn("User Already exists id={}", uuid)
-            throw UserAlreadyExistsException(query.getOrThrow().id)
+            m_Logger.warn("Attempted to register a duplicate user with ID:{$uuid}")
+            throw IllegalArgumentException("Attempted to register a duplicate user with ID:{$uuid}")
         }
         else {
             val newUser = User(
                 id = uuid,
-                userName = username,
+                userName = userName,
                 portfolio = Portfolio()
             )
 
             return userRepository.save(newUser.toEntity())
                 .onSuccess { user ->
-                    m_Logger.info(
-                        "User created successfully id={} username={}",
-                        user.id,
-                        user.userName
-                    )
-                }.onFailure { user ->
-                  m_Logger.error(
-                      "Failed to create user id={}",
-                      uuid, user
-                  )
+                    m_Logger.info("User created successfully with ID:{${user.id}}")
+                }
+                .onFailure { throwable ->
+                  m_Logger.error("Failed to create user with ID:{$uuid}", throwable)
                 }
                 .getOrThrow()
                 .id

@@ -1,19 +1,11 @@
 package application.service.portfolio
 
 import application.service.trader.ITraderService
-import application.service.user.IUserService
 import data.repository.portfolio.IPortfolioRepository
 import data.repository.portfolio.sql.PortfolioEntity
-import data.repository.portfolio.sql.toDomain
-import data.repository.portfolio.sql.toEntity
-import data.repository.trader.sql.toDomain
-import data.repository.user.sql.toDomain
-import data.repository.user.sql.toEntity
 import domain.Portfolio
-import exception.TraderHoldingsNotEmptyException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import java.util.*
 
 @Service
 class PortfolioService(

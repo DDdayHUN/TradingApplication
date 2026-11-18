@@ -1,7 +1,6 @@
 package data.repository.user.sql
 
 import data.repository.user.IUserRepository
-import exception.UserNotFoundException
 import org.springframework.stereotype.Repository
 import java.util.*
 
@@ -31,10 +30,7 @@ class UserRepository(
 
     override fun getById(userId: UUID): Result<UserEntity> {
         return runCatching {
-            val entity = repository.findById(userId)
-                .orElseThrow { UserNotFoundException(userId) }
-
-            entity
+            repository.findById(userId).orElseThrow()
         }
     }
 
