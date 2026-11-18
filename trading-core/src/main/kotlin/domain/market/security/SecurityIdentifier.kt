@@ -1,6 +1,6 @@
 package domain.market.security
 
-import domain.FinancialRegexPattern
+import domain.FinancialRegex
 
 //===========================================================//
 /**
@@ -22,8 +22,8 @@ data class SecurityIdentifier(
     val currency: String
 ) {
     init {
-        require(isin.matches(Regex(FinancialRegexPattern.ISIN))) { "ISIN" }
-        require(tickerSymbol.matches(Regex(FinancialRegexPattern.TICKER_SYMBOL))) { "TickerSymbol" }
-        require(currency.matches(Regex(FinancialRegexPattern.CURRENCY))) { "Currency" }
+        require(isin.matches(FinancialRegex.ISIN)) { "ISIN" }
+        require(tickerSymbol.matches(FinancialRegex.TICKER_SYMBOL)) { "TickerSymbol" }
+        require(currency.matches(FinancialRegex.CURRENCY)) { "Currency" }
     }
 }
