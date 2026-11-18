@@ -1,5 +1,7 @@
 package domain.market.security
 
+import domain.FinancialRegexPattern
+
 //===========================================================//
 /**
  * Represents a financial instrument identifier consisting of an ISIN,
@@ -20,8 +22,8 @@ data class SecurityIdentifier(
     val currency: String
 ) {
     init {
-        require(isin.matches(Regex("[A-Z]{2}[A-Z0-9]{9}[0-9]"))) { "ISIN" }
-        require(!tickerSymbol.isBlank() && tickerSymbol.length in 1..20) { "TickerSymbol" }
-        require(currency.matches(Regex("[A-Z]{3}"))) { "Currency" }
+        require(isin.matches(Regex(FinancialRegexPattern.ISIN))) { "ISIN" }
+        require(tickerSymbol.matches(Regex(FinancialRegexPattern.TICKER_SYMBOL))) { "TickerSymbol" }
+        require(currency.matches(Regex(FinancialRegexPattern.CURRENCY))) { "Currency" }
     }
 }

@@ -1,7 +1,6 @@
 package data.repository.portfolio.sql
 
 import data.repository.portfolio.IPortfolioRepository
-import exception.PortfolioNotFoundException
 import org.springframework.stereotype.Repository
 import java.util.*
 
@@ -23,8 +22,7 @@ class PortfolioRepository(
 
     override fun getById(portfolioId: UUID): Result<PortfolioEntity> {
         return runCatching {
-            repository.findWithRelationsById(portfolioId)
-                ?: throw PortfolioNotFoundException(portfolioId)
+            repository.findById(portfolioId).orElseThrow()
         }
     }
 }
