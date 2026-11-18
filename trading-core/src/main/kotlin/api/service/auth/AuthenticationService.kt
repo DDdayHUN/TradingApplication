@@ -1,6 +1,6 @@
 package api.service.auth
 
-import api.ValidationRegexPattern
+import api.ValidationRegex
 import application.logging.logger
 import data.repository.user.IUserRepository
 import application.service.user.User
@@ -23,7 +23,6 @@ class AuthenticationService(
     // Private Field(s)
 
     private val m_Logger = logger<AuthenticationService>()
-    private val m_SanitizerRegex = Regex(ValidationRegexPattern.DEFAULT)
 
     //===========================================================//
     //===========================================================//
@@ -69,7 +68,7 @@ class AuthenticationService(
                 throw AuthenticationException("Username is missing from token.")
             }
 
-        if(!userName.matches(m_SanitizerRegex)) {
+        if(!userName.matches(ValidationRegex.DEFAULT)) {
             m_Logger.warn("User creation attempted with invalid username from token, according to regex rules.") // Maybe remove later as to not clutter logs with bot accesses.
             throw AuthenticationException("Username is invalid according to regex rules.")
         }
