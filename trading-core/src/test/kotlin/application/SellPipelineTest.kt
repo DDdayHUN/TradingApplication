@@ -68,7 +68,7 @@ class SellPipelineTest: BaseDBTest() {
             securityIdentifier = trader.securityIdentifier,
             signal = TradingOrder.Signal.Sell(
                 sellHoldings = setOf(
-                    SellSecurityHolding(holding1Id,  5)
+                    SellSecurityHolding(holding1Id,  5, fillAmount = 0)
                 )
             ),
             atPrice = 159.0,

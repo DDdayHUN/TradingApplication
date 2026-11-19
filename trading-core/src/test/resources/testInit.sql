@@ -4,7 +4,7 @@ TRUNCATE TABLE app_portfolio, app_user CASCADE;
 INSERT INTO app_portfolio (id) VALUES ('844c5ccc-e051-4062-8114-c1f209e8e76d');
 
 -- User
-INSERT INTO app_user (id, user_name, portfolio_id) VALUES ('aa7f8d07-ad09-409c-806d-64c765689c24', 'testUserName', '844c5ccc-e051-4062-8114-c1f209e8e76d');
+INSERT INTO app_user (id, user_name, portfolio_fk) VALUES ('aa7f8d07-ad09-409c-806d-64c765689c24', 'testUserName', '844c5ccc-e051-4062-8114-c1f209e8e76d');
 
 -- Trader
 Insert INTO app_trader (id, portfolio_fk, security_isin, security_ticker, security_currency, capital, algorithm_type, algorithm_state)
