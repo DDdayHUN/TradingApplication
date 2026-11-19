@@ -126,14 +126,8 @@ CREATE INDEX idx_app_order_trader_fk
 
 CREATE TABLE app_order_sell_holding (
  id UUID PRIMARY KEY,
- holding_fk UUID NOT NULL,
  order_fk UUID NOT NULL,
  amount INTEGER NOT NULL,
-
- CONSTRAINT fk_order_sell_allocation_holding
-     FOREIGN KEY (holding_fk)
-         REFERENCES app_security_holding (id)
-         ON DELETE CASCADE,
 
  CONSTRAINT fk_order_sell_allocation_order
      FOREIGN KEY (order_fk)
@@ -143,9 +137,6 @@ CREATE TABLE app_order_sell_holding (
  CONSTRAINT chk_order_sell_allocation_amount
      CHECK (amount > 0)
 );
-
-CREATE INDEX idx_order_sell_allocation_holding_fk
-    ON app_order_sell_holding (holding_fk);
 
 CREATE INDEX idx_order_sell_allocation_order_fk
     ON app_order_sell_holding (order_fk);

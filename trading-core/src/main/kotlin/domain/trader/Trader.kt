@@ -63,7 +63,7 @@ class Trader {
         }
         if(output.sell != null) {
             val sellHoldings = output.sell.batches
-                .map { SellSecurityHolding(it.first, it.second) }
+                .map { SellSecurityHolding(it.first.id, it.second) }
                 .toSet()
 
             ret.add(
@@ -93,8 +93,8 @@ class Trader {
 
     fun applySellFill(price: Double, holdingsToSell: Set<SellSecurityHolding>) {
         holdingsToSell.forEach { item ->
-            val holding = m_Holdings.find { it.id == item.securityHoldingId.id }
-                ?: throw IllegalStateException("Holding ${item.securityHoldingId.id} not found")
+            val holding = m_Holdings.find { it.id == item.securityHoldingId }
+                ?: throw IllegalStateException("Holding ${item.securityHoldingId} not found")
 
             sell(
                 holding = holding,

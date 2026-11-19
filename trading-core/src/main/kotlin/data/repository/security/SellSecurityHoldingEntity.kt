@@ -20,9 +20,9 @@ class SellSecurityHoldingEntity(
     var amount: Int,
 )
 
-fun SellSecurityHolding.toEntity(order: TradingOrderEntity, holding: SecurityHoldingEntity): SellSecurityHoldingEntity {
+fun SellSecurityHolding.toEntity(order: TradingOrderEntity, holdingId: UUID): SellSecurityHoldingEntity {
     return SellSecurityHoldingEntity(
-        id = holding.id,
+        id = holdingId,
         order = order,
         amount = amount
     )
@@ -30,7 +30,7 @@ fun SellSecurityHolding.toEntity(order: TradingOrderEntity, holding: SecurityHol
 
 fun SellSecurityHoldingEntity.toDomain(): SellSecurityHolding {
     return SellSecurityHolding(
-        securityHoldingId = holding.toDomain(),
+        securityHoldingId = id,
         amount = amount
     )
 }

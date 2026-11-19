@@ -173,7 +173,7 @@ class TradingAlgorithmBackTester {
         }
         if(output.sell != null) {
             val sellHoldings = output.sell.batches
-                .map { SellSecurityHolding(it.first, it.second) }
+                .map { SellSecurityHolding(it.first.id, it.second) }
                 .toSet()
 
             m_TradingOrders.add(

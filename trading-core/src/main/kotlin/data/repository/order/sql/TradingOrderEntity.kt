@@ -99,7 +99,7 @@ fun TradingOrder.toEntity(trader: TraderEntity): TradingOrderEntity {
                 .map{ sellHolding ->
                     sellHolding.toEntity(
                         order = entity,
-                        holding = sellHolding.securityHoldingId.toEntity(trader)
+                        holdingId = sellHolding.securityHoldingId
                     )
                 }
                 .toMutableSet()

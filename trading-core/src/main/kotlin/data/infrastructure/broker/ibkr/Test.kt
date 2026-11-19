@@ -139,6 +139,10 @@ class Test(
 
     //===========================================================//
 
+    @Scheduled(
+        cron="0 17 17 * * *",
+        zone = "Europe/Budapest"
+    )
     fun buyHolding(){
         scope.launch {
             try {
