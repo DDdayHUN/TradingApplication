@@ -13,12 +13,12 @@ class UserEntity (
     @Id
     var id: UUID,
 
-    @Column(name = "user_name", nullable = false)
-    var userName: String,
-
     @OneToOne(fetch = FetchType.LAZY, cascade = [CascadeType.ALL], orphanRemoval = true)
-    @JoinColumn(name = "portfolio_id", referencedColumnName = "id", unique = true)
-    var portfolio: PortfolioEntity
+    @JoinColumn(name = "portfolio_fk", unique = true)
+    var portfolio: PortfolioEntity,
+
+    @Column(name = "user_name", nullable = false)
+    var userName: String
 )
 
 fun User.toEntity(): UserEntity {

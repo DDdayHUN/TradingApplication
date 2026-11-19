@@ -62,8 +62,8 @@ class TradingOrderEntity(
     @Column(name = "signal_price", nullable = false, updatable = false)
     var signalPrice: Double,
 
-    @Column(name = "created_at", nullable = false, updatable = false)
-    var createdAt: Instant,
+    @Column(name = "time_stamp", nullable = false, updatable = false)
+    var timestamp: Instant,
 ) {
     // When Action is SELL
     @OneToMany(mappedBy = "order", fetch = FetchType.LAZY, orphanRemoval = true, cascade = [CascadeType.ALL])
@@ -84,24 +84,19 @@ fun TradingOrder.toEntity(trader: TraderEntity): TradingOrderEntity {
     }
 
     val entity = TradingOrderEntity(
-        id = this.id,
+        id = id,
         trader = trader,
         securityIdentifier = securityIdentifier.toEntity(),
         action = action,
         buyAmount = quantity,
         signalPrice = atPrice,
-        createdAt = createdAt
+        timestamp = createdAt
     )
 
     entity.sellHoldings =
         if(signal is Signal.Sell) {
             signal.sellHoldings
-                .map{ sellHolding ->
-                    sellHolding.toEntity(
-                        order = entity,
-                        holdingId = sellHolding.securityHoldingId
-                    )
-                }
+                .map{ it.toEntity(order = entity) }
                 .toMutableSet()
         }
         else null
@@ -125,7 +120,7 @@ fun TradingOrderEntity.toDomain(): TradingOrder {
         securityIdentifier = securityIdentifier.toDomain(),
         signal = signal,
         atPrice = signalPrice,
-        createdAt = createdAt,
+        createdAt = timestamp,
     )
 }
 

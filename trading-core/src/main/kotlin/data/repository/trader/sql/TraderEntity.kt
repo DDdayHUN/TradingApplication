@@ -21,6 +21,10 @@ class TraderEntity(
     @Column(name = "id")
     var id: UUID,
 
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "portfolio_fk", nullable = false)
+    var portfolio: PortfolioEntity,
+
     @Embedded
     @AttributeOverrides(
         AttributeOverride(
@@ -50,10 +54,6 @@ class TraderEntity(
     )
     var securityIdentifier: SecurityIdentifierEntity,
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "portfolio_fk", nullable = false)
-    var portfolio: PortfolioEntity,
-
     @Column(name = "capital", nullable = false)
     var capital: Double,
 
@@ -65,7 +65,7 @@ class TraderEntity(
     @ColumnTransformer(read = "cast(algorithm_state as text)", write = "cast(? as jsonb)")
     var algorithmState: String
 ) {
-    @OneToMany(mappedBy = "trader", fetch = FetchType.LAZY, orphanRemoval = true, cascade = [CascadeType.ALL])
+    @OneToMany(mappedBy = "trader", fetch = FetchType.LAZY, cascade = [CascadeType.ALL], orphanRemoval = true)
     var holdings: MutableSet<SecurityHoldingEntity> = mutableSetOf()
 }
 

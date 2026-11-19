@@ -13,8 +13,9 @@ class SecurityHoldingEntity(
     @Column(name = "id", nullable = false, updatable = false)
     var id: UUID,
 
-    @Column(name = "time_stamp", nullable = false, updatable = false)
-    var timestamp: Instant,
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "trader_fk", nullable = false, updatable = false)
+    var trader: TraderEntity,
 
     @Column(name = "entry_price", nullable = false, updatable = false)
     var entryPrice: Double,
@@ -22,12 +23,9 @@ class SecurityHoldingEntity(
     @Column(name = "amount", nullable = false)
     var amount: Int,
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "trader_fk", nullable = false, updatable = false)
-    var trader: TraderEntity
-) {
-
-}
+    @Column(name = "time_stamp", nullable = false, updatable = false)
+    var timestamp: Instant,
+)
 
 fun SecurityHolding.toEntity(trader: TraderEntity): SecurityHoldingEntity {
     return SecurityHoldingEntity(

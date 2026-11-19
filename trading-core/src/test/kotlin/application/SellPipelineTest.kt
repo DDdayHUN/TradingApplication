@@ -2,7 +2,7 @@ package application
 
 import api.SpringMain
 import application.service.broker.ibkr.InteractiveBrokersService
-import config.BaseIntegrationTest
+import config.BaseDBTest
 import data.infrastructure.broker.ibkr.IbkrOrderHandlerService
 import data.infrastructure.broker.ibkr.InteractiveBrokerSessionManager
 import data.infrastructure.broker.ibkr.sql.order.IInteractiveBrokersOrderRepository
@@ -29,7 +29,7 @@ import kotlin.test.assertEquals
 
 @SpringBootTest(classes = [SpringMain::class])
 @Testcontainers
-class SellPipelineTest: BaseIntegrationTest() {
+class SellPipelineTest: BaseDBTest() {
     @Autowired
     private lateinit var brokerService: InteractiveBrokersService
     @Autowired

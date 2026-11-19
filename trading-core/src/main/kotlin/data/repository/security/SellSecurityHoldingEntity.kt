@@ -16,21 +16,26 @@ class SellSecurityHoldingEntity(
     @JoinColumn(name = "order_fk", nullable = false, updatable = false)
     var order: TradingOrderEntity,
 
-    @Column(name = "amount", nullable = false)
-    var amount: Int,
+    @Column(name = "sell_amount", nullable = false, updatable = false)
+    var sellAmount: Int,
+
+    @Column(name = "filled_amount", nullable = false)
+    var fillAmount: Int,
 )
 
-fun SellSecurityHolding.toEntity(order: TradingOrderEntity, holdingId: UUID): SellSecurityHoldingEntity {
+fun SellSecurityHolding.toEntity(order: TradingOrderEntity): SellSecurityHoldingEntity {
     return SellSecurityHoldingEntity(
-        id = holdingId,
+        id = securityHoldingId,
         order = order,
-        amount = amount
+        sellAmount = sellAmount,
+        fillAmount = fillAmount,
     )
 }
 
 fun SellSecurityHoldingEntity.toDomain(): SellSecurityHolding {
     return SellSecurityHolding(
         securityHoldingId = id,
-        amount = amount
+        sellAmount = sellAmount,
+        fillAmount = fillAmount,
     )
 }
