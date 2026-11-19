@@ -93,8 +93,8 @@ class Trader {
 
     fun applySellFill(price: Double, holdingsToSell: Set<SellSecurityHolding>) {
         holdingsToSell.forEach { item ->
-            val holding = m_Holdings.find { it.id == item.securityHolding.id }
-                ?: throw IllegalStateException("Holding ${item.securityHolding.id} not found")
+            val holding = m_Holdings.find { it.id == item.securityHoldingId.id }
+                ?: throw IllegalStateException("Holding ${item.securityHoldingId.id} not found")
 
             sell(
                 holding = holding,

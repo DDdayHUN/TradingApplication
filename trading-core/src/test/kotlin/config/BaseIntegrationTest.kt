@@ -14,7 +14,6 @@ import org.testcontainers.junit.jupiter.Container
 import org.testcontainers.junit.jupiter.Testcontainers
 
 @SpringBootTest(classes = [SpringMain::class])
-@Testcontainers
 class BaseIntegrationTest {
 
     @Autowired
@@ -22,13 +21,7 @@ class BaseIntegrationTest {
     private lateinit var dataSource: DataSource
 
     companion object {
-        @Container
-        @JvmField
-        val postgres = PostgreSQLContainer("postgres:17-alpine")
-
-        init {
-            postgres.start()
-        }
+        val postgres = PostgreSQLContainer("postgres:17-alpine").apply { start() }
 
         @JvmStatic
         @DynamicPropertySource
