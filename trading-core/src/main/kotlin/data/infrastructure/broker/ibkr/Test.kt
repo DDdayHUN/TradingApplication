@@ -58,7 +58,7 @@ class Test(
 
 
     @Scheduled(
-        cron="0 09 19 * * *",
+        cron="0 09 12 * * *",
         zone = "Europe/Budapest"
     )
     fun getFinnhubMarketData(){
@@ -125,7 +125,7 @@ class Test(
     //===========================================================//
 
     @Scheduled(
-        cron="0 17 17 * * *",
+        cron="0 12 12 * * *",
         zone = "Europe/Budapest"
     )
     fun sellAllHolding() {
@@ -229,7 +229,7 @@ class Test(
                 evaluationStartYear = startDate,
                 evaluationEndYear = endDate,
                 windowStepYears = evaluationWindowStepYears
-            ).runEvaluationOnAll().getBestList(2)
+            ).runEvaluationOnAll().getBestList(10)
 
             val user = userRepository.getById(userId).getOrThrow().toDomain()
             val portfolio = user.portfolio

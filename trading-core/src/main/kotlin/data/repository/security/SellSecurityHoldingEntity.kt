@@ -19,7 +19,7 @@ class SellSecurityHoldingEntity(
     @Column(name = "sell_amount", nullable = false, updatable = false)
     var sellAmount: Int,
 
-    @Column(name = "filled_amount", nullable = false)
+    @Column(name = "fill_amount", nullable = false)
     var fillAmount: Int,
 )
 

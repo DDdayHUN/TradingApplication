@@ -1,4 +1,12 @@
 -- =====================================================
+-- PORTFOLIO
+-- =====================================================
+
+CREATE TABLE app_portfolio (
+    id UUID PRIMARY KEY
+);
+
+-- =====================================================
 -- USER
 -- =====================================================
 
@@ -11,14 +19,6 @@ CREATE TABLE app_user (
         FOREIGN KEY (portfolio_fk)
             REFERENCES app_portfolio (id)
             ON DELETE CASCADE
-);
-
--- =====================================================
--- PORTFOLIO
--- =====================================================
-
-CREATE TABLE app_portfolio (
-   id UUID PRIMARY KEY
 );
 
 -- =====================================================
@@ -131,7 +131,7 @@ CREATE TABLE app_order_sell_holding (
             ON DELETE CASCADE,
 
     CONSTRAINT chk_order_sell_allocation_amount
-        CHECK (amount > 0)
+        CHECK (sell_amount > 0)
 );
 
 CREATE INDEX idx_order_sell_allocation_order_fk
