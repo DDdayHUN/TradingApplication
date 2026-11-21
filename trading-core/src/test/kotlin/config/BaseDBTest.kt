@@ -10,25 +10,16 @@ import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
 import org.testcontainers.containers.PostgreSQLContainer
-import org.testcontainers.junit.jupiter.Container
-import org.testcontainers.junit.jupiter.Testcontainers
 
 @SpringBootTest(classes = [SpringMain::class])
-@Testcontainers
-class BaseIntegrationTest {
+class BaseDBTest {
 
     @Autowired
     @Suppress("SpringJavaInjectionPointsAutowiringInspection")
     private lateinit var dataSource: DataSource
 
     companion object {
-        @Container
-        @JvmField
-        val postgres = PostgreSQLContainer("postgres:17-alpine")
-
-        init {
-            postgres.start()
-        }
+        val postgres = PostgreSQLContainer("postgres:17-alpine").apply { start() }
 
         @JvmStatic
         @DynamicPropertySource

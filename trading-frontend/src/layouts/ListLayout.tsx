@@ -9,6 +9,7 @@ export interface ListProps<T extends ListItem> {
     RowComponent: ComponentType<{item: T}>
     flexDirection?: string;
     maxLength?: number;
+
 }
 
 export default function ListLayout<T extends ListItem>({elements, RowComponent, flexDirection, maxLength}: ListProps<T>): ReactElement {

@@ -27,9 +27,7 @@ class Trader {
     val securityIdentifier: SecurityIdentifier
     val availableCapital: Double get() = m_Capital
     val holdings: Set<SecurityHolding> get() = m_Holdings.toSet()
-
-    // TODO [v1.0]: Remove this ezt nem szabad így expose-olnunk.
-    val algorithm: TradingAlgorithm get() = m_Algorithm
+    var algorithm: TradingAlgorithm
 
     //===========================================================//
     //===========================================================//
@@ -37,7 +35,6 @@ class Trader {
 
     private var m_Capital: Double
     private val m_Holdings: MutableSet<SecurityHolding>
-    private var m_Algorithm: TradingAlgorithm
 
     //===========================================================//
     //===========================================================//
@@ -47,7 +44,7 @@ class Trader {
         val currentPrice = quote.currentPrice
         val currentTime = Instant.now()
 
-        val output = m_Algorithm.run(holdings, availableCapital, currentPrice)
+        val output = algorithm.run(holdings, availableCapital, currentPrice)
 
         val ret = mutableSetOf<TradingOrder>()
         if(output.buy != null) {
@@ -63,7 +60,13 @@ class Trader {
         }
         if(output.sell != null) {
             val sellHoldings = output.sell.batches
-                .map { SellSecurityHolding(it.first, it.second) }
+                .map {
+                    SellSecurityHolding(
+                        securityHoldingId = it.first.id,
+                        sellAmount = it.second,
+                        fillAmount = 0
+                    )
+                }
                 .toSet()
 
             ret.add(
@@ -93,13 +96,13 @@ class Trader {
 
     fun applySellFill(price: Double, holdingsToSell: Set<SellSecurityHolding>) {
         holdingsToSell.forEach { item ->
-            val holding = m_Holdings.find { it.id == item.securityHolding.id }
-                ?: throw IllegalStateException("Holding ${item.securityHolding.id} not found")
+            val holding = m_Holdings.find { it.id == item.securityHoldingId }
+                ?: throw IllegalStateException("Holding ${item.securityHoldingId} not found")
 
             sell(
                 holding = holding,
                 price = price,
-                amount = item.amount
+                amount = item.sellAmount
             )
         }
     }
@@ -109,12 +112,6 @@ class Trader {
     fun changeCapital(capital: Double) {
         if(capital < 0.0) require(m_Capital + capital >= 0.0) { "Capital must be greater or equal to 0 after change" }
         m_Capital += capital
-    }
-
-    //===========================================================//
-
-    fun changeAlgorithm(algorithm: TradingAlgorithm) {
-        this.m_Algorithm = algorithm
     }
 
     //===========================================================//
@@ -167,6 +164,6 @@ class Trader {
         this.securityIdentifier = securityIdentifier
         m_Holdings = holdings
         m_Capital = allocatedCapital
-        this.m_Algorithm = algorithm
+        this.algorithm = algorithm
     }
 }

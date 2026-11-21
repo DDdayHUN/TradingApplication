@@ -27,6 +27,7 @@ class TraderController(
         val userId = authService.currentUser()
         val tradersResponse = controllerService.getAllTraders(userId)
             .map { it.toResponse() }
+            .sortedBy { it.securityIdentifier.tickerSymbol }
 
         return ResponseEntity.ok(
             tradersResponse
@@ -39,6 +40,7 @@ class TraderController(
     fun getTraderById(@PathVariable traderId: UUID): ResponseEntity<TraderResponse> {
         val userId = authService.currentUser()
         val traderResponse = controllerService.getTrader(userId, traderId).toResponse()
+
 
         return ResponseEntity.ok(
             traderResponse

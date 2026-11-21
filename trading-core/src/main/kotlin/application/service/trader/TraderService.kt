@@ -144,7 +144,13 @@ class TraderService(
         val trader = traderRepository.getById(traderId).getOrThrow().toDomain()
 
         val holdingsToBeSold = trader.holdings
-            .map { holding -> SellSecurityHolding(holding, holding.amount) }
+            .map {
+                SellSecurityHolding(
+                    securityHoldingId = it.id,
+                    sellAmount = it.amount,
+                    fillAmount = 0
+                )
+            }
             .toSet()
 
         val order = TradingOrder(
@@ -167,10 +173,16 @@ class TraderService(
 
         val orders = userEntity.portfolio.traders
             .filter { trader -> trader.holdings.isNotEmpty() }
-            .map {
-                val trader = it.toDomain()
+            .map { traderEntity ->
+                val trader = traderEntity.toDomain()
                 val holdingsToBeSold = trader.holdings
-                    .map { holding -> SellSecurityHolding(holding, holding.amount) }
+                    .map { holding ->
+                        SellSecurityHolding(
+                            securityHoldingId = holding.id,
+                            sellAmount = holding.amount,
+                            fillAmount = 0
+                        )
+                    }
                     .toSet()
 
                 TradingOrder(

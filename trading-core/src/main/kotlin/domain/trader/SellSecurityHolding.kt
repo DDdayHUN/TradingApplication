@@ -1,23 +1,24 @@
 package domain.trader
 
-import domain.market.security.SecurityHolding
+import java.util.UUID
 
 data class SellSecurityHolding(
-    val securityHolding: SecurityHolding,
-    val amount: Int
+    val securityHoldingId: UUID,
+    val sellAmount: Int,
+    val fillAmount: Int
 ) {
     init {
-        require(amount > 0)
-        require(amount <= securityHolding.amount)
+        require(sellAmount > 0)
+        require(fillAmount <= sellAmount)
     }
 
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other !is SellSecurityHolding) return false
-        return securityHolding == other.securityHolding
+        return securityHoldingId == other.securityHoldingId
     }
 
     override fun hashCode(): Int {
-        return securityHolding.hashCode()
+        return securityHoldingId.hashCode()
     }
 }

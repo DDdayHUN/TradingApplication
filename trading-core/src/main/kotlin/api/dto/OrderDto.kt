@@ -33,7 +33,7 @@ fun TradingOrder.toResponse(): OrderResponse {
         },
         amount = when (val orderSignal = this.signal) {
             is TradingOrder.Signal.Buy -> orderSignal.amount
-            is TradingOrder.Signal.Sell -> orderSignal.sellHoldings.sumOf { it.amount }
+            is TradingOrder.Signal.Sell -> orderSignal.sellHoldings.sumOf { it.sellAmount }
         },
         atPrice = atPrice,
         timestamp = createdAt

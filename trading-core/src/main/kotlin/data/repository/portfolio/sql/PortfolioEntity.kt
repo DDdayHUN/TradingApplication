@@ -18,7 +18,7 @@ class PortfolioEntity(
     @OneToOne(mappedBy = "portfolio")
     var user: UserEntity? = null
 
-    @OneToMany(mappedBy = "portfolio", fetch = FetchType.LAZY, orphanRemoval = true, cascade = [CascadeType.ALL])
+    @OneToMany(mappedBy = "portfolio", fetch = FetchType.LAZY, cascade = [CascadeType.ALL], orphanRemoval = true)
     var traders: MutableSet<TraderEntity> = mutableSetOf()
 }
 

@@ -9,33 +9,33 @@ import java.util.*
 @Table(name = "app_order_sell_holding")
 class SellSecurityHoldingEntity(
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
     @Column(name = "id", nullable = false, updatable = false)
-    var id: UUID? = null,
+    var id: UUID,
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "order_fk", nullable = false, updatable = false)
     var order: TradingOrderEntity,
 
-    @OneToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "holding_fk", nullable = false, updatable = false)
-    var holding : SecurityHoldingEntity,
+    @Column(name = "sell_amount", nullable = false, updatable = false)
+    var sellAmount: Int,
 
-    @Column(name = "amount", nullable = false)
-    var amount: Int
+    @Column(name = "fill_amount", nullable = false)
+    var fillAmount: Int,
 )
 
-fun SellSecurityHolding.toEntity(order: TradingOrderEntity, holding: SecurityHoldingEntity): SellSecurityHoldingEntity {
+fun SellSecurityHolding.toEntity(order: TradingOrderEntity): SellSecurityHoldingEntity {
     return SellSecurityHoldingEntity(
+        id = securityHoldingId,
         order = order,
-        holding = holding,
-        amount = amount
+        sellAmount = sellAmount,
+        fillAmount = fillAmount,
     )
 }
 
 fun SellSecurityHoldingEntity.toDomain(): SellSecurityHolding {
     return SellSecurityHolding(
-        securityHolding = holding.toDomain(),
-        amount = amount
+        securityHoldingId = id,
+        sellAmount = sellAmount,
+        fillAmount = fillAmount,
     )
 }
