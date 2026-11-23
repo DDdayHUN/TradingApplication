@@ -353,67 +353,67 @@ class TraderServiceTest: BaseDBTest() {
             verify(finnhubProvider).getQuote(user.id, trader.securityIdentifier)
             verify(currentMarketDataProvider, never()).get(MarketDataProvider.Type.Ibkr)
         }
-    }
 
-    @Test
-    fun `executeAllTrader should user Ibkr when Finnhub fails to get quote`(){
-        //Arrange
-        val quote = Quote(
-            currentPrice = 100.0
-        )
+        @Test
+        fun `executeAllTrader should user Ibkr when Finnhub fails to get quote`(){
+            //Arrange
+            val quote = Quote(
+                currentPrice = 100.0
+            )
 
-        val finnhubProvider = mock<IMarketDataProvider>()
-        val ibkrProvider = mock<IMarketDataProvider>()
+            val finnhubProvider = mock<IMarketDataProvider>()
+            val ibkrProvider = mock<IMarketDataProvider>()
 
-        whenever(currentMarketDataProvider.get(MarketDataProvider.Type.Finnhub))
-            .thenReturn(finnhubProvider)
+            whenever(currentMarketDataProvider.get(MarketDataProvider.Type.Finnhub))
+                .thenReturn(finnhubProvider)
 
-        whenever(currentMarketDataProvider.get(MarketDataProvider.Type.Ibkr))
-            .thenReturn(ibkrProvider)
+            whenever(currentMarketDataProvider.get(MarketDataProvider.Type.Ibkr))
+                .thenReturn(ibkrProvider)
 
-        whenever(finnhubProvider.getQuote(user.id, trader.securityIdentifier))
-            .thenReturn(Result.failure(IllegalStateException("Finnhub not available")))
+            whenever(finnhubProvider.getQuote(user.id, trader.securityIdentifier))
+                .thenReturn(Result.failure(IllegalStateException("Finnhub not available")))
 
-        whenever(ibkrProvider.getQuote(user.id, trader.securityIdentifier))
-            .thenReturn(Result.success(quote))
+            whenever(ibkrProvider.getQuote(user.id, trader.securityIdentifier))
+                .thenReturn(Result.success(quote))
 
-        //Act
-        traderService.executeAllTrader(user.id)
-
-        //Verify
-        verify(finnhubProvider).getQuote(user.id, trader.securityIdentifier)
-        verify(ibkrProvider).getQuote(user.id, trader.securityIdentifier)
-    }
-
-    @Test
-    fun `exceuteAllTrader should throw exception when both providers fail to get quote`(){
-        //Arrange
-        val quote = Quote(
-            currentPrice = 100.0
-        )
-
-        val exception = IllegalStateException("Quote failed to fetch")
-        val finnhubProvider = mock<IMarketDataProvider>()
-        val ibkrProvider = mock<IMarketDataProvider>()
-
-        whenever(currentMarketDataProvider.get(MarketDataProvider.Type.Finnhub))
-            .thenReturn(finnhubProvider)
-
-        whenever(currentMarketDataProvider.get(MarketDataProvider.Type.Ibkr))
-            .thenReturn(ibkrProvider)
-
-        whenever(finnhubProvider.getQuote(user.id, trader.securityIdentifier))
-            .thenReturn(Result.failure(IllegalStateException("Finnhub not available")))
-
-        whenever(ibkrProvider.getQuote(user.id, trader.securityIdentifier))
-            .thenReturn(Result.failure(exception))
-
-        //Act & Assert
-
-        val result = assertFailsWith<IllegalStateException>{
+            //Act
             traderService.executeAllTrader(user.id)
+
+            //Verify
+            verify(finnhubProvider).getQuote(user.id, trader.securityIdentifier)
+            verify(ibkrProvider).getQuote(user.id, trader.securityIdentifier)
         }
 
-        assertSame(exception, result)
+        @Test
+        fun `exceuteAllTrader should throw exception when both providers fail to get quote`(){
+            //Arrange
+            val quote = Quote(
+                currentPrice = 100.0
+            )
+
+            val exception = IllegalStateException("Quote failed to fetch")
+            val finnhubProvider = mock<IMarketDataProvider>()
+            val ibkrProvider = mock<IMarketDataProvider>()
+
+            whenever(currentMarketDataProvider.get(MarketDataProvider.Type.Finnhub))
+                .thenReturn(finnhubProvider)
+
+            whenever(currentMarketDataProvider.get(MarketDataProvider.Type.Ibkr))
+                .thenReturn(ibkrProvider)
+
+            whenever(finnhubProvider.getQuote(user.id, trader.securityIdentifier))
+                .thenReturn(Result.failure(IllegalStateException("Finnhub not available")))
+
+            whenever(ibkrProvider.getQuote(user.id, trader.securityIdentifier))
+                .thenReturn(Result.failure(exception))
+
+            //Act & Assert
+
+            val result = assertFailsWith<IllegalStateException>{
+                traderService.executeAllTrader(user.id)
+            }
+
+            assertSame(exception, result)
+        }
     }
 }
