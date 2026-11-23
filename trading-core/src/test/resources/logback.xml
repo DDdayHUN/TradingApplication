@@ -1,0 +1,3 @@
+<configuration> <!-- So during testing we don't log-->
+    <root level="OFF"/>
+</configuration>

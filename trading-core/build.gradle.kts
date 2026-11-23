@@ -44,11 +44,13 @@ dependencies {
     // TESTS
     testImplementation(platform(libs.junit.bom))
     testImplementation(platform(libs.testcontainers.bom))
+
     testImplementation(libs.spring.boot.starter.test)
     testImplementation(libs.kotlin.test.junit5)
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.bundles.testcontainers)
     testImplementation(libs.mockito.kotlin)
+
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 
@@ -58,6 +60,7 @@ application { mainClass.set("MainKt") }
 // Spring main
 springBoot { mainClass.set("api.SpringMainKt") }
 
+// Test
 tasks.test {
     useJUnitPlatform()
     ignoreFailures = true // We ignore failing tests during build. TODO [v1.0] : Maybe remove this later.
