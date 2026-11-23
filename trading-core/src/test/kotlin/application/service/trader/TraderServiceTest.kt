@@ -32,6 +32,7 @@ import org.springframework.transaction.annotation.Transactional
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 @Transactional
@@ -260,4 +261,47 @@ class TraderServiceTest: BaseDBTest() {
     }
 
     @Nested
+    internal inner class DeleteTraderTest {
+         @Test
+         fun `deleteTrader should throw exception when repository fails to get trader`(){
+             //Arrange
+             val exception = IllegalStateException("No Trader found")
+             doReturn(Result.failure<TraderEntity>(exception))
+                 .whenever(traderRepository)
+                .getById(trader.id)
+
+             // Act & Assert
+             val result = assertFailsWith<IllegalStateException>{
+                 traderService.deleteTrader(trader.id)
+             }
+             assertSame(exception, result)
+         }
+
+        @Test
+        fun `deleteTrader should throw exception when holdings are not empty for trader`(){
+            //Arrange
+            val exceptionMessage = "Holdings are not empty for trader with ID: {${trader.id}}"
+
+            //Act & Assert
+            val result = assertFailsWith<IllegalStateException>{
+                traderService.deleteTrader(trader.id)
+            }
+
+            assertEquals(exceptionMessage, result.message)
+        }
+
+        @Test
+        fun `deleteTrader should delete Trader with no holdings`(){
+            //Arrange
+            val traderEntity = traderRepository.getById(trader.id).getOrThrow()
+            traderEntity.holdings.clear()
+
+            //Act
+            traderService.deleteTrader(traderEntity.id)
+
+            //Assert
+            val result = traderRepository.getById(trader.id)
+            assertTrue(result.isFailure)
+        }
+    }
 }
