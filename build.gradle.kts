@@ -1,24 +1,43 @@
 plugins {
-    kotlin("jvm") version "2.3.0" apply false
-    kotlin("plugin.spring") version "2.3.0" apply false
-    kotlin("plugin.jpa") version "2.3.0" apply false
-
-    id("org.springframework.boot") version "4.1.0" apply false
-    id("io.spring.dependency-management") version "1.1.7" apply false
+    alias(libs.plugins.kotlin.jvm) apply false
+    alias(libs.plugins.kotlin.spring) apply false
+    alias(libs.plugins.kotlin.jpa) apply false
+    alias(libs.plugins.spring.boot) apply false
+    alias(libs.plugins.spring.dependency.management) apply false
 }
 
-val envFile = file(".env")
+allprojects {
+    group = "app.trading"
+    version = "1.0-SNAPSHOT"
+}
 
-val envVariables = if(envFile.exists()) {
-    envFile.readLines()
-        .filter { it.isNotBlank() && !it.trim().startsWith("#") }
-        .associate {
-            val (key, value) = it.split("=", limit = 2)
-            key.trim() to value.trim()
+//===========================================================//
+// .env loading (tracked as a configuration-cache input)
+//===========================================================//
+// NOTE : This only reads the root '.env', if we ever want to merge all '.env' files into a single variable then we should do that differently.
+val envVariables: Map<String, String> =
+    providers.fileContents(layout.projectDirectory.file(".env"))
+        .asText.orNull          // null when the file doesn't exist
+        ?.lineSequence()
+        ?.withIndex()
+        ?.map { (i, raw) -> IndexedValue(i, raw.trim().removePrefix("export ").trim()) }
+        ?.filter { (_, line) -> line.isNotEmpty() && !line.startsWith("#") && '=' in line }
+        ?.fold(mutableMapOf<String, String>()) { acc, (i, line) ->
+            val parts = line.split("=")
+            if (parts.size != 2) throw GradleException("Invalid '.env' line: expected KEY=VALUE with exactly one '='.")
+            val (keyPart, valuePart) = parts
+
+            val key = keyPart.trim()
+            if (key.isBlank()) throw GradleException("Invalid '.env' key, key is blank.")
+            if (key in acc) throw GradleException("Duplicate key with name:{$key}.")
+
+            val value = valuePart.trim().removeSurrounding("\"").removeSurrounding("'")
+            if(value.isBlank()) throw GradleException("Invalid '.env' value, value is blank.")
+
+            acc[key] = value
+            acc
         }
-} else {
-    emptyMap()
-}
+        .orEmpty()
 
 subprojects {
     tasks.withType<JavaExec>().configureEach {
