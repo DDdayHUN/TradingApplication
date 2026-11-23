@@ -23,15 +23,17 @@ val envVariables: Map<String, String> =
         ?.filter { (_, line) -> line.isNotEmpty() && !line.startsWith("#") && '=' in line }
         ?.fold(mutableMapOf<String, String>()) { acc, (i, line) ->
             val parts = line.split("=")
-            if (parts.size != 2) {
-                throw GradleException("Invalid .env line: expected KEY=VALUE with exactly one '='.")
-            }
-            val (key, value) = parts
-            val name = key.trim()
-            if (name in acc) {
-                throw GradleException("Duplicate key with name:{$name}.")
-            }
-            acc[name] = value.trim().removeSurrounding("\"").removeSurrounding("'")
+            if (parts.size != 2) throw GradleException("Invalid '.env' line: expected KEY=VALUE with exactly one '='.")
+            val (keyPart, valuePart) = parts
+
+            val key = keyPart.trim()
+            if (key.isBlank()) throw GradleException("Invalid '.env' key, key is blank.")
+            if (key in acc) throw GradleException("Duplicate key with name:{$key}.")
+
+            val value = valuePart.trim().removeSurrounding("\"").removeSurrounding("'")
+            if(value.isBlank()) throw GradleException("Invalid '.env' value, value is blank.")
+
+            acc[key] = value
             acc
         }
         .orEmpty()
