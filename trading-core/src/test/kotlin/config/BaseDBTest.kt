@@ -12,7 +12,7 @@ import org.springframework.test.context.DynamicPropertySource
 import org.testcontainers.containers.PostgreSQLContainer
 
 @SpringBootTest(classes = [SpringMain::class])
-class BaseDBTest {
+abstract class BaseDBTest {
 
     @Autowired
     @Suppress("SpringJavaInjectionPointsAutowiringInspection")

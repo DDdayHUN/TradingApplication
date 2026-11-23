@@ -9,7 +9,7 @@
 
     <property
             name="LOG_FILE"
-            value="logs/trading-app.log"
+            value="trading-core/logs/trading-core.log"
     />
 
     <appender
@@ -32,7 +32,7 @@
                 class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
 
             <fileNamePattern>
-                logs/trading-app-%d{yyyy-MM-dd}.%i.log
+                trading-core/logs/trading-core-%d{yyyy-MM-dd}.%i.log
             </fileNamePattern>
 
             <maxFileSize>20MB</maxFileSize>
