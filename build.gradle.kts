@@ -14,6 +14,7 @@ allprojects {
 //===========================================================//
 // .env loading (tracked as a configuration-cache input)
 //===========================================================//
+// NOTE : This only reads the root '.env', if we ever want to merge all '.env' files into a single variable then we should do that differently.
 val envVariables: Map<String, String> =
     providers.fileContents(layout.projectDirectory.file(".env"))
         .asText.orNull          // null when the file doesn't exist
