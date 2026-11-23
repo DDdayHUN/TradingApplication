@@ -61,7 +61,4 @@ application { mainClass.set("MainKt") }
 springBoot { mainClass.set("api.SpringMainKt") }
 
 // Test
-tasks.test {
-    useJUnitPlatform()
-    ignoreFailures = true // We ignore failing tests during build. TODO [v1.0] : Maybe remove this later.
-}
+tasks.test { useJUnitPlatform() }
