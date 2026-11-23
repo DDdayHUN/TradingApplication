@@ -1,0 +1,83 @@
+#=======================================================================================================================
+# Versions
+#=======================================================================================================================
+[versions]
+
+# Core
+java = "21"
+kotlin = "2.3.0"
+coroutines = "1.12.0"
+
+# Spring
+spring-boot = "4.1.0"
+spring-dependency-management = "1.1.7"
+
+#Ibkr
+protobuf = "4.31.1"
+
+# Misc
+gson = "2.13.2"
+
+# Test
+junit = "5.11.4"
+testcontainers = "1.23.0"
+mockito-kotlin = "5.4.0"
+
+#=======================================================================================================================
+# Libraries
+#=======================================================================================================================
+[libraries]
+
+# Core
+kotlin-reflect = { module = "org.jetbrains.kotlin:kotlin-reflect", version.ref = "kotlin" }
+kotlin-test-junit5 = { module = "org.jetbrains.kotlin:kotlin-test-junit5", version.ref = "kotlin" }
+coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
+coroutines-reactor = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-reactor", version.ref = "coroutines" }
+
+# Spring
+spring-boot-starter-web = { module = "org.springframework.boot:spring-boot-starter-web" }                                                   # managed by Spring Boot
+spring-boot-starter-data-jpa = { module = "org.springframework.boot:spring-boot-starter-data-jpa" }                                         # managed by Spring Boot
+spring-boot-starter-validation = { module = "org.springframework.boot:spring-boot-starter-validation" }                                     # managed by Spring Boot
+spring-boot-starter-flyway = { module = "org.springframework.boot:spring-boot-starter-flyway" }                                             # managed by Spring Boot
+spring-boot-starter-oauth2-resource-server = { module = "org.springframework.boot:spring-boot-starter-security-oauth2-resource-server" }    # managed by Spring Boot
+spring-boot-starter-test = { module = "org.springframework.boot:spring-boot-starter-test" }                                                 # managed by Spring Boot
+
+# Database
+postgresql = { module = "org.postgresql:postgresql" }                                   # managed by Spring Boot
+flyway-database-postgresql = { module = "org.flywaydb:flyway-database-postgresql" }     # managed by Spring Boot
+
+# Ibkr
+protobuf-java = { module = "com.google.protobuf:protobuf-java", version.ref = "protobuf" }
+
+# Misc
+gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
+
+# Test
+junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }                                              # managed by bom
+junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }                         # managed by bom
+
+testcontainers-bom = { module = "org.testcontainers:testcontainers-bom", version.ref = "testcontainers" }
+testcontainers-junit-jupiter = { module = "org.testcontainers:junit-jupiter" }                              # managed by bom
+testcontainers-postgresql = { module = "org.testcontainers:postgresql" }                                    # managed by bom
+
+mockito-kotlin = { module = "org.mockito.kotlin:mockito-kotlin", version.ref = "mockito-kotlin" }
+
+#=======================================================================================================================
+# Bundles
+#=======================================================================================================================
+[bundles]
+
+coroutines = ["coroutines-core", "coroutines-reactor"]
+testcontainers = ["testcontainers-junit-jupiter", "testcontainers-postgresql"]
+
+#=======================================================================================================================
+# Plugins
+#=======================================================================================================================
+[plugins]
+
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+kotlin-spring = { id = "org.jetbrains.kotlin.plugin.spring", version.ref = "kotlin" }
+kotlin-jpa = { id = "org.jetbrains.kotlin.plugin.jpa", version.ref = "kotlin" }
+spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
+spring-dependency-management = { id = "io.spring.dependency-management", version.ref = "spring-dependency-management" }

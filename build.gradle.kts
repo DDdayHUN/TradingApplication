@@ -1,24 +1,30 @@
 plugins {
-    kotlin("jvm") version "2.3.0" apply false
-    kotlin("plugin.spring") version "2.3.0" apply false
-    kotlin("plugin.jpa") version "2.3.0" apply false
-
-    id("org.springframework.boot") version "4.1.0" apply false
-    id("io.spring.dependency-management") version "1.1.7" apply false
+    alias(libs.plugins.kotlin.jvm) apply false
+    alias(libs.plugins.kotlin.spring) apply false
+    alias(libs.plugins.kotlin.jpa) apply false
+    alias(libs.plugins.spring.boot) apply false
+    alias(libs.plugins.spring.dependency.management) apply false
 }
 
-val envFile = file(".env")
+allprojects {
+    group = "app.trading"
+    version = "1.0-SNAPSHOT"
+}
 
-val envVariables = if(envFile.exists()) {
-    envFile.readLines()
-        .filter { it.isNotBlank() && !it.trim().startsWith("#") }
-        .associate {
-            val (key, value) = it.split("=", limit = 2)
-            key.trim() to value.trim()
+//===========================================================//
+// .env loading (tracked as a configuration-cache input)
+//===========================================================//
+val envVariables: Map<String, String> =
+    providers.fileContents(layout.projectDirectory.file(".env"))
+        .asText.orNull          // null when the file doesn't exist
+        ?.lineSequence()
+        ?.map { it.trim().removePrefix("export ").trim() }
+        ?.filter { it.isNotEmpty() && !it.startsWith("#") && '=' in it }
+        ?.associate { line ->
+            val (key, value) = line.split("=", limit = 2)
+            key.trim() to value.trim().removeSurrounding("\"").removeSurrounding("'")
         }
-} else {
-    emptyMap()
-}
+        .orEmpty()
 
 subprojects {
     tasks.withType<JavaExec>().configureEach {
