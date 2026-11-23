@@ -18,11 +18,21 @@ val envVariables: Map<String, String> =
     providers.fileContents(layout.projectDirectory.file(".env"))
         .asText.orNull          // null when the file doesn't exist
         ?.lineSequence()
-        ?.map { it.trim().removePrefix("export ").trim() }
-        ?.filter { it.isNotEmpty() && !it.startsWith("#") && '=' in it }
-        ?.associate { line ->
-            val (key, value) = line.split("=", limit = 2)
-            key.trim() to value.trim().removeSurrounding("\"").removeSurrounding("'")
+        ?.withIndex()
+        ?.map { (i, raw) -> IndexedValue(i, raw.trim().removePrefix("export ").trim()) }
+        ?.filter { (_, line) -> line.isNotEmpty() && !line.startsWith("#") && '=' in line }
+        ?.fold(mutableMapOf<String, String>()) { acc, (i, line) ->
+            val parts = line.split("=")
+            if (parts.size != 2) {
+                throw GradleException("Invalid .env line: expected KEY=VALUE with exactly one '='.")
+            }
+            val (key, value) = parts
+            val name = key.trim()
+            if (name in acc) {
+                throw GradleException("Duplicate key with name:{$name}.")
+            }
+            acc[name] = value.trim().removeSurrounding("\"").removeSurrounding("'")
+            acc
         }
         .orEmpty()
 
