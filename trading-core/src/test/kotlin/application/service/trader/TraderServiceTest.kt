@@ -95,7 +95,7 @@ class TraderServiceTest: BaseDBTest() {
         @Test
         fun `createTrader should throw exception when duplicate trader is found`(){
             // Arrange
-            val expectedMessage = "Trader with ID: {${trader.id}} already exists."
+            val expectedMessage = "Trader already exists with ID:{${trader.id}}."
 
             // Act & Assert
             val result = assertFailsWith<IllegalArgumentException>{
@@ -291,7 +291,7 @@ class TraderServiceTest: BaseDBTest() {
         @Test
         fun `deleteTrader should throw exception when holdings are not empty for trader`(){
             //Arrange
-            val exceptionMessage = "Holdings are not empty for trader with ID: {${trader.id}}"
+            val exceptionMessage = "Holdings are not empty for trader with ID:{${trader.id}}"
 
             //Act & Assert
             val result = assertFailsWith<IllegalStateException>{
@@ -443,7 +443,7 @@ class TraderServiceTest: BaseDBTest() {
          @Test
          fun `forceSellAllHolding should throw exception when trader has no holding`(){
              //Arrange
-             val exceptionMessage = "Trader with ID: {${trader.id}} has no holdings to sell."
+             val exceptionMessage = "Holdings are empty for Trader with ID:{${trader.id}}."
 
              val traderEntity = traderRepository.getById(trader.id).getOrThrow()
              traderEntity.holdings.clear()
