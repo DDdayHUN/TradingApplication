@@ -143,6 +143,8 @@ class TraderService(
     override fun forceSellAllHolding(userId: UUID, traderId: UUID): TradingOrder {
         val trader = traderRepository.getById(traderId).getOrThrow().toDomain()
 
+        if(trader.holdings.isEmpty()) throw IllegalStateException("Trader with ID: {$traderId} has no holdings to sell.")
+
         val holdingsToBeSold = trader.holdings
             .map {
                 SellSecurityHolding(

@@ -5,6 +5,7 @@ import application.service.user.User
 import config.BaseDBTest
 import data.network.IMarketDataProvider
 import data.repository.historical_data.IHistoricalMarketDataProvider
+import data.repository.order.ITradingOrderRepository
 import data.repository.portfolio.IPortfolioRepository
 import data.repository.portfolio.sql.PortfolioEntity
 import data.repository.portfolio.sql.toDomain
@@ -22,12 +23,15 @@ import domain.market.Quote
 import domain.market.security.SecurityHolding
 import domain.market.security.SecurityIdentifier
 import domain.trader.Trader
+import domain.trader.TradingOrder
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
+import org.junit.jupiter.api.assertNotNull
 import org.mockito.Mockito.mock
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.never
+import org.mockito.kotlin.spy
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.beans.factory.annotation.Autowired
@@ -56,6 +60,8 @@ class TraderServiceTest: BaseDBTest() {
     private lateinit var userRepository: IUserRepository
     @MockitoSpyBean
     private lateinit var portfolioRepository: IPortfolioRepository
+    @MockitoSpyBean
+    private lateinit var tradingOrderRepository: ITradingOrderRepository
 
     private lateinit var user: User
     private lateinit var trader: Trader
@@ -78,7 +84,6 @@ class TraderServiceTest: BaseDBTest() {
                 .getById(user.portfolio.id)
 
             // Act & Assert
-
             val result = assertFailsWith<IllegalStateException>{
                 traderService.createTrader(user.portfolio.id, trader)
             }
@@ -315,7 +320,7 @@ class TraderServiceTest: BaseDBTest() {
     internal inner class ExecuteTraderTest {
 
         @Test
-        fun `executeAllTrader should throw exception when userRepository fails to get user`(){
+        fun `executeAllTrader should throw exception when userRepository fails to get user`() {
             //Arrange
             val exception = IllegalStateException("No User Found")
 
@@ -324,7 +329,7 @@ class TraderServiceTest: BaseDBTest() {
                 .getById(user.id)
 
             //Act & Assert
-            val result = assertFailsWith<IllegalStateException>{
+            val result = assertFailsWith<IllegalStateException> {
                 traderService.executeAllTrader()
             }
 
@@ -332,7 +337,7 @@ class TraderServiceTest: BaseDBTest() {
         }
 
         @Test
-        fun `executeAllTrader should use Finnhub when quote succeeds`(){
+        fun `executeAllTrader should use Finnhub when quote succeeds`() {
             //Arrange
             val quote = Quote(
                 currentPrice = 100.0
@@ -355,7 +360,7 @@ class TraderServiceTest: BaseDBTest() {
         }
 
         @Test
-        fun `executeAllTrader should user Ibkr when Finnhub fails to get quote`(){
+        fun `executeAllTrader should user Ibkr when Finnhub fails to get quote`() {
             //Arrange
             val quote = Quote(
                 currentPrice = 100.0
@@ -385,7 +390,7 @@ class TraderServiceTest: BaseDBTest() {
         }
 
         @Test
-        fun `exceuteAllTrader should throw exception when both providers fail to get quote`(){
+        fun `executeAllTrader should throw exception when both providers fail to get quote`() {
             //Arrange
             val quote = Quote(
                 currentPrice = 100.0
@@ -408,12 +413,141 @@ class TraderServiceTest: BaseDBTest() {
                 .thenReturn(Result.failure(exception))
 
             //Act & Assert
-
-            val result = assertFailsWith<IllegalStateException>{
+            val result = assertFailsWith<IllegalStateException> {
                 traderService.executeAllTrader(user.id)
             }
 
             assertSame(exception, result)
         }
+    }
+
+    @Nested
+    internal inner class ForceSellHoldingTest {
+        @Test
+        fun `forceSellAllHolding should throw exception when traderRepository fails to get trader`(){
+            //Arrange
+            val exception = IllegalStateException("No Trader Found")
+
+            doReturn(Result.failure<TraderEntity>(exception))
+                .whenever(traderRepository).getById(trader.id)
+
+            //Act & Assert
+
+            val result = assertFailsWith<IllegalStateException> {
+                traderService.forceSellAllHolding(user.id, trader.id)
+            }
+
+            assertSame(exception, result)
+        }
+
+         @Test
+         fun `forceSellAllHolding should throw exception when trader has no holding`(){
+             //Arrange
+             val exceptionMessage = "Trader with ID: {${trader.id}} has no holdings to sell."
+
+             val traderEntity = traderRepository.getById(trader.id).getOrThrow()
+             traderEntity.holdings.clear()
+
+             //Act & Assert
+             val result = assertFailsWith<IllegalStateException> {
+                 traderService.forceSellAllHolding(user.id, trader.id)
+             }
+
+             assertEquals(exceptionMessage, result.message)
+         }
+
+        @Test
+        fun `forceSellAllHolding should create Sell TradingOrder with all holdings for trader`(){
+            //Arrange
+            val quote = Quote(
+                currentPrice = 100.0
+            )
+
+            val finnhubProvider = mock<IMarketDataProvider>()
+
+            whenever(currentMarketDataProvider.get(MarketDataProvider.Type.Finnhub))
+                .thenReturn(finnhubProvider)
+
+            whenever(finnhubProvider.getQuote(user.id, trader.securityIdentifier))
+                .thenReturn(Result.success(quote))
+
+            //Act
+            val result = traderService.forceSellAllHolding(user.id, trader.id)
+
+            //Verify
+            verify(finnhubProvider).getQuote(user.id, trader.securityIdentifier)
+
+            //Assert
+            assertNotNull(result)
+            assertTrue{result.signal is TradingOrder.Signal.Sell}
+        }
+
+        @Test
+        fun `forceSellAllHolding(userId) should throw exception when userRepository fails to get user`(){
+            //Arrange
+            val exception = IllegalStateException("No User Found")
+
+            doReturn(Result.failure<UserEntity>(exception))
+                .whenever(userRepository)
+                .getById(user.id)
+
+            //Act & Assert
+            val result = assertFailsWith<IllegalStateException> {
+                traderService.forceSellAllHolding(user.id)
+            }
+
+            assertSame(exception, result)
+        }
+    }
+
+    @Test
+    fun `forceSellAllHolding should sell all holdings for all trader`(){
+        //Arrange
+        val quote = Quote(
+            currentPrice = 100.0
+        )
+
+        val security = SecurityIdentifier(
+            isin = "US0378331005",
+            tickerSymbol = "AAPL",
+            currency = "USD"
+        )
+        val traderToBeSaved = Trader(
+            securityIdentifier = security,
+            allocatedCapital = 20_000.0,
+            holdings = mutableSetOf(
+                SecurityHolding(
+                    purchasePrice = 100.0,
+                    amount = 10
+                )
+            ),
+            algorithm = TradingAlgorithm.create(
+                type = TradingAlgorithm.Type.TACPP46,
+                history = provider.getBySecurityIdentifier(security).getOrThrow()
+            ).getOrThrow()
+        )
+
+        val userEntity = userRepository.getById(user.id).getOrThrow()
+        userEntity.portfolio.traders.add(traderToBeSaved.toEntity(userEntity.portfolio))
+
+        val finnhubProvider = mock<IMarketDataProvider>()
+        whenever(currentMarketDataProvider.get(MarketDataProvider.Type.Finnhub))
+            .thenReturn(finnhubProvider)
+
+        whenever(finnhubProvider.getQuote(user.id, trader.securityIdentifier))
+            .thenReturn(Result.success(quote))
+
+        whenever(finnhubProvider.getQuote(user.id, traderToBeSaved.securityIdentifier))
+            .thenReturn(Result.success(quote))
+
+        //Act
+        val result = traderService.forceSellAllHolding(user.id)
+
+        //Verify
+        verify(finnhubProvider).getQuote(user.id, trader.securityIdentifier)
+
+        //Assert
+        assertNotNull(result)
+        assertTrue {result.any{it.traderId == traderToBeSaved.id} }
     }
 }
