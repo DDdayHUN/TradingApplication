@@ -1,6 +1,6 @@
 $envValues = @{}
 
-Get-Content ".env" | ForEach-Object {
+Get-Content ".env.dev" | ForEach-Object {
     if ($_ -match '^\s*([^#][^=]*)=(.*)$') {
         $envValues[$matches[1].Trim()] = $matches[2].Trim()
     }
@@ -8,4 +8,4 @@ Get-Content ".env" | ForEach-Object {
 
 
 Write-Host "Strating containers..."
-docker compose --env-file .\.env -f ./docker/compose.yaml up -d
+docker compose --env-file .\.env.dev -f ./docker/compose.yaml up -d
