@@ -83,9 +83,9 @@ class IbkrClientSession : IbkrClientInterfaceWrapper {
             repeat(m_MaxRetryAttempts) {
                 val attempt = it + 1
 
-                m_Logger.info(
+                m_Logger.debug(
                     "Trying to establish session to IBKR gateway for user with ID:{{}}, ClientId:{{}}, Attempt:{{}/{}}, Host:{{}}, Port:{{}}",
-                    userId,clientId, attempt, m_MaxRetryAttempts, m_Host, m_Port
+                    userId, clientId, attempt, m_MaxRetryAttempts, m_Host, m_Port
                 )
 
                 try {
@@ -139,7 +139,10 @@ class IbkrClientSession : IbkrClientInterfaceWrapper {
                         m_Logger.warn("Unable to establish session with IBKR Gateway for user with ID:{$userId}. Reason: ${e.message}", e)
                     }
                     else {
-                        m_Logger.info("Failed attempt to establish session with IBKR Gateway for user with ID:{$userId}. Reason: ${e.message}")
+                        m_Logger.debug(
+                            "Failed attempt to establish session with IBKR Gateway for user with ID:{{}}. Reason: {}",
+                            userId, e.message
+                        )
                     }
 
                     delay(3_000.milliseconds)
@@ -239,10 +242,10 @@ class IbkrClientSession : IbkrClientInterfaceWrapper {
             withTimeout(10_000.milliseconds){
                 result.await()
             }
-        } finally {
+        }
+        finally {
             m_PendingPrices.remove(requestId)
             m_Client.cancelMktData(requestId)
-            delay(1_000.milliseconds)
         }
     }
 
@@ -251,9 +254,7 @@ class IbkrClientSession : IbkrClientInterfaceWrapper {
     fun getHistoricalData(identifier: SecurityIdentifier, from: Instant, to: Instant): List<IbkrHistoricalBar> = runBlocking {
         check(isActive()) { "IBKR session is not active for user with ID:{${userId}}" }
 
-        val requestId =
-            m_HistoricalDataRequestId.getAndIncrement()
-
+        val requestId = m_HistoricalDataRequestId.getAndIncrement()
         val result = CompletableDeferred<List<IbkrHistoricalBar>>()
 
         m_PendingHistoricalData[requestId] =
@@ -268,8 +269,7 @@ class IbkrClientSession : IbkrClientInterfaceWrapper {
             currency(identifier.currency)
         }
 
-        val endDateTime =
-            formatHistoricalEndDate(to)
+        val endDateTime = formatHistoricalEndDate(to)
 
         m_Client.reqHistoricalData(
             requestId,
@@ -288,17 +288,10 @@ class IbkrClientSession : IbkrClientInterfaceWrapper {
             withTimeout(30_000.milliseconds) {
                 result.await()
             }
-        } finally {
+        }
+        finally {
             m_PendingHistoricalData.remove(requestId)
         }
-    }
-
-    //===========================================================//
-
-    fun requestOpenOrders() {
-        check(isActive()) { "IBKR session is not active for user with ID:{${userId}}" }
-        m_Logger.debug("Requesting current IBKR open orders")
-        m_Client.reqOpenOrders()
     }
 
     //===========================================================//
@@ -317,62 +310,69 @@ class IbkrClientSession : IbkrClientInterfaceWrapper {
     // Ibkr Method(s)
 
     override fun orderStatusProtoBuf(message: OrderStatusProto.OrderStatus?) {
-        if(message == null) {
-            m_Logger.warn("Received null IBKR orderStatus protobuf message")
+        if (message == null                     ||
+            message.status != "Inactive"        ||
+            message.status != "PendingSubmit"   ||
+            message.status != "PreSubmitted"    ||
+            message.status != "Submitted"       ||
+            message.status != "Filled"          ||
+            message.status != "PendingCancel"   ||
+            message.status != "PreCancelled"    ||
+            message.status != "Cancelled"
+        ) {
+            m_Logger.debug("Received invalid IBKR orderStatusProtobuf message. Message: {}", message)
             return
         }
 
-        try {
-            when(message.status) {
-                "Inactive" -> {
-                    m_OrderHandlerService.handle(IbkrOrderHandlerService.OrderEvent.Inactive(userId, message.orderId))
-                }
-                "PendingSubmit" -> {
-                    m_OrderHandlerService.handle(
-                        orderEvent = IbkrOrderHandlerService.OrderEvent.PendingSubmit(userId, message.orderId)
-                    )
-                }
-                "PreSubmitted" -> {
-                    m_OrderHandlerService.handle(
-                        orderEvent = IbkrOrderHandlerService.OrderEvent.PreSubmitted(userId, message.orderId)
-                    )
-                }
-                "Submitted" -> {
-                    m_OrderHandlerService.handle(
-                        orderEvent = IbkrOrderHandlerService.OrderEvent.Submitted(userId, message.orderId)
-                    )
-                }
-                "Filled" -> {
-                    m_OrderHandlerService.handle(
-                        orderEvent = IbkrOrderHandlerService.OrderEvent.Filled(userId, message.orderId, message.filled, averageFillPrice = message.avgFillPrice)
-                    )
-                }
-                "PendingCancel" -> {
-                    m_OrderHandlerService.handle(
-                        orderEvent = IbkrOrderHandlerService.OrderEvent.PendingCancel(userId, message.orderId)
-                    )
-                }
-                "PreCancelled" -> {
-                    m_OrderHandlerService.handle(
-                        orderEvent = IbkrOrderHandlerService.OrderEvent.PreCancelled(userId, message.orderId)
-                    )
-                }
-                "Cancelled" -> {
-                    m_OrderHandlerService.handle(
-                        orderEvent = IbkrOrderHandlerService.OrderEvent.Cancelled(userId, message.orderId)
-                    )
-                }
+        when(message.status) {
+            "Inactive" -> {
+                m_OrderHandlerService.handle(IbkrOrderHandlerService.OrderEvent.Inactive(userId, message.orderId))
             }
-        }
-        catch(e: Exception) {
-            m_Logger.error("Failed to process IBKR order event for user with ID:{{}}, OrderId:{{}}", userId, message.orderId, e)
+            "PendingSubmit" -> {
+                m_OrderHandlerService.handle(
+                    orderEvent = IbkrOrderHandlerService.OrderEvent.PendingSubmit(userId, message.orderId)
+                )
+            }
+            "PreSubmitted" -> {
+                m_OrderHandlerService.handle(
+                    orderEvent = IbkrOrderHandlerService.OrderEvent.PreSubmitted(userId, message.orderId)
+                )
+            }
+            "Submitted" -> {
+                m_OrderHandlerService.handle(
+                    orderEvent = IbkrOrderHandlerService.OrderEvent.Submitted(userId, message.orderId)
+                )
+            }
+            "Filled" -> {
+                m_OrderHandlerService.handle(
+                    orderEvent = IbkrOrderHandlerService.OrderEvent.Filled(userId, message.orderId, message.filled, averageFillPrice = message.avgFillPrice)
+                )
+            }
+            "PendingCancel" -> {
+                m_OrderHandlerService.handle(
+                    orderEvent = IbkrOrderHandlerService.OrderEvent.PendingCancel(userId, message.orderId)
+                )
+            }
+            "PreCancelled" -> {
+                m_OrderHandlerService.handle(
+                    orderEvent = IbkrOrderHandlerService.OrderEvent.PreCancelled(userId, message.orderId)
+                )
+            }
+            "Cancelled" -> {
+                m_OrderHandlerService.handle(
+                    orderEvent = IbkrOrderHandlerService.OrderEvent.Cancelled(userId, message.orderId)
+                )
+            }
         }
     }
 
     //===========================================================//
 
     override fun tickPriceProtoBuf(message: TickPriceProto.TickPrice?) {
-        if (message == null || message.price <= 0) return
+        if (message == null || message.price <= 0) {
+            m_Logger.debug("Received invalid IBKR tickPriceProtoBuf message. Message: {}", message)
+            return
+        }
 
         when (message.tickType) {
             4,   // LAST
@@ -390,7 +390,10 @@ class IbkrClientSession : IbkrClientInterfaceWrapper {
     //===========================================================//
 
     override fun accountSummaryProtoBuf(message: AccountSummaryProto.AccountSummary?) {
-        if (message == null) return
+        if (message == null) {
+            m_Logger.debug("Received invalid IBKR accountSummaryProtoBuf message. Message: {}", message)
+            return
+        }
 
         val value = message.value.toDoubleOrNull()
             ?: return
@@ -412,7 +415,11 @@ class IbkrClientSession : IbkrClientInterfaceWrapper {
     //===========================================================//
 
     override fun historicalDataProtoBuf(message: HistoricalDataProto.HistoricalData?) {
-        if(message == null) return
+        if(message == null) {
+            m_Logger.debug("Received invalid IBKR historicalDataProtoBuf message. Message: {}", message)
+            return
+        }
+
         val request = m_PendingHistoricalData[message.reqId]?:return
 
         message.historicalDataBarsList.forEach { bar ->
@@ -428,7 +435,10 @@ class IbkrClientSession : IbkrClientInterfaceWrapper {
     //===========================================================//
 
     override fun historicalDataEndProtoBuf(message: HistoricalDataEndProto.HistoricalDataEnd?) {
-        if(message == null) return
+        if(message == null) {
+            m_Logger.debug("Received invalid IBKR historicalDataEndProtoBuf message. Message: {}", message)
+            return
+        }
 
         val request = m_PendingHistoricalData[message.reqId] ?: return
 
@@ -443,7 +453,7 @@ class IbkrClientSession : IbkrClientInterfaceWrapper {
 
     override fun nextValidIdProtoBuf(message: NextValidIdProto.NextValidId?) {
         if(message == null) {
-            m_Logger.warn("IBKR nextValidIdProtobuf message was null for user with ID:{$userId}")
+            m_Logger.debug("Received invalid IBKR nextValidIdProtoBuf message. Message: {}", message)
             return
         }
 
@@ -463,7 +473,7 @@ class IbkrClientSession : IbkrClientInterfaceWrapper {
         m_Reader = reader
         reader.start()
         m_ReaderThread = Thread.ofVirtual()
-            .name("ibkr-reader-thread-{$clientId}")
+            .name("ibkr-client-session-reader-thread-{$clientId}")
             .start {
                 while(true) {
                     try {
@@ -478,7 +488,7 @@ class IbkrClientSession : IbkrClientInterfaceWrapper {
                         m_Logger.warn("Unexpected error in IBKR reader thread for user with ID:{$userId}.", e)
                         m_State.store(SessionState.ERROR)
                         Thread.ofVirtual()
-                            .name("ibkr-reader-thread-error-handler-{$clientId}")
+                            .name("ibkr-client-session-reader-thread-error-handler-{$clientId}")
                             .start {
                                 this.stop()
                             }

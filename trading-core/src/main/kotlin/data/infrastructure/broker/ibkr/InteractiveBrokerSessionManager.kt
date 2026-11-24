@@ -134,7 +134,7 @@ class InteractiveBrokerSessionManager(
                     it.stop()
                 }
                 catch (e: Exception) {
-                    m_Logger.info("$e")
+                    m_Logger.warn("IBKR session manager received unexpected exception, during shutdown of client session with user ID:{${it.userId}}.", e)
                 }
             }
 
