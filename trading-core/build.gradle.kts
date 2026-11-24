@@ -1,86 +1,64 @@
 plugins {
-    kotlin("jvm")
-    kotlin("plugin.spring")
-    kotlin("plugin.jpa")
+    alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.kotlin.spring)
+    alias(libs.plugins.kotlin.jpa)
+    alias(libs.plugins.spring.boot)
+    alias(libs.plugins.spring.dependency.management)
 
     application
-
-    id("org.springframework.boot")
-    id("io.spring.dependency-management")
 }
 
-group = "app.trading"
-version = "1.0-SNAPSHOT"
+// Remove this if we switch to central repo management.
+repositories {
+    mavenCentral()
+}
 
-repositories { mavenCentral() }
-kotlin { jvmToolchain(21) }
-
-// ====================================
-// Versions
-// ====================================
-
-val protobufVersion = "4.31.1"
-val gsonVersion = "2.13.2"
-val coroutinesVersion = "1.10.2"
-val junitVersion = "5.11.4"
+kotlin {
+    jvmToolchain(libs.versions.java.get().toInt())
+    compilerOptions {
+        freeCompilerArgs.add("-Xjsr305=strict")
+    }
+}
 
 dependencies {
-    // ====================================
     // CORE
-    // ====================================
+    implementation(libs.bundles.coroutines)
+    implementation(libs.gson)
 
+    // IBKR
     implementation(files("libs/TwsApi.jar"))
-    implementation("com.google.protobuf:protobuf-java:$protobufVersion")
-    implementation("com.google.code.gson:gson:$gsonVersion")
+    implementation(libs.protobuf.java)
 
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:$coroutinesVersion")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-jdk8:$coroutinesVersion")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-reactor:$coroutinesVersion")
-
-    // ====================================
     // SPRING
-    // ====================================
+    implementation(libs.kotlin.reflect)
+    implementation(libs.spring.boot.starter.oauth2.resource.server)
+    implementation(libs.spring.boot.starter.web)
+    implementation(libs.spring.boot.starter.data.jpa)
+    implementation(libs.spring.boot.starter.validation)
+    implementation(libs.spring.boot.starter.flyway)
 
-    implementation(kotlin("reflect"))
-    implementation("org.springframework.boot:spring-boot-starter-security-oauth2-resource-server")
-    implementation("org.springframework.boot:spring-boot-starter-web")
-    implementation("org.springframework.boot:spring-boot-starter-data-jpa")
-    implementation("org.springframework.boot:spring-boot-starter-validation")
-    implementation("org.springframework.boot:spring-boot-starter-flyway")
-
-    // ====================================
     // DATABASE
-    // ====================================
+    runtimeOnly(libs.postgresql)
+    runtimeOnly(libs.flyway.database.postgresql)
 
-    runtimeOnly("org.postgresql:postgresql")
-    implementation("org.flywaydb:flyway-core")
-    runtimeOnly("org.flywaydb:flyway-database-postgresql")
-
-    // ====================================
     // TESTS
-    // ====================================
+    testImplementation(platform(libs.junit.bom))
+    testImplementation(platform(libs.testcontainers.bom))
 
-    testImplementation("org.springframework.boot:spring-boot-starter-test")
-    testImplementation(kotlin("test-junit5"))
-    testImplementation(platform("org.junit:junit-bom:$junitVersion"))
-    testImplementation("org.junit.jupiter:junit-jupiter")
-    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
-    testImplementation(platform("org.testcontainers:testcontainers-bom:1.19.8"))
-    testImplementation("org.testcontainers:junit-jupiter")
-    testImplementation("org.testcontainers:postgresql")
-    testImplementation("org.mockito.kotlin:mockito-kotlin:5.4.0")
+    testImplementation(libs.spring.boot.starter.test)
+    testImplementation(libs.kotlin.test.junit5)
+    testImplementation(libs.junit.jupiter)
+    testImplementation(libs.bundles.testcontainers)
+    testImplementation(libs.mockito.kotlin)
+
+    testRuntimeOnly(libs.junit.platform.launcher)
 }
 
-// ====================================
-// Trading-core MAIN
-// ====================================
-
+// Trading-core main
 application { mainClass.set("MainKt") }
 
-tasks.test { useJUnitPlatform() }
-
-// ====================================
-// Spring MAIN
-// ====================================
-
+// Spring main
 springBoot { mainClass.set("api.SpringMainKt") }
+
+// Test
+tasks.test { useJUnitPlatform() }
