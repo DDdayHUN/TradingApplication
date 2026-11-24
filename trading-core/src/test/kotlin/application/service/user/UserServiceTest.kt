@@ -1,8 +1,7 @@
 package application.service.user
 
-import config.BaseDBTest
+import config.MockTradingDatabase
 import data.repository.user.IUserRepository
-import org.junit.jupiter.api.Nested
 import org.mockito.kotlin.whenever
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean
@@ -11,7 +10,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
-class UserServiceTest: BaseDBTest() {
+class UserServiceTest: MockTradingDatabase() {
     @Autowired
     private lateinit var userService: IUserService
     @MockitoSpyBean

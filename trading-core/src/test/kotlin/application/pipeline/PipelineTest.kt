@@ -2,10 +2,10 @@ package application.pipeline
 
 import api.SpringMain
 import application.service.infrastructure.broker.ibkr.InteractiveBrokersService
-import application.service.user.User
-import config.BaseDBTest
-import application.service.infrastructure.broker.ibkr.order.InteractiveBrokersOrderHandlerService
 import application.service.infrastructure.broker.ibkr.client.InteractiveBrokersSessionManager
+import application.service.infrastructure.broker.ibkr.order.InteractiveBrokersOrderHandlerService
+import application.service.user.User
+import config.MockTradingDatabase
 import data.infrastructure.broker.ibkr.sql.order.IInteractiveBrokersOrderRepository
 import data.repository.trader.ITraderRepository
 import data.repository.trader.sql.toDomain
@@ -17,22 +17,18 @@ import domain.trader.TradingOrder
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.Mockito
-import org.mockito.kotlin.any
-import org.mockito.kotlin.argThat
-import org.mockito.kotlin.eq
-import org.mockito.kotlin.verify
-import org.mockito.kotlin.whenever
+import org.mockito.kotlin.*
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.testcontainers.junit.jupiter.Testcontainers
 import java.time.Instant
-import java.util.UUID
+import java.util.*
 import kotlin.test.assertEquals
 
 @SpringBootTest(classes = [SpringMain::class])
 @Testcontainers
-class PipelineTest: BaseDBTest() {
+class PipelineTest: MockTradingDatabase() {
     @Autowired
     private lateinit var brokerService: InteractiveBrokersService
     @Autowired
