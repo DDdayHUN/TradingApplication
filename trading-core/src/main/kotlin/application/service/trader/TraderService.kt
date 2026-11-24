@@ -44,8 +44,8 @@ class TraderService(
 
         traderRepository.getById(trader.id)
             .onSuccess {
-                m_Logger.warn("Trader with ID: {${trader.id}} already exists.")
-                throw IllegalArgumentException("Trader with ID: {${trader.id}} already exists.")
+                m_Logger.warn("Trader already exists with ID:{${trader.id}}.")
+                throw IllegalArgumentException("Trader already exists with ID:{${trader.id}}.")
             }
 
         val traderEntity = traderRepository.save(trader.toEntity(portfolioEntity)).getOrThrow()
@@ -100,11 +100,11 @@ class TraderService(
     override fun deleteTrader(traderId: UUID) {
         val traderEntity = traderRepository.getById(traderId).getOrThrow()
 
-        if(traderEntity.holdings.isNotEmpty()) throw IllegalStateException("Holdings are not empty for trader with ID: {$traderId}")
+        if(traderEntity.holdings.isNotEmpty()) throw IllegalStateException("Holdings are not empty for trader with ID:{$traderId}")
         val portfolioEntity = traderEntity.portfolio
         portfolioEntity.traders.remove(traderEntity)
 
-        m_Logger.info("Deleted trader with ID:{$traderId}")
+        m_Logger.info("Trader deleted with ID:{$traderId}.")
     }
 
     //===========================================================//
@@ -143,6 +143,8 @@ class TraderService(
     override fun forceSellAllHolding(userId: UUID, traderId: UUID): TradingOrder {
         val trader = traderRepository.getById(traderId).getOrThrow().toDomain()
 
+        if(trader.holdings.isEmpty()) throw IllegalStateException("Holdings are empty for Trader with ID:{$traderId}.")
+
         val holdingsToBeSold = trader.holdings
             .map {
                 SellSecurityHolding(
@@ -160,7 +162,7 @@ class TraderService(
             atPrice = getCurrentQuote(userId, trader.securityIdentifier).currentPrice
         )
 
-        m_Logger.info("Force Sell of all holdings for user with ID:{$userId} was applied to trader with ID:{$traderId}")
+        m_Logger.info("Force Sell of all holdings was applied to trader with ID:{$traderId} for user with ID:{$userId}.")
 
         return order
     }
@@ -193,7 +195,7 @@ class TraderService(
                 )
             }
 
-        m_Logger.info("Force Sell of all holdings of all traders for user with ID:{$userId}")
+        m_Logger.info("Force Sell of all holdings for all traders was applied successfully for user with ID:{$userId}.")
 
         return orders
     }

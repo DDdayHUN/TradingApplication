@@ -5,6 +5,7 @@ import api.dto.toResponse
 import api.service.IControllerService
 import api.service.auth.IAuthenticationService
 import application.service.broker.IBrokerService
+import domain.trader.Trader
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RequestMapping
@@ -32,8 +33,14 @@ class PortfolioController(
         val response = controllerService.getPortfolio(userId)
             .toResponse(accSum.availableCapital, ibkrNetLiquidation = accSum.netLiquidation)
 
+        val sortedResponse = response.copy(
+            traders =  response.traders.sortedBy {trader ->
+                trader.securityIdentifier.tickerSymbol
+            }
+        )
+
         return ResponseEntity.ok(
-            response
+            sortedResponse
         )
     }
 }
