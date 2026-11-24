@@ -5,7 +5,7 @@ spring:
       enabled: true
 
   config:
-    import: "file:./.env[.properties]"
+    import: "file:./.env.dev[.properties]"
 
   security:
     oauth2:
