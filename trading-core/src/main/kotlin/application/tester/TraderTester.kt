@@ -9,7 +9,7 @@ import application.provider.MarketDataProvider
 
 //===========================================================//
 /**
- * Test utility for executing a single trading cycle with a trader instance.
+ * InteractiveBrokersTest utility for executing a single trading cycle with a trader instance.
  *
  * The tester retrieves the latest market quote. Creates, finalizes and prints a
  * trading order, the trader's state before and after executing said order,

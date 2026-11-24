@@ -1,9 +1,10 @@
 package application.service.broker
 
+import application.service.infrastructure.broker.IBrokerService
 import application.service.user.User
 import config.BaseDBTest
-import data.infrastructure.broker.ibkr.IbkrPortfolioAccountSummary
-import data.infrastructure.broker.ibkr.InteractiveBrokerSessionManager
+import application.service.infrastructure.broker.ibkr.IbkrPortfolioAccountSummary
+import application.service.infrastructure.broker.ibkr.client.InteractiveBrokersSessionManager
 import data.infrastructure.broker.ibkr.sql.order.IInteractiveBrokersOrderRepository
 import data.repository.order.ITradingOrderRepository
 import data.repository.trader.ITraderRepository
@@ -32,7 +33,7 @@ class InteractiveBrokersServiceTest: BaseDBTest() {
     @Autowired
     private lateinit var ibkrOrderRepository: IInteractiveBrokersOrderRepository
     @MockitoBean
-    private lateinit var sessionManager: InteractiveBrokerSessionManager
+    private lateinit var sessionManager: InteractiveBrokersSessionManager
 
     private lateinit var user: User
     private lateinit var trader: Trader

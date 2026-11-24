@@ -1,10 +1,8 @@
-package data.infrastructure.broker.ibkr
+package application.service.infrastructure.broker.ibkr
 
-import api.service.auth.IAuthenticationService
 import application.logging.logger
 import application.provider.MarketDataProvider
 import application.service.trader.ITraderService
-import application.service.broker.ibkr.InteractiveBrokersService
 import application.tester.TradingAlgorithmEvaluator
 import data.network.ibkr.backtest.BacktestDataService
 import data.repository.historical_data.IHistoricalMarketDataProvider
@@ -19,7 +17,7 @@ import kotlinx.coroutines.*
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
-import java.util.UUID
+import java.util.*
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
@@ -31,7 +29,7 @@ import kotlin.time.Instant
 //===========================================================//
 
 @Component
-class Test(
+class InteractiveBrokersTest(
     private val orderService: InteractiveBrokersService,
     private val traderService: ITraderService,
     private val backtestDataService: BacktestDataService,
@@ -43,7 +41,7 @@ class Test(
     //===========================================================//
     //===========================================================//
 
-    private val logger = logger<Test>()
+    private val logger = logger<InteractiveBrokersTest>()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val startCapital = 10_000.0
     private val startDate = Instant.parse("2021-01-01T00:00:00Z")

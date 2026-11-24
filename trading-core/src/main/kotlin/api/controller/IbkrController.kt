@@ -2,7 +2,7 @@ package api.controller
 
 import api.dto.ConnectIbkrRequest
 import api.service.auth.IAuthenticationService
-import data.infrastructure.broker.ibkr.InteractiveBrokerSessionManager
+import application.service.infrastructure.broker.ibkr.client.InteractiveBrokersSessionManager
 import jakarta.validation.Valid
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.*
 @RequestMapping("/api/ibkr")
 class IbkrController(
     private val authService: IAuthenticationService,
-    private val ibkrSessionManager: InteractiveBrokerSessionManager
+    private val ibkrSessionManager: InteractiveBrokersSessionManager
 ) {
     //===========================================================//
     //===========================================================//

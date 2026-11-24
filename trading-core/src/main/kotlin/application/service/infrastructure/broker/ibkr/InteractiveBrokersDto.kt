@@ -1,4 +1,4 @@
-package data.infrastructure.broker.ibkr
+package application.service.infrastructure.broker.ibkr
 
 import kotlinx.coroutines.CompletableDeferred
 
@@ -12,7 +12,7 @@ data class IbkrHistoricalBar(
     val price: Double
 )
 
-data class HistoricalDataRequest(
+data class IbkrHistoricalDataRequest(
     val bars: MutableList<IbkrHistoricalBar> = mutableListOf(),
     val result: CompletableDeferred<List<IbkrHistoricalBar>>
 )

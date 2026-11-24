@@ -1,4 +1,4 @@
-package data.infrastructure.broker.ibkr
+package application.service.infrastructure.broker.ibkr.order
 
 import domain.trader.TradingOrder
 
