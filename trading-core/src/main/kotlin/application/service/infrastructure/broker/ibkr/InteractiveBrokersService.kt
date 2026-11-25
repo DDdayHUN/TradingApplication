@@ -1,25 +1,24 @@
-package application.service.broker.ibkr
+package application.service.infrastructure.broker.ibkr
 
 import application.logging.logger
-import application.service.broker.IBrokerService
+import application.service.infrastructure.broker.IBrokerService
+import application.service.infrastructure.broker.ibkr.client.InteractiveBrokersSessionManager
+import application.service.infrastructure.broker.ibkr.order.InteractiveBrokersOrder
+import application.service.infrastructure.broker.ibkr.order.InteractiveBrokersOrder.Status
+import application.service.infrastructure.broker.ibkr.order.toInteractiveBrokersOrder
 import application.service.user.User
 import com.ib.client.Contract
 import com.ib.client.Decimal
 import com.ib.client.Order
-import domain.trader.TradingOrder
-import data.infrastructure.broker.ibkr.IbkrHistoricalBar
-import data.infrastructure.broker.ibkr.InteractiveBrokerSessionManager
-import data.infrastructure.broker.ibkr.InteractiveBrokersOrder
-import data.infrastructure.broker.ibkr.InteractiveBrokersOrder.Status
 import data.infrastructure.broker.ibkr.sql.order.IInteractiveBrokersOrderRepository
 import data.infrastructure.broker.ibkr.sql.order.toEntity
-import data.infrastructure.broker.ibkr.toInteractiveBrokersOrder
 import data.repository.order.ITradingOrderRepository
 import data.repository.order.sql.toDomain
 import data.repository.order.sql.toEntity
 import data.repository.trader.ITraderRepository
 import data.repository.user.IUserRepository
 import domain.market.security.SecurityIdentifier
+import domain.trader.TradingOrder
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import org.springframework.stereotype.Service
@@ -31,7 +30,7 @@ import kotlin.time.Instant
 
 @Service
 class InteractiveBrokersService(
-    private val sessionManager: InteractiveBrokerSessionManager,
+    private val sessionManager: InteractiveBrokersSessionManager,
     private val userRepository: IUserRepository,
     private val traderRepository: ITraderRepository,
     private val tradingOrderRepository: ITradingOrderRepository,

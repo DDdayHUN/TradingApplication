@@ -1,7 +1,7 @@
 package data.infrastructure.broker.ibkr.sql.order
 
-import data.infrastructure.broker.ibkr.InteractiveBrokersOrder
-import data.infrastructure.broker.ibkr.InteractiveBrokersOrder.Status
+import application.service.infrastructure.broker.ibkr.order.InteractiveBrokersOrder
+import application.service.infrastructure.broker.ibkr.order.InteractiveBrokersOrder.Status
 import data.repository.order.sql.TradingOrderEntity
 import jakarta.persistence.*
 import java.util.UUID
