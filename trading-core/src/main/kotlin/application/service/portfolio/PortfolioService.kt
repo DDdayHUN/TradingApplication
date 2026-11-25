@@ -37,7 +37,7 @@ class PortfolioService(
             }
 
         // update existing traders
-        entityTradersById.values
+        portfolio.traders
             .forEach { existing ->
                 domainTradersById[existing.id]?.let { domainTrader ->
                     traderService.updateTrader(domainTrader)

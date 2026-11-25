@@ -15,6 +15,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.mockito.kotlin.*
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean
 import org.springframework.transaction.annotation.Transactional
 import kotlin.test.Test
@@ -25,7 +26,7 @@ import kotlin.test.assertSame
 class PortfolioServiceTest: BaseDBTest() {
     @Autowired
     private lateinit var portfolioService: IPortfolioService
-    @MockitoSpyBean
+    @MockitoBean
     private lateinit var traderService: ITraderService
     @MockitoSpyBean
     private lateinit var portfolioRepository: IPortfolioRepository
