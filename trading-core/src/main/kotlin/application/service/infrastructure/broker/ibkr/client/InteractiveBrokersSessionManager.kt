@@ -1,7 +1,8 @@
-package data.infrastructure.broker.ibkr
+package application.service.infrastructure.broker.ibkr.client
 
 import api.config.IbkrConfig
 import application.logging.logger
+import application.service.infrastructure.broker.ibkr.order.InteractiveBrokersOrderHandlerService
 import data.infrastructure.broker.ibkr.sql.user.IInteractiveBrokersUserRepository
 import data.infrastructure.broker.ibkr.sql.user.InteractiveBrokersUserEntity
 import data.repository.user.IUserRepository
@@ -11,14 +12,16 @@ import org.springframework.transaction.annotation.Transactional
 import java.util.*
 import java.util.concurrent.locks.ReentrantLock
 import java.util.concurrent.locks.ReentrantReadWriteLock
-import kotlin.concurrent.*
+import kotlin.concurrent.read
+import kotlin.concurrent.withLock
+import kotlin.concurrent.write
 
 //===========================================================//
 //===========================================================//
 
 @Service
-class InteractiveBrokerSessionManager(
-    private val ibkrOrderHandlerService: IbkrOrderHandlerService,
+class InteractiveBrokersSessionManager(
+    private val ibkrOrderHandlerService: InteractiveBrokersOrderHandlerService,
     private val ibkrUserRepository: IInteractiveBrokersUserRepository,
     private val userRepository: IUserRepository,
     private val config: IbkrConfig,
@@ -29,9 +32,9 @@ class InteractiveBrokerSessionManager(
 
     private val HASH_ARRAY_SIZE: Int = 32
 
-    private val m_Logger = logger<InteractiveBrokerSessionManager>()
+    private val m_Logger = logger<InteractiveBrokersSessionManager>()
 
-    private val m_Sessions = HashMap<UUID, IbkrClientSession>()
+    private val m_Sessions = HashMap<UUID, InteractiveBrokersClientSession>()
     private val m_UserLocks = Array(HASH_ARRAY_SIZE) { ReentrantLock() }
     private val m_SessionManagerLock = ReentrantReadWriteLock()
 
@@ -60,7 +63,7 @@ class InteractiveBrokerSessionManager(
                         )).getOrThrow()
                     }
 
-                    val clientSession = IbkrClientSession(
+                    val clientSession = InteractiveBrokersClientSession(
                         userId = userId,
                         clientId = ibkrUserEntity.clientId,
                         host = config.host,
@@ -79,7 +82,7 @@ class InteractiveBrokerSessionManager(
 
     //===========================================================//
 
-    fun getClientSession(userId: UUID): IbkrClientSession {
+    fun getClientSession(userId: UUID): InteractiveBrokersClientSession {
         m_SessionManagerLock.read {
             throwIfShuttingDown()
             val mutex = getLockFor(userId)

@@ -1,6 +1,10 @@
-package data.infrastructure.broker.ibkr
+package application.service.infrastructure.broker.ibkr.client
 
 import application.logging.logger
+import application.service.infrastructure.broker.ibkr.IbkrHistoricalBar
+import application.service.infrastructure.broker.ibkr.IbkrHistoricalDataRequest
+import application.service.infrastructure.broker.ibkr.IbkrPortfolioAccountSummary
+import application.service.infrastructure.broker.ibkr.order.InteractiveBrokersOrderHandlerService
 import com.ib.client.*
 import com.ib.client.protobuf.*
 import domain.market.security.SecurityIdentifier
@@ -9,7 +13,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
-import java.util.UUID
+import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicInteger
@@ -23,7 +27,7 @@ import kotlin.time.Instant
 //===========================================================//
 
 @OptIn(ExperimentalAtomicApi::class)
-class IbkrClientSession : IbkrClientInterfaceWrapper {
+class InteractiveBrokersClientSession : InteractiveBrokersClientInterfaceWrapper {
     //===========================================================//
     //===========================================================//
     // Public Field(s)
@@ -37,9 +41,9 @@ class IbkrClientSession : IbkrClientInterfaceWrapper {
 
     private val m_Host: String
     private val m_Port: Int
-    private val m_OrderHandlerService: IbkrOrderHandlerService
+    private val m_OrderHandlerService: InteractiveBrokersOrderHandlerService
 
-    private val m_Logger = logger<IbkrClientSession>()
+    private val m_Logger = logger<InteractiveBrokersClientSession>()
 
     //===========================================================//
 
@@ -67,7 +71,7 @@ class IbkrClientSession : IbkrClientInterfaceWrapper {
     private val m_PendingPrices = ConcurrentHashMap<Int, CompletableDeferred<Double>>()
 
     private val m_HistoricalDataRequestId = AtomicInteger(3_000)
-    private val m_PendingHistoricalData = ConcurrentHashMap<Int, HistoricalDataRequest>()
+    private val m_PendingHistoricalData = ConcurrentHashMap<Int, IbkrHistoricalDataRequest>()
 
     private val m_HistoricalEndDateFormatter = DateTimeFormatter.ofPattern("yyyyMMdd HH:mm:ss 'UTC'").withZone(ZoneOffset.UTC)!!
 
@@ -258,7 +262,7 @@ class IbkrClientSession : IbkrClientInterfaceWrapper {
         val result = CompletableDeferred<List<IbkrHistoricalBar>>()
 
         m_PendingHistoricalData[requestId] =
-            HistoricalDataRequest(
+            IbkrHistoricalDataRequest(
                 result = result
             )
 
@@ -326,41 +330,41 @@ class IbkrClientSession : IbkrClientInterfaceWrapper {
 
         when(message.status) {
             "Inactive" -> {
-                m_OrderHandlerService.handle(IbkrOrderHandlerService.OrderEvent.Inactive(userId, message.orderId))
+                m_OrderHandlerService.handle(InteractiveBrokersOrderHandlerService.OrderEvent.Inactive(userId, message.orderId))
             }
             "PendingSubmit" -> {
                 m_OrderHandlerService.handle(
-                    orderEvent = IbkrOrderHandlerService.OrderEvent.PendingSubmit(userId, message.orderId)
+                    orderEvent = InteractiveBrokersOrderHandlerService.OrderEvent.PendingSubmit(userId, message.orderId)
                 )
             }
             "PreSubmitted" -> {
                 m_OrderHandlerService.handle(
-                    orderEvent = IbkrOrderHandlerService.OrderEvent.PreSubmitted(userId, message.orderId)
+                    orderEvent = InteractiveBrokersOrderHandlerService.OrderEvent.PreSubmitted(userId, message.orderId)
                 )
             }
             "Submitted" -> {
                 m_OrderHandlerService.handle(
-                    orderEvent = IbkrOrderHandlerService.OrderEvent.Submitted(userId, message.orderId)
+                    orderEvent = InteractiveBrokersOrderHandlerService.OrderEvent.Submitted(userId, message.orderId)
                 )
             }
             "Filled" -> {
                 m_OrderHandlerService.handle(
-                    orderEvent = IbkrOrderHandlerService.OrderEvent.Filled(userId, message.orderId, message.filled, averageFillPrice = message.avgFillPrice)
+                    orderEvent = InteractiveBrokersOrderHandlerService.OrderEvent.Filled(userId, message.orderId, message.filled, averageFillPrice = message.avgFillPrice)
                 )
             }
             "PendingCancel" -> {
                 m_OrderHandlerService.handle(
-                    orderEvent = IbkrOrderHandlerService.OrderEvent.PendingCancel(userId, message.orderId)
+                    orderEvent = InteractiveBrokersOrderHandlerService.OrderEvent.PendingCancel(userId, message.orderId)
                 )
             }
             "PreCancelled" -> {
                 m_OrderHandlerService.handle(
-                    orderEvent = IbkrOrderHandlerService.OrderEvent.PreCancelled(userId, message.orderId)
+                    orderEvent = InteractiveBrokersOrderHandlerService.OrderEvent.PreCancelled(userId, message.orderId)
                 )
             }
             "Cancelled" -> {
                 m_OrderHandlerService.handle(
-                    orderEvent = IbkrOrderHandlerService.OrderEvent.Cancelled(userId, message.orderId)
+                    orderEvent = InteractiveBrokersOrderHandlerService.OrderEvent.Cancelled(userId, message.orderId)
                 )
             }
         }
@@ -521,7 +525,7 @@ class IbkrClientSession : IbkrClientInterfaceWrapper {
     //===========================================================//
     // Constructor(s)
 
-    constructor(userId: UUID, clientId: Int, host: String, port: Int, orderHandlerService: IbkrOrderHandlerService) {
+    constructor(userId: UUID, clientId: Int, host: String, port: Int, orderHandlerService: InteractiveBrokersOrderHandlerService) {
         this.userId = userId
         this.clientId = clientId
 

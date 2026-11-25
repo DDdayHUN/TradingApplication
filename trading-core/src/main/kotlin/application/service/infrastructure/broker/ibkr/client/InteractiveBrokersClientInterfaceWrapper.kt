@@ -1,9 +1,9 @@
-package data.infrastructure.broker.ibkr
+package application.service.infrastructure.broker.ibkr.client
 
 import com.ib.client.*
 import com.ib.client.protobuf.*
 
-interface IbkrClientInterfaceWrapper : EWrapper {
+interface InteractiveBrokersClientInterfaceWrapper : EWrapper {
     //===========================================================//
     //===========================================================//
     // Default Implementation(s)

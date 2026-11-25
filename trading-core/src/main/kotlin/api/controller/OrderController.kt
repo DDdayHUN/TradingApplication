@@ -3,7 +3,7 @@ package api.controller
 import api.dto.OrderResponse
 import api.dto.toResponse
 import api.service.auth.IAuthenticationService
-import application.service.broker.IBrokerService
+import application.service.infrastructure.broker.IBrokerService
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RequestMapping

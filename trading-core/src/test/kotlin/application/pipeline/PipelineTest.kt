@@ -1,11 +1,11 @@
 package application.pipeline
 
 import api.SpringMain
-import application.service.broker.ibkr.InteractiveBrokersService
+import application.service.infrastructure.broker.ibkr.InteractiveBrokersService
 import application.service.user.User
 import config.BaseDBTest
-import data.infrastructure.broker.ibkr.IbkrOrderHandlerService
-import data.infrastructure.broker.ibkr.InteractiveBrokerSessionManager
+import application.service.infrastructure.broker.ibkr.order.InteractiveBrokersOrderHandlerService
+import application.service.infrastructure.broker.ibkr.client.InteractiveBrokersSessionManager
 import data.infrastructure.broker.ibkr.sql.order.IInteractiveBrokersOrderRepository
 import data.repository.trader.ITraderRepository
 import data.repository.trader.sql.toDomain
@@ -36,7 +36,7 @@ class PipelineTest: BaseDBTest() {
     @Autowired
     private lateinit var brokerService: InteractiveBrokersService
     @Autowired
-    private lateinit var orderHandler: IbkrOrderHandlerService
+    private lateinit var orderHandler: InteractiveBrokersOrderHandlerService
     @Autowired
     private lateinit var traderRepository: ITraderRepository
     @Autowired
@@ -44,7 +44,7 @@ class PipelineTest: BaseDBTest() {
     @Autowired
     private lateinit var ibkrOrderRepository: IInteractiveBrokersOrderRepository
     @MockitoBean
-    private lateinit var sessionManager: InteractiveBrokerSessionManager
+    private lateinit var sessionManager: InteractiveBrokersSessionManager
 
     private val holding1Id = UUID.fromString("5c320de3-4821-4cce-93d2-31f24b1184bc")
     private val holding2Id = UUID.fromString("5c370de3-4821-4cce-93d2-31f24b1184bc")
@@ -97,14 +97,14 @@ class PipelineTest: BaseDBTest() {
         // Simulate Response
 
         orderHandler.handle(
-            IbkrOrderHandlerService.OrderEvent.Submitted(
+            InteractiveBrokersOrderHandlerService.OrderEvent.Submitted(
                 user.id,
                 brokerOrderId
             )
         )
 
         orderHandler.handle(
-            IbkrOrderHandlerService.OrderEvent.Filled(
+            InteractiveBrokersOrderHandlerService.OrderEvent.Filled(
                 userId = user.id,
                 orderId = brokerOrderId,
                 filled = "11",
@@ -164,14 +164,14 @@ class PipelineTest: BaseDBTest() {
         // Simulate Response
 
         orderHandler.handle(
-            IbkrOrderHandlerService.OrderEvent.Submitted(
+            InteractiveBrokersOrderHandlerService.OrderEvent.Submitted(
                 user.id,
                 brokerOrderId
             )
         )
 
         orderHandler.handle(
-            IbkrOrderHandlerService.OrderEvent.Filled(
+            InteractiveBrokersOrderHandlerService.OrderEvent.Filled(
                 userId = user.id,
                 orderId = brokerOrderId,
                 filled = "5",
