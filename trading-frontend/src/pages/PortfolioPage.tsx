@@ -19,24 +19,42 @@ export default function PortfolioPage(): ReactElement {
     const [orderListNumber, setOrderListNumber] = useState<number>(20);
     const location = useLocation();
 
-    const [loading, setLoading] = useState<boolean>(true);
-    const [connecting, setConnecting] = useState<boolean>(false);
+    const [connecting, setConnecting] = useState<boolean>(true);
+    const [error, setError] = useState<number>();
 
     // ============================================================
     // Connection
     // ============================================================
 
-    const handleConnect = async () => {
-        setConnecting(true);
-        try {
-            const result = await connect({ port: 4002 });
-            setConnected(result);
-        } catch (error) {
-            console.error("IBKR connection failed:", error);
-        } finally {
-            setConnecting(false);
-        }
-    };
+    useEffect(() => {
+        const connectIbkr = async () => {
+            setConnecting(true);
+
+            try {
+                const isConnected = await isIbkrConnected();
+
+                if (isConnected) {
+                    setConnected(true);
+                    return;
+                }
+
+                const result = await connect({ port: 4002 });
+                setConnected(result);
+
+            } catch (error) {
+                setConnected(false);
+                if(error instanceof Response){
+                    setError(error.status);
+                }
+                console.error("IBKR connection failed:", error);
+            } finally {
+                setConnecting(false);
+            }
+        };
+
+        void connectIbkr();
+
+    }, [location.key]);
 
     const handleDisconnect = async () => {
         try {
@@ -54,31 +72,22 @@ export default function PortfolioPage(): ReactElement {
     // ============================================================
 
     useEffect(() => {
+        if (!connected) return;
 
         const load = async () => {
             try {
-                const isConnected = await isIbkrConnected();
-
-                setConnected(isConnected);
-
-                if (!isConnected) return;
-
                 const portfolioData = await getPortfolio();
                 setPortfolio(portfolioData);
 
-                if (portfolioData) {
-                    const orderData = await getOrders();
-                    setOrders(orderData);
-                }
+                const orderData = await getOrders();
+                setOrders(orderData);
 
             } catch (error) {
-                console.error(error);
-            } finally {
-                setLoading(false);
+                console.error("Failed to load portfolio:", error);
             }
         };
 
-        load();
+        void load();
 
     }, [connected, location.key]);
 
@@ -96,14 +105,14 @@ export default function PortfolioPage(): ReactElement {
     };
 
     // ============================================================
-    // Loading
+    // Connecting
     // ============================================================
 
-    if (loading) {
+    if (connecting) {
         return (
             <div className="min-h-screen bg-gray-800 flex items-center justify-center">
-                <p className="text-gray-400 text-lg">
-                    Loading portfolio...
+                <p className="text-gray-400 text-lg animate-pulse">
+                    Connecting to IBKR...
                 </p>
             </div>
         );
@@ -115,37 +124,13 @@ export default function PortfolioPage(): ReactElement {
 
     if (!connected) {
         return (
-            <div
-                className="
-                min-h-screen
-                flex flex-col items-center justify-center
-                bg-cover bg-center bg-no-repeat
-                relative
-            "
-                style={{
-                    backgroundImage: "url('/public/wallpaper.png')"
-                }}
-            >
-                {/* Connect button */}
-                <button
-                    type="button"
-                    onClick={handleConnect}
-                    disabled={connecting}
-                    className="
-                    text-red-500
-                    text-7xl
-                    font-semibold
-                    disabled:opacity-50
-                    cursor-pointer
-                    bg-red-900
-                    rounded-2xl
-                    animate-bounce
-                    hover:animate-spin
-                    p-3
-                "
-                >
-                    IBKR
-                </button>
+            <div className="min-h-screen bg-gray-800 flex items-center justify-center flex-col">
+                <p className="text-red-800 text-6xl font-semibold pb-5">
+                    {error}
+                </p>
+                <p className="text-red-400 text-lg">
+                    Unable to connect to IBKR.
+                </p>
             </div>
         );
     }

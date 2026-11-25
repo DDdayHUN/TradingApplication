@@ -4,6 +4,7 @@ import api.dto.ConnectIbkrRequest
 import api.service.auth.IAuthenticationService
 import application.service.infrastructure.broker.ibkr.client.InteractiveBrokersSessionManager
 import jakarta.validation.Valid
+import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
 
@@ -48,7 +49,11 @@ class IbkrController(
 
         val response = ibkrSessionManager.isActive(userId)
 
-        return ResponseEntity.ok(response)
+        return if(response){
+            ResponseEntity.ok(true)
+        } else {
+            ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(false)
+        }
     }
 
     //===========================================================//
