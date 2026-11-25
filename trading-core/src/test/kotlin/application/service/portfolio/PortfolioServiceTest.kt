@@ -65,6 +65,8 @@ class PortfolioServiceTest: BaseDBTest() {
         fun `updatePortfolio should delete traders that no longer exist`() {
             // Arrange
             val portfolio = user.portfolio.toEntity()
+            val trader = portfolio.traders.find { it.id == trader.id }
+            trader!!.holdings.clear()
             portfolio.traders.removeIf { it.id == trader.id }
 
             // Act
