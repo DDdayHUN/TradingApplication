@@ -13,9 +13,16 @@ export default function NavigationElement(props: NavigationElementProps): ReactE
     return (
         <NavLink
             to = {props.to}
-            className="relative w-35 h-10 flex items-center hover:bg-gray-700
-             rounded-md pl-3 hover:border-l-2 border-[#12BC7D]
-             "
+            className="
+                relative w-full h-10
+                flex items-center
+                justify-center
+                hover:bg-gray-700
+                rounded-md
+                lg:pl-3
+                border-l-2 border-transparent
+                hover:border-[#12BC7D]
+            "
         >
             {props.icon && (
                 <img

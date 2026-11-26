@@ -10,7 +10,7 @@ async function apiFetch(
 
     if(!keycloak.token) throw new Error("No Keycloak access token");
 
-    return fetch(`${API_URL}${path}`, {
+    const response = await fetch(`${API_URL}${path}`, {
         ...options,
         headers: {
             ...options.headers,
@@ -18,6 +18,12 @@ async function apiFetch(
             "Content-Type": "application/json",
         },
     });
+
+    if (!response.ok) {
+        throw response;
+    }
+
+    return response;
 }
 
 export async function apiGet<T>(path: string): Promise<T> {

@@ -78,7 +78,7 @@ class InteractiveBrokersTest(
     //===========================================================//
 
     @Scheduled(
-        cron="0 09 19 * * *",
+        cron="0 09 12 * * *",
         zone = "Europe/Budapest"
     )
     fun placeConcurrentTestOrders() {
@@ -138,7 +138,7 @@ class InteractiveBrokersTest(
     //===========================================================//
 
     @Scheduled(
-        cron="0 17 17 * * *",
+        cron="0 09 12 * * *",
         zone = "Europe/Budapest"
     )
     fun buyHolding(){
@@ -194,7 +194,7 @@ class InteractiveBrokersTest(
     //===========================================================//
 
     @Scheduled(
-        cron="0 17 17 * * *",
+        cron="0 09 12 * * *",
         zone = "Europe/Budapest"
     )
     fun deleteTraders() {
@@ -214,7 +214,7 @@ class InteractiveBrokersTest(
     //===========================================================//
 
     @Scheduled(
-        cron="15 17 17 * * *",
+        cron="0 09 12 * * *",
         zone = "Europe/Budapest"
     )
     fun createTradersByEvalOutput() {
