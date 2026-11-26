@@ -60,7 +60,7 @@ class InteractiveBrokersTest(
         zone = "Europe/Budapest"
     )
     fun getFinnhubMarketData(){
-        scope.launch{
+        scope.launch {
             try {
                 val identifier = SecurityIdentifier(
                     isin = "US4370761029",

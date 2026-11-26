@@ -70,7 +70,7 @@
     </if>
 
     <!-- Silence embedded Tomcat noise during tests even when LOG_LEVEL=DEBUG. -->
-    <logger name="tradingapp.core" level="${LOG_LEVEL}">
+    <logger name="tradingapp.core" level="${LOG_LEVEL}" additivity="false">
         <appender-ref ref="CONSOLE"/>
         <appender-ref ref="FILE"/>
     </logger>

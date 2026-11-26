@@ -6,7 +6,6 @@ import org.mockito.kotlin.*
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean
-import org.springframework.transaction.annotation.Transactional
 import tradingapp.core.application.service.trader.ITraderService
 import tradingapp.core.application.service.user.User
 import tradingapp.core.config.MockTradingDatabase
@@ -22,7 +21,6 @@ import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.test.assertSame
 
-@Transactional
 class PortfolioServiceTest: MockTradingDatabase() {
     @Autowired
     private lateinit var portfolioService: IPortfolioService

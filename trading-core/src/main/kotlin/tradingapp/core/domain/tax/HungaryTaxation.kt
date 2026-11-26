@@ -4,13 +4,19 @@ import kotlin.math.abs
 
 //===========================================================//
 /**
- * An implementation of [ITaxation].
+ * An implementation of [Taxation].
  */
 //===========================================================//
-// TODO [v1.0]: Ellenőrizni mégegyszer, hogy legálisan ezek tényleg így vannak-e, meg logikailag is.
+// TODO [v1.0]: Ellenőrizni mégegyszer, hogy legálisan ezek tényleg így vannak-e, meg logikailag is jó-e.
+//              Ezt újra kell implementálni. Az egészet, mert ez nagyon nem lesz-jó hosszú távon.
 // NOTE : Ez nem teljesen igaz a magyar rendszerre, de asszem ha jól olvastam az elmúlt 3 évben deducable a stock loss, de az accumulated losses-hez kéne egy timer.
 //        Egy szó mint száz: Ez egy szar és majd újra kell gondolni, megbeszélni, de most egyenlőre jó lesz, cuz I fucking don't care XDD.
-internal class HungaryTaxation : ITaxation {
+@Deprecated(message =
+"""
+    WARNING : This taxation implementation has threading problems and implementation hiccups,
+    thus it is not representative of truly real world taxation especially over the long run.
+""")
+internal class HungaryTaxation : Taxation {
     //===========================================================//
     //===========================================================//
     // Private Field(s)

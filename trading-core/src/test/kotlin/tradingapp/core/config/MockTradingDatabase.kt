@@ -7,7 +7,7 @@ import org.springframework.core.io.ClassPathResource
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
-import org.testcontainers.containers.PostgreSQLContainer
+import org.testcontainers.postgresql.PostgreSQLContainer
 import tradingapp.core.api.SpringMain
 import javax.sql.DataSource
 
@@ -31,7 +31,7 @@ abstract class MockTradingDatabase {
     }
 
     @BeforeEach
-    fun setup(){
-        ResourceDatabasePopulator(ClassPathResource("testInit.sql")).execute(dataSource)
+    fun setup() {
+        ResourceDatabasePopulator(ClassPathResource("database.migration/V1__Init-test.sql")).execute(dataSource)
     }
 }

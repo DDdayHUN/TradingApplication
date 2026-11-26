@@ -26,8 +26,8 @@ import java.time.Instant
 import java.util.*
 import kotlin.test.assertEquals
 
-@SpringBootTest(classes = [SpringMain::class])
 @Testcontainers
+@SpringBootTest(classes = [SpringMain::class])
 class PipelineTest: MockTradingDatabase() {
     @Autowired
     private lateinit var brokerService: InteractiveBrokersService

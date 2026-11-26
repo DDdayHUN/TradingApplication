@@ -4,7 +4,6 @@ import tradingapp.core.domain.algorithm.TradingAlgorithm
 import tradingapp.core.domain.market.security.SecurityHistory
 import tradingapp.core.domain.market.security.SecurityHolding
 import tradingapp.core.domain.market.security.SecurityIdentifier
-import tradingapp.core.domain.tax.ITaxation
 import tradingapp.core.domain.tax.Taxation
 import tradingapp.core.domain.trader.SellSecurityHolding
 import tradingapp.core.domain.trader.TradingOrder
@@ -47,7 +46,7 @@ class TradingAlgorithmBackTester {
     private val m_StartingCapital: Double
 
     private val m_TaxationType: Taxation.Type?
-    private var m_Taxation: ITaxation?
+    private var m_Taxation: Taxation?
 
     private val m_History: List<SecurityHistory>
     private val m_TradingAlgorithmType: TradingAlgorithm.Type

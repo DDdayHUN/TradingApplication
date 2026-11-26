@@ -134,8 +134,7 @@ fun main() {
                 .getOrThrow().map {
                     async {
                         TradingAlgorithmBackTester(
-                            history = yahooHistoricalMarketDataProvider.getBySecurityIdentifier(identifier)
-                                .getOrThrow(),
+                            history = yahooHistoricalMarketDataProvider.getBySecurityIdentifier(identifier).getOrThrow(),
                             type = algorithm,
                             securityIdentifier = it,
                             startingCapital = startCapital,
@@ -157,13 +156,13 @@ fun main() {
     if(c_RUN_EVAL_ON_ONE_ALGORITHM) {
         runBlocking {
             TradingAlgorithmEvaluator(
-                yahooHistoricalMarketDataProvider,
-                algorithm,
-                startCapital,
-                taxation,
-                startDate,
-                endDate,
-                evaluationWindowStepYears
+                provider = yahooHistoricalMarketDataProvider,
+                tradingAlgorithmType = algorithm,
+                capital = startCapital,
+                taxation = taxation,
+                evaluationStartYear = startDate,
+                evaluationEndYear = endDate,
+                windowStepYears = evaluationWindowStepYears
             ).runEvaluationOnAll().display()
         }
     }
@@ -173,13 +172,13 @@ fun main() {
     if(c_RUN_EVAL_ON_ONE_ALGORITHM_WITH_BEST_OUTPUT){
         runBlocking {
             val first = TradingAlgorithmEvaluator(
-                yahooHistoricalMarketDataProvider,
-                algorithm,
-                startCapital,
-                taxation,
-                startDate,
-                endDate,
-                evaluationWindowStepYears
+                provider = yahooHistoricalMarketDataProvider,
+                tradingAlgorithmType = algorithm,
+                capital = startCapital,
+                taxation = taxation,
+                evaluationStartYear = startDate,
+                evaluationEndYear = endDate,
+                windowStepYears = evaluationWindowStepYears
             ).runEvaluationOnAll()
             first.display()
 
@@ -187,13 +186,13 @@ fun main() {
             println("list size: ${first.getBestList().size}")
             println("size after: $size")
             TradingAlgorithmEvaluator(
-                yahooHistoricalMarketDataProvider,
-                algorithm,
-                startCapital,
-                taxation,
-                startDate,
-                endDate,
-                evaluationWindowStepYears
+                provider = yahooHistoricalMarketDataProvider,
+                tradingAlgorithmType = algorithm,
+                capital = startCapital,
+                taxation = taxation,
+                evaluationStartYear = startDate,
+                evaluationEndYear = endDate,
+                windowStepYears = evaluationWindowStepYears
             ).runEvaluation(first.getBestList(size)).display()
         }
     }
@@ -203,13 +202,13 @@ fun main() {
     if(c_RUN_EVAL_ON_ONE_ALGORITHM_N_SECURITY) {
         runBlocking {
             TradingAlgorithmEvaluator(
-                yahooHistoricalMarketDataProvider,
-                algorithm,
-                startCapital,
-                taxation,
-                startDate,
-                endDate,
-                evaluationWindowStepYears
+                provider = yahooHistoricalMarketDataProvider,
+                tradingAlgorithmType = algorithm,
+                capital = startCapital,
+                taxation = taxation,
+                evaluationStartYear = startDate,
+                evaluationEndYear = endDate,
+                windowStepYears = evaluationWindowStepYears
             ).runEvaluation(identifierList).display()
         }
     }
@@ -221,13 +220,13 @@ fun main() {
             val listOfOutput = TradingAlgorithm.REGISTRY.map {
                 async {
                     TradingAlgorithmEvaluator(
-                        yahooHistoricalMarketDataProvider,
-                        it.type,
-                        startCapital,
-                        taxation,
-                        startDate,
-                        endDate,
-                        evaluationWindowStepYears
+                        provider = yahooHistoricalMarketDataProvider,
+                        tradingAlgorithmType = algorithm,
+                        capital = startCapital,
+                        taxation = taxation,
+                        evaluationStartYear = startDate,
+                        evaluationEndYear = endDate,
+                        windowStepYears = evaluationWindowStepYears
                     ).runEvaluationOnAll()
                 }
             }.awaitAll()
