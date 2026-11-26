@@ -2,7 +2,7 @@ package application.service.portfolio
 
 import application.service.trader.ITraderService
 import application.service.user.User
-import config.BaseDBTest
+import config.MockTradingDatabase
 import data.repository.portfolio.IPortfolioRepository
 import data.repository.portfolio.sql.PortfolioEntity
 import data.repository.portfolio.sql.toDomain
@@ -23,7 +23,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertSame
 
 @Transactional
-class PortfolioServiceTest: BaseDBTest() {
+class PortfolioServiceTest: MockTradingDatabase() {
     @Autowired
     private lateinit var portfolioService: IPortfolioService
     @MockitoBean

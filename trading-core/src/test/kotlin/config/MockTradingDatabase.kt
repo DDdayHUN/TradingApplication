@@ -1,18 +1,18 @@
 package config
 
 import api.SpringMain
-import javax.sql.DataSource
-import org.springframework.core.io.ClassPathResource
 import org.junit.jupiter.api.BeforeEach
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.core.io.ClassPathResource
 import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator
 import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
 import org.testcontainers.containers.PostgreSQLContainer
+import javax.sql.DataSource
 
 @SpringBootTest(classes = [SpringMain::class])
-abstract class BaseDBTest {
+abstract class MockTradingDatabase {
 
     @Autowired
     @Suppress("SpringJavaInjectionPointsAutowiringInspection")

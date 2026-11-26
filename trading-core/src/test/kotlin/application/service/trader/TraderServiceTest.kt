@@ -2,15 +2,13 @@ package application.service.trader
 
 import application.provider.MarketDataProvider
 import application.service.user.User
-import config.BaseDBTest
+import config.MockTradingDatabase
 import data.network.IMarketDataProvider
 import data.repository.historical_data.IHistoricalMarketDataProvider
 import data.repository.order.ITradingOrderRepository
 import data.repository.portfolio.IPortfolioRepository
 import data.repository.portfolio.sql.PortfolioEntity
 import data.repository.portfolio.sql.toDomain
-import data.repository.portfolio.sql.toEntity
-import data.repository.security.toEntity
 import data.repository.trader.ITraderRepository
 import data.repository.trader.sql.TraderEntity
 import data.repository.trader.sql.toDomain
@@ -28,25 +26,16 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.assertNotNull
 import org.mockito.Mockito.mock
-import org.mockito.kotlin.any
-import org.mockito.kotlin.doReturn
-import org.mockito.kotlin.never
-import org.mockito.kotlin.spy
-import org.mockito.kotlin.verify
-import org.mockito.kotlin.whenever
+import org.mockito.kotlin.*
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean
 import org.springframework.transaction.annotation.Transactional
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
-import kotlin.test.assertFalse
-import kotlin.test.assertSame
-import kotlin.test.assertTrue
+import kotlin.test.*
+
 @Transactional
-class TraderServiceTest: BaseDBTest() {
+class TraderServiceTest: MockTradingDatabase() {
     @Autowired
     private lateinit var traderService: ITraderService
     @Autowired

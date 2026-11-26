@@ -1,17 +1,16 @@
-package application.service.broker
+package application.service.infrastructure.broker
 
-import application.service.infrastructure.broker.IBrokerService
-import application.service.user.User
-import config.BaseDBTest
 import application.service.infrastructure.broker.ibkr.IbkrPortfolioAccountSummary
 import application.service.infrastructure.broker.ibkr.client.InteractiveBrokersSessionManager
+import application.service.user.User
+import config.MockTradingDatabase
 import data.infrastructure.broker.ibkr.sql.order.IInteractiveBrokersOrderRepository
 import data.repository.order.ITradingOrderRepository
 import data.repository.trader.ITraderRepository
 import data.repository.user.IUserRepository
 import data.repository.user.sql.toDomain
 import domain.trader.Trader
-import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.BeforeEach
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
@@ -21,7 +20,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import kotlin.test.Test
 
-class InteractiveBrokersServiceTest: BaseDBTest() {
+class InteractiveBrokersServiceTest: MockTradingDatabase() {
     @Autowired
     private lateinit var ibkrService: IBrokerService
     @Autowired
@@ -54,8 +53,8 @@ class InteractiveBrokersServiceTest: BaseDBTest() {
 
         val client = sessionManager.getClientSession(user.id)
         val accountSummary = mock<IbkrPortfolioAccountSummary> {
-            on {availableCapital} doReturn 10_000.0
-            on {netLiquidation} doReturn 15_000.0
+            on { availableCapital } doReturn 10_000.0
+            on { netLiquidation } doReturn 15_000.0
         }
 
         whenever(client.getAccountSummary()).thenReturn(accountSummary)
@@ -70,7 +69,7 @@ class InteractiveBrokersServiceTest: BaseDBTest() {
 
         // Assert
 
-        assertEquals(10_000.0, result.availableCapital)
-        assertEquals(15_000.0, result.netLiquidation)
+        Assertions.assertEquals(10_000.0, result.availableCapital)
+        Assertions.assertEquals(15_000.0, result.netLiquidation)
     }
 }
