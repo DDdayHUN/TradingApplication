@@ -6,6 +6,7 @@ import {NavLink} from "react-router";
 import {getCurrentUser} from "../../api/userApi.ts";
 import keycloak from "../../auth/keycloak.ts";
 import type {User} from "../../models/User.ts";
+import {disconnect} from "../../api/IbkrApi.ts";
 
 export default function Sidebar(): ReactElement {
     const [user, setUser] = useState<User | null>(null);
@@ -15,6 +16,10 @@ export default function Sidebar(): ReactElement {
             .then(setUser)
             .catch(console.error);
     }, [])
+
+    const handleDisconnect = async () => {
+        await disconnect();
+    }
     return (
         <>
             <div className="
@@ -51,7 +56,10 @@ export default function Sidebar(): ReactElement {
                     <span className="flex">
                         <button
                             type={"button"}
-                            onClick={()=> keycloak.logout()}
+                            onClick={()=> {
+                                keycloak.logout();
+                                handleDisconnect();
+                            }}
                             className="hover:cursor-pointer bg-red-700 text-sm rounded-3xl p-2
                             text-white"
                         >

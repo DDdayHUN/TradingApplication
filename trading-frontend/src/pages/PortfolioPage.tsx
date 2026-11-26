@@ -3,7 +3,7 @@ import {NavLink, useLocation} from "react-router";
 
 import { getPortfolio } from "../api/portfolioApi.ts";
 import { getOrders } from "../api/orderApi.ts";
-import { connect, disconnect, isIbkrConnected } from "../api/IbkrApi.ts";
+import { connect, isIbkrConnected } from "../api/IbkrApi.ts";
 
 import type Portfolio from "../models/Portfolio.ts";
 import type Order from "../models/Order.ts";
@@ -55,17 +55,6 @@ export default function PortfolioPage(): ReactElement {
         void connectIbkr();
 
     }, [location.key]);
-
-    const handleDisconnect = async () => {
-        try {
-            await disconnect();
-            setConnected(false);
-            setPortfolio(undefined);
-            setOrders([]);
-        } catch (error) {
-            console.error("IBKR disconnection failed:", error);
-        }
-    };
 
     // ============================================================
     // Load Portfolio
@@ -194,31 +183,6 @@ export default function PortfolioPage(): ReactElement {
                             {portfolio?.traders.length ?? 0}
                         </p>
                     </NavLink>
-
-                    <div className="flex flex-col items-center gap-5 bg-gray-900 border border-gray-800 rounded-xl p-6">
-                        <div className="flex items-center gap-2 text-green-400">
-                            <div className="w-2.5 h-2.5 bg-green-400 rounded-full" />
-                            <span className="text-sm font-medium">
-                                IBKR
-                            </span>
-                        </div>
-                        <button
-                            type="button"
-                            onClick={handleDisconnect}
-                            className="
-                                px-4 py-2
-                                bg-gray-800
-                                hover:bg-red-600
-                                border border-gray-700
-                                rounded-lg
-                                text-sm
-                                transition-colors duration-200
-                                cursor-pointer
-                            "
-                        >
-                            Disconnect
-                        </button>
-                    </div>
 
                 </div>
 
