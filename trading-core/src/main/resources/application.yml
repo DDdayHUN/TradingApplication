@@ -18,9 +18,9 @@ spring:
     locations: classpath:database/migration
 
   datasource:
-    url: jdbc:postgresql://${TEMP_DB_URL}/${TEMP_DB_NAME}
-    username: ${TEMP_DB_USERNAME}
-    password: ${TEMP_DB_PASSWORD}
+    url: jdbc:postgresql://${TRADING_DB_URL}/${TRADING_DB_NAME}
+    username: ${TRADING_DB_USERNAME}
+    password: ${TRADING_DB_PASSWORD}
 
   jpa:
     hibernate:
