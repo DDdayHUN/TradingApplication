@@ -1,14 +1,21 @@
 spring:
+  main:
+    banner-mode: off
+
   jpa:
     hibernate:
       ddl-auto: create-drop
-    show-sql: true
+    show-sql: false
+    open-in-view: false
 
   security:
     oauth2:
       resourceserver:
         jwt:
           issuer-uri: http://localhost:8081/realms/trading
+
+  flyway:
+    locations: classpath:database/migration
 
   threads:
     virtual:

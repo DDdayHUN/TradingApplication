@@ -55,10 +55,20 @@ dependencies {
 }
 
 // Trading-core main
-application { mainClass.set("MainKt") }
+application { mainClass.set("tradingapp.core.MainKt") }
 
 // Spring main
-springBoot { mainClass.set("api.SpringMainKt") }
+springBoot { mainClass.set("tradingapp.core.api.SpringMainKt") }
 
 // Test
-tasks.test { useJUnitPlatform() }
+tasks.test {
+    useJUnitPlatform()
+    doFirst { // NOTE : Im not sure this is correct, cuz AI generated, so this is only temporary.
+        val mockitoJar = configurations.testRuntimeClasspath.get()
+            .files.firstOrNull { it.name.startsWith("mockito-core-") || it.name.startsWith("byte-buddy-agent-") }
+        if (mockitoJar != null) {
+            jvmArgs("-javaagent:${mockitoJar.absolutePath}")
+        }
+        jvmArgs("-Xshare:off")
+    }
+}
