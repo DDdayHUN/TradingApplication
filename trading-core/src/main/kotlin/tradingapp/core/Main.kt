@@ -81,7 +81,6 @@ fun main() {
     val evaluationWindowStepYears = 1 // default: 1 - for accurate results.
 
     val yahooHistoricalMarketDataProvider   = HistoricalMarketDataProvider.get(HistoricalMarketDataProvider.Type.YahooHistoricalMarketDataRepository)
-    val ibkrHistoricalMarketDataProvider    = HistoricalMarketDataProvider.get(HistoricalMarketDataProvider.Type.IbkrHistoricalMarketDataRepository)
 
     //===========================================================//
     //===========================================================//

@@ -1,17 +1,14 @@
 package tradingapp.core.data.repository.historical_data.json.yahoo
 
-import org.springframework.beans.factory.annotation.Qualifier
-import org.springframework.stereotype.Component
-import tradingapp.core.data.repository.historical_data.IHistoricalMarketDataProvider
+import kotlinx.coroutines.*
+import tradingapp.core.data.repository.historical_data.HistoricalMarketDataProvider
 import tradingapp.core.data.repository.loadFromFile
 import tradingapp.core.domain.market.security.SecurityHistory
 import tradingapp.core.domain.market.security.SecurityIdentifier
 import java.io.File
 import kotlin.time.Instant
 
-@Component
-@Qualifier("yahoo")
-internal object YahooHistoricalMarketDataRepository : IHistoricalMarketDataProvider {
+internal object YahooHistoricalMarketDataRepository : HistoricalMarketDataProvider {
     //===========================================================//
     //===========================================================//
     // Private Field(s)
@@ -25,13 +22,20 @@ internal object YahooHistoricalMarketDataRepository : IHistoricalMarketDataProvi
 
     // TODO : Better than previous one, but i believe this can still be better.
     private val s_SecurityToFileMap: Map<SecurityIdentifier, File> by lazy {
-        s_RootDir
-            .walkTopDown()
-            .filter { it.isFile }
-            .associateBy { file ->
-                val dto = loadFromFile<YahooMarketDataDto>(file).toHistoricalMarketDataDto()
-                SecurityIdentifier(dto.meta.isin, dto.meta.tickerSymbol, dto.meta.currency)
-            }
+        runBlocking { coroutineScope {
+            val files = s_RootDir
+                .walkTopDown()
+                .filter { it.isFile }
+                .toList()
+
+            files.map { file ->
+                async(Dispatchers.IO) {
+                    val dto = loadFromFile<YahooMarketDataDto>(file).toHistoricalMarketDataDto()
+                    val sec = SecurityIdentifier(dto.meta.isin, dto.meta.tickerSymbol, dto.meta.currency)
+                    sec to file
+                }
+            }.awaitAll().toMap()
+        }}
     }
 
     //===========================================================//

@@ -1,12 +1,15 @@
 package tradingapp.core.data.repository.historical_data
 
+import tradingapp.core.data.repository.historical_data.json.yahoo.YahooHistoricalMarketDataRepository
 import tradingapp.core.domain.market.security.SecurityHistory
 import tradingapp.core.domain.market.security.SecurityIdentifier
 import kotlin.time.Instant
 
-interface IHistoricalMarketDataProvider {
+interface HistoricalMarketDataProvider {
     //===========================================================//
     //===========================================================//
+    // Public Method(s)
+
     /**
      * Loads historical data from files based on the given parameters for backtesting algorithms.
      *
@@ -27,4 +30,33 @@ interface IHistoricalMarketDataProvider {
      * @return a list of security identifiers derived from all stored market data entries.
      */
     fun getAllSecurityIdentifiers(): Result<List<SecurityIdentifier>>
+
+    //===========================================================//
+    //===========================================================//
+    // Object - No override is needed after this line
+
+    companion object {
+        //===========================================================//
+        //===========================================================//
+        // Public Method(s)
+
+        fun get(type: Type): HistoricalMarketDataProvider {
+            return when (type) {
+                is Type.YahooHistoricalMarketDataRepository -> {
+                    YahooHistoricalMarketDataRepository
+                }
+            }
+        }
+    }
+
+    //===========================================================//
+    //===========================================================//
+    // Helper Class(es)
+
+    sealed interface Type {
+        data object YahooHistoricalMarketDataRepository : Type
+
+        // NOTE : Will be phased out/or reworked in later iterations, current implementation is faulty.
+        //data object IbkrHistoricalMarketDataRepository : Type
+    }
 }
