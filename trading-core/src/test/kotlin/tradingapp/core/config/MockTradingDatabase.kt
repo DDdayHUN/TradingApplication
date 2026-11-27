@@ -21,8 +21,6 @@ abstract class MockTradingDatabase {
 
     companion object {
         private val postgres = PostgreSQLContainer("postgres:17-alpine").apply {
-            withLabel("tradingapp.core", "trading-db-test")
-            withReuse(true)
             start()
         }
 
