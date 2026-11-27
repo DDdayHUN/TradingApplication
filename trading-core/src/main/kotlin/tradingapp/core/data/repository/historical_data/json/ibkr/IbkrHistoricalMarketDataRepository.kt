@@ -1,17 +1,17 @@
 package tradingapp.core.data.repository.historical_data.json.ibkr
 
-import org.springframework.beans.factory.annotation.Qualifier
-import org.springframework.stereotype.Component
-import tradingapp.core.data.repository.historical_data.IHistoricalMarketDataProvider
+import tradingapp.core.data.repository.historical_data.HistoricalMarketDataProvider
 import tradingapp.core.data.repository.loadFromFile
 import tradingapp.core.domain.market.security.SecurityHistory
 import tradingapp.core.domain.market.security.SecurityIdentifier
 import java.io.File
 import kotlin.time.Instant
 
-@Component
-@Qualifier("ibkr")
-internal object IbkrHistoricalMarketDataRepository : IHistoricalMarketDataProvider {
+@Deprecated(
+    message = "Will be phased out/or reworked in later iterations, current implementation is faulty.",
+    level = DeprecationLevel.ERROR
+)
+internal object IbkrHistoricalMarketDataRepository : HistoricalMarketDataProvider {
     //===========================================================//
     //===========================================================//
     // Private Field(s)

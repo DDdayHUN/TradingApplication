@@ -1,7 +1,7 @@
 package tradingapp.core.application.tester
 
 import kotlinx.coroutines.*
-import tradingapp.core.data.repository.historical_data.IHistoricalMarketDataProvider
+import tradingapp.core.data.repository.historical_data.HistoricalMarketDataProvider
 import tradingapp.core.domain.algorithm.TradingAlgorithm
 import tradingapp.core.domain.market.security.SecurityHistory
 import tradingapp.core.domain.market.security.SecurityIdentifier
@@ -31,7 +31,7 @@ class TradingAlgorithmEvaluator {
     //===========================================================//
     // Private Field(s)
 
-    private val m_Provider: IHistoricalMarketDataProvider
+    private val m_Provider: HistoricalMarketDataProvider
     private val m_TradingAlgorithmType: TradingAlgorithm.Type
     private val m_TaxationType: Taxation.Type?
     private val m_StartingCapital: Double
@@ -150,7 +150,7 @@ class TradingAlgorithmEvaluator {
     // Constructor(s)
 
     constructor(
-        provider: IHistoricalMarketDataProvider,
+        provider: HistoricalMarketDataProvider,
         tradingAlgorithmType: TradingAlgorithm.Type,
         capital: Double,
         taxation: Taxation.Type? = null,
