@@ -10,6 +10,9 @@ data class User(
 ) {
     data class AccountSummary(
         val availableCapital: Double,
-        val netLiquidation: Double
+        val netLiquidation: Double,
+        val dailyPnL: Double,
+        val realizedPnL: Double,
+        val unrealizedPnL: Double,
     )
 }

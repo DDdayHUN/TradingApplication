@@ -77,6 +77,32 @@ services:
         timeout: 5s
         retries: 3
 
+    temp-db:
+      image: postgres:17-alpine
+      container_name: temp-db
+      restart: unless-stopped
+      environment:
+        POSTGRES_DB: ${TEMP_DB_NAME}
+        POSTGRES_USER: ${TEMP_DB_USERNAME}
+        POSTGRES_PASSWORD: ${TEMP_DB_PASSWORD}
+
+      volumes:
+        - temp-db-data:/var/lib/postresql/data
+
+      ports:
+        - "5400:5432"
+
+      healthcheck:
+        test:
+          [
+            "CMD-SHELL",
+            "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"
+          ]
+        interval: 5s
+        timeout: 5s
+        retries: 3
+
+
 #    frontend:
 #      container_name: trading-frontend
 #      build:
@@ -93,3 +119,4 @@ services:
 volumes:
   keycloak-db-data:
   trading-db-data:
+  temp-db-data:

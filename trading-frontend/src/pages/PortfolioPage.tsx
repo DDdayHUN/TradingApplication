@@ -93,6 +93,14 @@ export default function PortfolioPage(): ReactElement {
         }).format(value);
     };
 
+    function getPnLColor(value?: number | null): string {
+        if (value == null || value === 0) return "text-gray-400";
+
+        return value > 0
+            ? "text-green-400"
+            : "text-red-400";
+    }
+
     // ============================================================
     // Connecting
     // ============================================================
@@ -159,6 +167,46 @@ export default function PortfolioPage(): ReactElement {
                         <p className="text-2xl font-semibold">
                             ${formatMoney(portfolio?.ibkrAvailableFunds)}
                         </p>
+                    </div>
+
+                    {/* IBKR PROFIT & LOSS */}
+
+                    <div className="bg-gray-900 border border-gray-800 rounded-xl p-6">
+                        <p className="text-gray-400 text-sm mb-4">
+                            IBKR Profit & Loss
+                        </p>
+
+                        <div className="flex flex-col gap-3">
+                            <div className="flex justify-between items-center">
+                                <span className="text-gray-400 text-sm">
+                                    Daily P&L
+                                </span>
+
+                                <span className={`font-semibold ${getPnLColor(portfolio?.dailyPnL)}`}>
+                                    ${formatMoney(portfolio?.dailyPnL)}
+                                </span>
+                            </div>
+
+                            <div className="flex justify-between items-center">
+                                <span className="text-gray-400 text-sm">
+                                    Realized P&L
+                                </span>
+
+                                <span className={`font-semibold ${getPnLColor(portfolio?.realizedPnL)}`}>
+                                    ${formatMoney(portfolio?.realizedPnL)}
+                                </span>
+                            </div>
+
+                            <div className="flex justify-between items-center">
+                                <span className="text-gray-400 text-sm">
+                                    Unrealized P&L
+                                </span>
+
+                                <span className={`font-semibold ${getPnLColor(portfolio?.unrealizedPnL)}`}>
+                                     ${formatMoney(portfolio?.unrealizedPnL)}
+                                </span>
+                            </div>
+                        </div>
                     </div>
 
                     {/* ACTIVE TRADERS */}
