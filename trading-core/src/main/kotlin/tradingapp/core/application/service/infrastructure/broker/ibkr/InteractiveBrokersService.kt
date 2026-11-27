@@ -92,7 +92,10 @@ class InteractiveBrokersService(
 
         return User.AccountSummary(
             availableCapital = ibkrAccSum.availableCapital,
-            netLiquidation = ibkrAccSum.netLiquidation
+            netLiquidation = ibkrAccSum.netLiquidation,
+            dailyPnL = ibkrAccSum.dailyPnL,
+            realizedPnL = ibkrAccSum.realizedPnL,
+            unrealizedPnL = ibkrAccSum.unrealizedPnL
         )
     }
 

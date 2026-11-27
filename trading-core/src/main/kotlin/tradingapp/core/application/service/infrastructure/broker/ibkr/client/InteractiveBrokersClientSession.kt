@@ -47,12 +47,14 @@ class InteractiveBrokersClientSession : InteractiveBrokersClientInterfaceWrapper
 
     //===========================================================//
 
+    private lateinit var m_AccountId: String
     private var m_State = AtomicReference<SessionState>(SessionState.INACTIVE)
     private val m_ObjectMutex = Mutex()
 
     private val m_MaxRetryAttempts: Int = 3
     private var m_AwaitInitOrderId = CompletableDeferred<Unit>()
     private var m_AwaitInitAccountSummary = CompletableDeferred<Unit>()
+    private var m_AwaitInitPnL = CompletableDeferred<Unit>()
 
     private val m_Signal = EJavaSignal()
     private val m_Client = EClientSocket(this, m_Signal)
@@ -66,6 +68,9 @@ class InteractiveBrokersClientSession : InteractiveBrokersClientInterfaceWrapper
 
     private var m_LatestAvailableFunds by Delegates.notNull<Double>()
     private var m_LatestNetLiquidation by Delegates.notNull<Double>()
+    private var m_LatestDailyPnl by Delegates.notNull<Double>()
+    private var m_LatestRealizedPnL by Delegates.notNull<Double>()
+    private var m_LatestUnrealizedPnL by Delegates.notNull<Double>()
 
     private val m_MarketDataRequestId = AtomicInteger(0)
     private val m_PendingPrices = ConcurrentHashMap<Int, CompletableDeferred<Double>>()
@@ -126,6 +131,21 @@ class InteractiveBrokersClientSession : InteractiveBrokersClientInterfaceWrapper
                     }
                     catch (_: TimeoutCancellationException) {
                         throw TimeoutException("IBKR Account Summary timed out.")
+                    }
+
+                    // Subscribe to account Pnl
+                    try {
+                        m_AwaitInitPnL = CompletableDeferred()
+                        withTimeout(1_000.milliseconds) {
+                            m_Client.reqPnL(
+                                clientId,
+                                m_AccountId,
+                                ""
+                            )
+                            m_AwaitInitPnL.await()
+                        }
+                    } catch (_: TimeoutCancellationException) {
+                        throw TimeoutException("IBKR PnL timed out.")
                     }
 
                     m_State.store(SessionState.ACTIVE)
@@ -211,7 +231,10 @@ class InteractiveBrokersClientSession : InteractiveBrokersClientInterfaceWrapper
 
         return IbkrPortfolioAccountSummary(
             availableCapital = m_LatestAvailableFunds,
-            netLiquidation = m_LatestNetLiquidation
+            netLiquidation = m_LatestNetLiquidation,
+            dailyPnL = m_LatestDailyPnl,
+            realizedPnL = m_LatestRealizedPnL,
+            unrealizedPnL = m_LatestUnrealizedPnL
         )
     }
 
@@ -402,6 +425,8 @@ class InteractiveBrokersClientSession : InteractiveBrokersClientInterfaceWrapper
         val value = message.value.toDoubleOrNull()
             ?: return
 
+        m_AccountId = message.account
+
         when (message.tag) {
 
             "AvailableFunds" -> {
@@ -412,6 +437,12 @@ class InteractiveBrokersClientSession : InteractiveBrokersClientInterfaceWrapper
                 m_LatestNetLiquidation = value
             }
         }
+    }
+
+    //===========================================================//
+
+    override fun accountSummaryEndProtoBuf(message: AccountSummaryEndProto.AccountSummaryEnd?) {
+        if (message == null || message.reqId != clientId) return
 
         m_AwaitInitAccountSummary.complete(Unit)
     }
@@ -466,6 +497,21 @@ class InteractiveBrokersClientSession : InteractiveBrokersClientInterfaceWrapper
         }
 
         m_AwaitInitOrderId.complete(Unit)
+    }
+
+    //===========================================================//
+
+    override fun pnlProtoBuf(message: PnLProto.PnL?){
+        if(message == null){
+            m_Logger.debug("Received invalid IBKR pnlProtoBuf message. Message: {}", message)
+            return
+        }
+
+        m_LatestDailyPnl = message.dailyPnL
+        m_LatestRealizedPnL = message.realizedPnL
+        m_LatestUnrealizedPnL = message.unrealizedPnL
+
+        m_AwaitInitPnL.complete(Unit)
     }
 
     //===========================================================//
