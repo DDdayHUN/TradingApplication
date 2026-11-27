@@ -442,7 +442,10 @@ class InteractiveBrokersClientSession : InteractiveBrokersClientInterfaceWrapper
     //===========================================================//
 
     override fun accountSummaryEndProtoBuf(message: AccountSummaryEndProto.AccountSummaryEnd?) {
-        if (message == null || message.reqId != clientId) return
+        if (message == null) {
+            m_Logger.debug("Received invalid IBKR accountSummaryEndProtoBuf message. Message: {}", message)
+            return
+        }
 
         m_AwaitInitAccountSummary.complete(Unit)
     }
