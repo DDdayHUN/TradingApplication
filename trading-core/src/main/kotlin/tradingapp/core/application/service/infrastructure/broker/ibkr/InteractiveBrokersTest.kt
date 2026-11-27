@@ -1,7 +1,6 @@
 package tradingapp.core.application.service.infrastructure.broker.ibkr
 
 import kotlinx.coroutines.*
-import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
 import tradingapp.core.application.logging.logger
@@ -9,7 +8,7 @@ import tradingapp.core.application.provider.MarketDataProvider
 import tradingapp.core.application.service.trader.ITraderService
 import tradingapp.core.application.tester.TradingAlgorithmEvaluator
 import tradingapp.core.data.network.ibkr.backtest.BacktestDataService
-import tradingapp.core.data.repository.historical_data.IHistoricalMarketDataProvider
+import tradingapp.core.data.repository.historical_data.HistoricalMarketDataProvider
 import tradingapp.core.data.repository.user.IUserRepository
 import tradingapp.core.data.repository.user.sql.toDomain
 import tradingapp.core.domain.algorithm.TradingAlgorithm
@@ -33,8 +32,6 @@ class InteractiveBrokersTest(
     private val orderService: InteractiveBrokersService,
     private val traderService: ITraderService,
     private val backtestDataService: BacktestDataService,
-    @param:Qualifier("yahoo")
-    private val provider: IHistoricalMarketDataProvider,
     private val userRepository: IUserRepository,
     private val marketDataProvider: MarketDataProvider,
 ) {
@@ -47,6 +44,9 @@ class InteractiveBrokersTest(
     private val startDate = Instant.parse("2021-01-01T00:00:00Z")
     private val endDate = Instant.parse("2026-01-01T00:00:00Z")
     private val evaluationWindowStepYears = 1 // default: 1 - for accurate results.
+
+    private val taxation = Taxation.Type.Hungary
+    private val provider = HistoricalMarketDataProvider.get(HistoricalMarketDataProvider.Type.YahooHistoricalMarketDataRepository)
 
     // private val userId = UUID.fromString("f0792158-24a0-427f-999d-6cf8fa3a0cf3")
     private val userId = UUID.fromString("aa7f8d07-ad09-409c-806d-64c765689c24")
@@ -223,7 +223,7 @@ class InteractiveBrokersTest(
                 provider = provider,
                 tradingAlgorithmType = TradingAlgorithm.Type.TACPP46,
                 capital = startCapital,
-                taxation = Taxation.Type.Hungary,
+                taxation = taxation,
                 evaluationStartYear = startDate,
                 evaluationEndYear = endDate,
                 windowStepYears = evaluationWindowStepYears
