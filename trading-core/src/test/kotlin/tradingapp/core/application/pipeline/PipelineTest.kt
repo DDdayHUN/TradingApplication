@@ -5,10 +5,7 @@ import org.junit.jupiter.api.Test
 import org.mockito.Mockito
 import org.mockito.kotlin.*
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.test.context.bean.override.mockito.MockitoBean
-import org.testcontainers.junit.jupiter.Testcontainers
-import tradingapp.core.api.SpringMain
 import tradingapp.core.application.service.infrastructure.broker.ibkr.InteractiveBrokersService
 import tradingapp.core.application.service.infrastructure.broker.ibkr.client.InteractiveBrokersSessionManager
 import tradingapp.core.application.service.infrastructure.broker.ibkr.order.InteractiveBrokersOrderHandlerService
@@ -26,8 +23,6 @@ import java.time.Instant
 import java.util.*
 import kotlin.test.assertEquals
 
-@Testcontainers
-@SpringBootTest(classes = [SpringMain::class])
 class PipelineTest: MockTradingDatabase() {
     @Autowired
     private lateinit var brokerService: InteractiveBrokersService
