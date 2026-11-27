@@ -63,7 +63,7 @@ springBoot { mainClass.set("tradingapp.core.api.SpringMainKt") }
 // Test
 tasks.test {
     useJUnitPlatform()
-    doFirst { // NOTE : Im not sure this is correct, cuz AI generated, so this is only temporary.
+    doFirst { // NOTE : Im not sure this is correct, so this is only temporary.
         val mockitoJar = configurations.testRuntimeClasspath.get()
             .files.firstOrNull { it.name.startsWith("mockito-core-") || it.name.startsWith("byte-buddy-agent-") }
         if (mockitoJar != null) {

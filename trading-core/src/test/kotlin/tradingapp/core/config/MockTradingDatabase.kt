@@ -9,6 +9,7 @@ import org.springframework.test.context.DynamicPropertyRegistry
 import org.springframework.test.context.DynamicPropertySource
 import org.testcontainers.postgresql.PostgreSQLContainer
 import tradingapp.core.api.SpringMain
+import tradingapp.core.data.repository.historical_data.HistoricalMarketDataProvider
 import javax.sql.DataSource
 
 @SpringBootTest(classes = [SpringMain::class])
@@ -20,6 +21,10 @@ abstract class MockTradingDatabase {
 
     companion object {
         val postgres = PostgreSQLContainer("postgres:17-alpine").apply { start() }
+
+        // NOTE : We do this to warm up historical files to isin mappings into memory.
+        private val NOT_USED1 = HistoricalMarketDataProvider.get(HistoricalMarketDataProvider.Type.YahooHistoricalMarketDataRepository).getAllSecurityIdentifiers()
+        private val NOT_USED2 = HistoricalMarketDataProvider.get(HistoricalMarketDataProvider.Type.IbkrHistoricalMarketDataRepository).getAllSecurityIdentifiers()
 
         @JvmStatic
         @DynamicPropertySource

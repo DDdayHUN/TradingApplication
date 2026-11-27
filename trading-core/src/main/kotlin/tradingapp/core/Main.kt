@@ -3,9 +3,9 @@ package tradingapp.core
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
-import tradingapp.core.application.provider.HistoricalMarketDataProvider
 import tradingapp.core.application.tester.TradingAlgorithmBackTester
 import tradingapp.core.application.tester.TradingAlgorithmEvaluator
+import tradingapp.core.data.repository.historical_data.HistoricalMarketDataProvider
 import tradingapp.core.domain.algorithm.TradingAlgorithm
 import tradingapp.core.domain.market.security.SecurityIdentifier
 import tradingapp.core.domain.tax.Taxation
@@ -80,11 +80,8 @@ fun main() {
     val endDate = Instant.parse("2026-01-01T00:00:00Z")
     val evaluationWindowStepYears = 1 // default: 1 - for accurate results.
 
-    val yahooHistoricalMarketDataProvider =
-        HistoricalMarketDataProvider.get(HistoricalMarketDataProvider.Type.YahooHistoricalMarketDataRepository)
-
-    val ibkrHistoricalMarketDataProvider =
-        HistoricalMarketDataProvider.get(HistoricalMarketDataProvider.Type.IbkrHistoricalMarketDataRepository)
+    val yahooHistoricalMarketDataProvider   = HistoricalMarketDataProvider.get(HistoricalMarketDataProvider.Type.YahooHistoricalMarketDataRepository)
+    val ibkrHistoricalMarketDataProvider    = HistoricalMarketDataProvider.get(HistoricalMarketDataProvider.Type.IbkrHistoricalMarketDataRepository)
 
     //===========================================================//
     //===========================================================//

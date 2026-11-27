@@ -6,7 +6,6 @@ import org.junit.jupiter.api.assertNotNull
 import org.mockito.Mockito.mock
 import org.mockito.kotlin.*
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.beans.factory.annotation.Qualifier
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean
 import org.springframework.transaction.annotation.Transactional
@@ -14,7 +13,7 @@ import tradingapp.core.application.provider.MarketDataProvider
 import tradingapp.core.application.service.user.User
 import tradingapp.core.config.MockTradingDatabase
 import tradingapp.core.data.network.IMarketDataProvider
-import tradingapp.core.data.repository.historical_data.IHistoricalMarketDataProvider
+import tradingapp.core.data.repository.historical_data.HistoricalMarketDataProvider
 import tradingapp.core.data.repository.order.ITradingOrderRepository
 import tradingapp.core.data.repository.portfolio.IPortfolioRepository
 import tradingapp.core.data.repository.portfolio.sql.PortfolioEntity
@@ -38,9 +37,6 @@ import kotlin.test.*
 class TraderServiceTest: MockTradingDatabase() {
     @Autowired
     private lateinit var traderService: ITraderService
-    @Autowired
-    @Qualifier("yahoo")
-    private lateinit var provider: IHistoricalMarketDataProvider
     @MockitoBean
     private lateinit var currentMarketDataProvider: MarketDataProvider
     @MockitoSpyBean
@@ -54,6 +50,8 @@ class TraderServiceTest: MockTradingDatabase() {
 
     private lateinit var user: User
     private lateinit var trader: Trader
+
+    private val provider = HistoricalMarketDataProvider.get(HistoricalMarketDataProvider.Type.YahooHistoricalMarketDataRepository)
 
     @BeforeEach
     fun init() {
