@@ -20,7 +20,9 @@ abstract class MockTradingDatabase {
     private lateinit var dataSource: DataSource
 
     companion object {
-        private val postgres = PostgreSQLContainer("postgres:17-alpine").apply { start() }
+        private val postgres = PostgreSQLContainer("postgres:17-alpine").apply {
+            start()
+        }
 
         // NOTE : We do this to warm up historical files to isin mappings into memory.
         private val NOT_USED = HistoricalMarketDataProvider.get(HistoricalMarketDataProvider.Type.YahooHistoricalMarketDataRepository).getAllSecurityIdentifiers()
@@ -31,6 +33,10 @@ abstract class MockTradingDatabase {
             registry.add("spring.datasource.url", postgres::getJdbcUrl)
             registry.add("spring.datasource.username", postgres::getUsername)
             registry.add("spring.datasource.password", postgres::getPassword)
+
+            // Fail pool startup and connection acquisition.
+            registry.add("spring.datasource.hikari.initialization-fail-timeout") { "3000" }
+            registry.add("spring.datasource.hikari.connection-timeout") { "3000" }
         }
     }
 
