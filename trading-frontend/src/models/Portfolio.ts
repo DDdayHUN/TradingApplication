@@ -6,5 +6,8 @@ export default interface Portfolio {
     ibkrNetLiquidation: number;
     availableCapital: number;
     netLiquidation: number;
+    dailyPnL: number;
+    realizedPnL: number;
+    unrealizedPnL: number;
     traders: Trader[];
 }

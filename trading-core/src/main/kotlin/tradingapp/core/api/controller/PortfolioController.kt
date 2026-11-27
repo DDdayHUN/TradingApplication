@@ -30,7 +30,7 @@ class PortfolioController(
         val accSum = brokerService.getAccountSummary(userId)
 
         val response = controllerService.getPortfolio(userId)
-            .toResponse(accSum.availableCapital, ibkrNetLiquidation = accSum.netLiquidation)
+            .toResponse(accSum)
 
         val sortedResponse = response.copy(
             traders =  response.traders.sortedBy {trader ->
