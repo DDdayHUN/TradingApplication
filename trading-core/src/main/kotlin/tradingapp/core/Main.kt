@@ -80,7 +80,7 @@ fun main() {
     val endDate = Instant.parse("2026-01-01T00:00:00Z")
     val evaluationWindowStepYears = 1 // default: 1 - for accurate results.
 
-    val yahooHistoricalMarketDataProvider   = HistoricalMarketDataProvider.get(HistoricalMarketDataProvider.Type.YahooHistoricalMarketDataRepository)
+    val yahooHistoricalMarketDataProvider = HistoricalMarketDataProvider.get(HistoricalMarketDataProvider.Type.YahooHistoricalMarketDataRepository)
 
     //===========================================================//
     //===========================================================//

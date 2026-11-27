@@ -55,10 +55,10 @@ dependencies {
 }
 
 // Trading-core main
-application { mainClass.set("MainKt") }
+application { mainClass.set("tradingapp.core.MainKt") }
 
 // Spring main
-springBoot { mainClass.set("api.SpringMainKt") }
+springBoot { mainClass.set("tradingapp.core.api.SpringMainKt") }
 
 // Test
 tasks.test {
