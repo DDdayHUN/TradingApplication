@@ -8,7 +8,6 @@ import tradingapp.core.api.dto.PortfolioResponse
 import tradingapp.core.api.dto.toResponse
 import tradingapp.core.api.service.IControllerService
 import tradingapp.core.api.service.auth.IAuthenticationService
-import tradingapp.core.application.service.infrastructure.broker.IBrokerService
 
 //===========================================================//
 //===========================================================//
@@ -18,7 +17,6 @@ import tradingapp.core.application.service.infrastructure.broker.IBrokerService
 class PortfolioController(
     private val authService: IAuthenticationService,
     private val controllerService: IControllerService,
-    private val brokerService: IBrokerService
 ) {
     //===========================================================//
     //===========================================================//
@@ -27,10 +25,8 @@ class PortfolioController(
     @GetMapping
     fun getPortfolio(): ResponseEntity<PortfolioResponse> {
         val userId = authService.currentUser()
-        val accSum = brokerService.getAccountSummary(userId)
 
-        val response = controllerService.getPortfolio(userId)
-            .toResponse(accSum)
+        val response = controllerService.getPortfolio(userId).toResponse()
 
         val sortedResponse = response.copy(
             traders =  response.traders.sortedBy {trader ->
