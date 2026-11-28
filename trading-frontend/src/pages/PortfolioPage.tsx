@@ -1,18 +1,20 @@
-import { type ReactElement, useEffect, useState } from "react";
+import {type ReactElement, useEffect, useState} from "react";
 import {NavLink, useLocation} from "react-router";
 
-import { getPortfolio } from "../api/portfolioApi.ts";
-import { getOrders } from "../api/orderApi.ts";
-import { connect, isIbkrConnected } from "../api/IbkrApi.ts";
+import {getPortfolio} from "../api/portfolioApi.ts";
+import {getOrders} from "../api/orderApi.ts";
+import {connect, getIbkrAccountSummary, isIbkrConnected} from "../api/IbkrApi.ts";
 
 import type Portfolio from "../models/Portfolio.ts";
 import type Order from "../models/Order.ts";
 
 import OrderList from "../components/elements/lists/OrderList.tsx";
+import type IbkrAccountSummary from "../models/IbkrAccountSummary.ts";
 
 export default function PortfolioPage(): ReactElement {
 
     const [portfolio, setPortfolio] = useState<Portfolio>();
+    const [ibkrAccountSummary, setIbkrAccountSummary] = useState<IbkrAccountSummary>();
     const [orders, setOrders] = useState<Order[]>([]);
     const [connected, setConnected] = useState<boolean>(false);
 
@@ -68,8 +70,12 @@ export default function PortfolioPage(): ReactElement {
                 const portfolioData = await getPortfolio();
                 setPortfolio(portfolioData);
 
+                const ibkrAccountSummaryData = await getIbkrAccountSummary();
+                setIbkrAccountSummary(ibkrAccountSummaryData);
+
                 const orderData = await getOrders();
                 setOrders(orderData);
+
 
             } catch (error) {
                 console.error("Failed to load portfolio:", error);
@@ -155,7 +161,7 @@ export default function PortfolioPage(): ReactElement {
                             IBKR Net Liquidation
                         </p>
                         <p className="text-3xl font-semibold mt-3 ">
-                            ${formatMoney(portfolio?.ibkrNetLiquidation)}
+                            ${formatMoney(ibkrAccountSummary?.netLiquidation)}
                         </p>
                     </div>
 
@@ -165,7 +171,7 @@ export default function PortfolioPage(): ReactElement {
                         </p>
 
                         <p className="text-2xl font-semibold">
-                            ${formatMoney(portfolio?.ibkrAvailableFunds)}
+                            ${formatMoney(ibkrAccountSummary?.availableFunds)}
                         </p>
                     </div>
 
@@ -182,8 +188,8 @@ export default function PortfolioPage(): ReactElement {
                                     Daily P&L
                                 </span>
 
-                                <span className={`font-semibold ${getPnLColor(portfolio?.dailyPnL)}`}>
-                                    ${formatMoney(portfolio?.dailyPnL)}
+                                <span className={`font-semibold ${getPnLColor(ibkrAccountSummary?.dailyPnL)}`}>
+                                    ${formatMoney(ibkrAccountSummary?.dailyPnL)}
                                 </span>
                             </div>
 
@@ -192,8 +198,8 @@ export default function PortfolioPage(): ReactElement {
                                     Realized P&L
                                 </span>
 
-                                <span className={`font-semibold ${getPnLColor(portfolio?.realizedPnL)}`}>
-                                    ${formatMoney(portfolio?.realizedPnL)}
+                                <span className={`font-semibold ${getPnLColor(ibkrAccountSummary?.realizedPnL)}`}>
+                                    ${formatMoney(ibkrAccountSummary?.realizedPnL)}
                                 </span>
                             </div>
 
@@ -202,8 +208,8 @@ export default function PortfolioPage(): ReactElement {
                                     Unrealized P&L
                                 </span>
 
-                                <span className={`font-semibold ${getPnLColor(portfolio?.unrealizedPnL)}`}>
-                                     ${formatMoney(portfolio?.unrealizedPnL)}
+                                <span className={`font-semibold ${getPnLColor(ibkrAccountSummary?.unrealizedPnL)}`}>
+                                     ${formatMoney(ibkrAccountSummary?.unrealizedPnL)}
                                 </span>
                             </div>
                         </div>

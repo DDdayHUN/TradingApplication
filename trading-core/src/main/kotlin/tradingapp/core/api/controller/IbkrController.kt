@@ -5,7 +5,7 @@ import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
 import tradingapp.core.api.dto.ConnectIbkrRequest
-import tradingapp.core.api.dto.IbkrStatisticsResponse
+import tradingapp.core.api.dto.IbkrAccountSummaryResponse
 import tradingapp.core.api.dto.toResponse
 import tradingapp.core.api.service.auth.IAuthenticationService
 import tradingapp.core.application.service.infrastructure.broker.IBrokerService
@@ -37,7 +37,7 @@ class IbkrController(
     //===========================================================//
 
     @GetMapping("/analytics")
-    fun getStatistics(): ResponseEntity<IbkrStatisticsResponse>{
+    fun getStatistics(): ResponseEntity<IbkrAccountSummaryResponse>{
         val userId = authService.currentUser()
 
         val response = ibkrService.getAccountSummary(userId).toResponse()

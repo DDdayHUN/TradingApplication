@@ -18,9 +18,9 @@ data class ConnectIbkrRequest(
 //===========================================================//
 // Response(s)
 
-data class IbkrStatisticsResponse(
-    val ibkrAvailableFunds: Double,
-    val ibkrNetLiquidation: Double,
+data class IbkrAccountSummaryResponse(
+    val availableFunds: Double,
+    val netLiquidation: Double,
     val dailyPnL: Double,
     val realizedPnL: Double,
     val unrealizedPnL: Double,
@@ -28,10 +28,10 @@ data class IbkrStatisticsResponse(
 
 //===========================================================//
 
-fun User.AccountSummary.toResponse(): IbkrStatisticsResponse {
-    return IbkrStatisticsResponse(
-        ibkrAvailableFunds = this.availableCapital,
-        ibkrNetLiquidation = this.netLiquidation,
+fun User.AccountSummary.toResponse(): IbkrAccountSummaryResponse {
+    return IbkrAccountSummaryResponse(
+        availableFunds = this.availableCapital,
+        netLiquidation = this.netLiquidation,
         dailyPnL = this.dailyPnL,
         realizedPnL = this.realizedPnL,
         unrealizedPnL = this.unrealizedPnL
