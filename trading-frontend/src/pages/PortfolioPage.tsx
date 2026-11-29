@@ -1,62 +1,32 @@
-import {type ReactElement, useEffect, useState} from "react";
+import {type ReactElement, useCallback, useEffect, useState} from "react";
 import {NavLink, useLocation} from "react-router";
 
 import {getPortfolio} from "../api/portfolioApi.ts";
 import {getOrders} from "../api/orderApi.ts";
-import {connect, getIbkrAccountSummary, isIbkrConnected} from "../api/IbkrApi.ts";
+import {getIbkrAccountSummary} from "../api/IbkrApi.ts";
 
 import type Portfolio from "../models/Portfolio.ts";
 import type Order from "../models/Order.ts";
 
 import OrderList from "../components/elements/lists/OrderList.tsx";
 import type IbkrAccountSummary from "../models/IbkrAccountSummary.ts";
+import useRefreshTimer from "../hooks/useRefreshTimer.ts";
+import useIbkrConnection from "../hooks/useIbkrConnection.ts";
 
 export default function PortfolioPage(): ReactElement {
 
     const [portfolio, setPortfolio] = useState<Portfolio>();
     const [ibkrAccountSummary, setIbkrAccountSummary] = useState<IbkrAccountSummary>();
     const [orders, setOrders] = useState<Order[]>([]);
-    const [connected, setConnected] = useState<boolean>(false);
 
     const [orderListNumber, setOrderListNumber] = useState<number>(20);
     const location = useLocation();
-
-    const [connecting, setConnecting] = useState<boolean>(true);
-    const [error, setError] = useState<number>();
 
     // ============================================================
     // Connection
     // ============================================================
 
-    useEffect(() => {
-        const connectIbkr = async () => {
-            setConnecting(true);
-
-            try {
-                const isConnected = await isIbkrConnected();
-
-                if (isConnected) {
-                    setConnected(true);
-                    return;
-                }
-
-                const result = await connect({ port: 4002 });
-                setConnected(result);
-
-            } catch (error) {
-                setConnected(false);
-                if(error instanceof Response){
-                    setError(error.status);
-                }
-                console.error("IBKR connection failed:", error);
-            } finally {
-                setConnecting(false);
-            }
-        };
-
-        void connectIbkr();
-
-    }, [location.key]);
+    const { connected, connecting, error} = useIbkrConnection();
 
     // ============================================================
     // Load Portfolio
@@ -70,12 +40,8 @@ export default function PortfolioPage(): ReactElement {
                 const portfolioData = await getPortfolio();
                 setPortfolio(portfolioData);
 
-                const ibkrAccountSummaryData = await getIbkrAccountSummary();
-                setIbkrAccountSummary(ibkrAccountSummaryData);
-
                 const orderData = await getOrders();
                 setOrders(orderData);
-
 
             } catch (error) {
                 console.error("Failed to load portfolio:", error);
@@ -85,6 +51,16 @@ export default function PortfolioPage(): ReactElement {
         void load();
 
     }, [connected, location.key]);
+
+    // ============================================================
+    // Load Statistics
+    // ============================================================
+
+    const refreshAccountSummary = useCallback(async () => {
+        setIbkrAccountSummary(await getIbkrAccountSummary());
+    }, []);
+
+    useRefreshTimer(refreshAccountSummary, 2000, connected);
 
     // ============================================================
     // Helpers
