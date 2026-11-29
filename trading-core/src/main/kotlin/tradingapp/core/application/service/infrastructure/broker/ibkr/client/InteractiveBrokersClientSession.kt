@@ -188,6 +188,8 @@ class InteractiveBrokersClientSession : InteractiveBrokersClientInterfaceWrapper
             if(m_State.load() == SessionState.INACTIVE) return@runBlocking
 
             m_Client.cancelAccountSummary(clientId)
+            m_Client.cancelPnL(clientId)
+            m_Client.cancelHistoricalData(clientId)
             m_Client.eDisconnect()
             stopEReaderAndReaderThread()
 

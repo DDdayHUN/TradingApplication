@@ -10,6 +10,7 @@ import tradingapp.core.data.infrastructure.broker.ibkr.sql.user.IInteractiveBrok
 import tradingapp.core.data.infrastructure.broker.ibkr.sql.user.InteractiveBrokersUserEntity
 import tradingapp.core.data.repository.user.IUserRepository
 import java.util.*
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.locks.ReentrantLock
 import java.util.concurrent.locks.ReentrantReadWriteLock
 import kotlin.concurrent.read
@@ -34,7 +35,7 @@ class InteractiveBrokersSessionManager(
 
     private val m_Logger = logger<InteractiveBrokersSessionManager>()
 
-    private val m_Sessions = HashMap<UUID, InteractiveBrokersClientSession>()
+    private val m_Sessions = ConcurrentHashMap<UUID, InteractiveBrokersClientSession>()
     private val m_UserLocks = Array(HASH_ARRAY_SIZE) { ReentrantLock() }
     private val m_SessionManagerLock = ReentrantReadWriteLock()
 

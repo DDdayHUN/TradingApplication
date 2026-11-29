@@ -2,6 +2,7 @@ import {type ReactElement, useEffect, useState} from "react";
 import NavigationElement from "../elements/basic/NavigationElement.tsx";
 import logo from "../../../public/logo.png"
 import portfolioIcon from "../../assets/icons/portfolio.svg"
+import statisticsIcon from "../../assets/icons/statistics.svg"
 import {NavLink} from "react-router";
 import {getCurrentUser} from "../../api/userApi.ts";
 import keycloak from "../../auth/keycloak.ts";
@@ -49,6 +50,7 @@ export default function Sidebar(): ReactElement {
 
                 <div className = "flex-1 w-full pt-3 pr-1">
                     <NavigationElement text = "Portfolio" icon = {portfolioIcon} iconClassName= "h-5 object-contain" to="/portfolio/"/>
+                    <NavigationElement text={"Statistics"} icon = {statisticsIcon} iconClassName="h-5 object-contain" to="/statistics/"/>
                 </div>
 
                 <div className ="flex flex-wrap justify-around w-full pb-5 items-center">
