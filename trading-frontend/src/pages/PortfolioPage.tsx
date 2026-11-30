@@ -8,6 +8,7 @@ import type Portfolio from "../models/Portfolio.ts";
 import type Order from "../models/Order.ts";
 
 import OrderList from "../components/elements/lists/OrderList.tsx";
+import Header from "../components/elements/basic/header/Header.tsx";
 
 export default function PortfolioPage(): ReactElement {
 
@@ -49,19 +50,9 @@ export default function PortfolioPage(): ReactElement {
 
     return (
         <>
-            <div className="flex justify-between items-center">
-                <div>
-                    <h1 className="text-3xl font-bold">
-                        Portfolio Overview
-                    </h1>
-                </div>
-            </div>
+            <Header title = "Portfolio Overview"/>
 
-            {/* PORTFOLIO STATS */}
-
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
-
-                {/* ACTIVE TRADERS */}
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4">
 
                 <NavLink
                     to="/portfolio/traders/"

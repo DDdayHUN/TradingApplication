@@ -3,14 +3,21 @@ import {type ReactElement, useCallback, useState} from "react";
 import {getIbkrAccountSummary} from "../api/IbkrApi.ts";
 import useRefreshTimer from "../hooks/useRefreshTimer.ts";
 import DashboardCard from "../components/elements/card/DashboardCard.tsx";
+import Header from "../components/elements/basic/header/Header.tsx";
+import {calculateTotalReturn} from "../utils/Math.ts";
+import useCurrentPortfolio from "../hooks/useCurrentPortfolio.ts";
 
 export default function StatisticsPage(): ReactElement {
 
     // ============================================================
     // Field(s)
     // ============================================================
-
+    const { portfolio } = useCurrentPortfolio();
     const [ibkrAccountSummary, setIbkrAccountSummary] = useState<IbkrAccountSummary>();
+    const totalReturn = calculateTotalReturn(
+        portfolio?.traders ?? [],
+        ibkrAccountSummary?.unrealizedPnL ?? 0
+    );
 
     // ============================================================
     // Load Statistics
@@ -51,14 +58,9 @@ export default function StatisticsPage(): ReactElement {
 
     return (
         <>
-            {/* ACCOUNT OVERVIEW */}
-
             <section className="space-y-4">
-                <div className="flex flex-row justify-between items-center w-full">
-                    <h2 className="text-3xl font-semibold pl-2">
-                        Account Overview
-                    </h2>
-                </div>
+
+                <Header title = "Account Overview" className = "w-full" />
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
 
@@ -86,19 +88,21 @@ export default function StatisticsPage(): ReactElement {
                     <DashboardCard title = "Daily P&L"
                                    value = {formatMoney(ibkrAccountSummary?.dailyPnL)}
                                    valueClassName = {`${getPnLColor(ibkrAccountSummary?.dailyPnL)}`}
-                                   description =  "Current daily performance"
                     />
 
                     <DashboardCard title = "Unrealized P&L"
                                    value = {formatMoney(ibkrAccountSummary?.unrealizedPnL)}
                                    valueClassName = {`${getPnLColor(ibkrAccountSummary?.unrealizedPnL)}`}
-                                   description = "Profit and loss from open positions"
                     />
 
                     <DashboardCard title = "Realized P&L"
                                    value = {formatMoney(ibkrAccountSummary?.realizedPnL)}
                                    valueClassName={`${getPnLColor(ibkrAccountSummary?.realizedPnL)}`}
-                                   description = "Profit and loss from closed positions"
+                    />
+                    
+                    <DashboardCard title = "Portfolio Return"
+                                   value = {`${totalReturn.toFixed(2)}%`}
+                                   valueClassName = {`${getPnLColor(totalReturn)}`}
                     />
 
                 </div>
