@@ -1,9 +1,8 @@
-import useIbkrConnection from "../hooks/useIbkrConnection.ts";
 import type IbkrAccountSummary from "../models/IbkrAccountSummary.ts";
-import { useCallback, useState, type ReactElement } from "react";
-import { getIbkrAccountSummary } from "../api/IbkrApi.ts";
+import {type ReactElement, useCallback, useState} from "react";
+import {getIbkrAccountSummary} from "../api/IbkrApi.ts";
 import useRefreshTimer from "../hooks/useRefreshTimer.ts";
-import IbkrRefreshAnimation from "../components/animations/IbkrRefreshAnimation.tsx";
+import DashboardCard from "../components/elements/card/DashboardCard.tsx";
 
 export default function StatisticsPage(): ReactElement {
 
@@ -11,9 +10,7 @@ export default function StatisticsPage(): ReactElement {
     // Field(s)
     // ============================================================
 
-    const { connected, connecting, error } = useIbkrConnection();
-    const [ibkrAccountSummary, setIbkrAccountSummary] =
-        useState<IbkrAccountSummary>();
+    const [ibkrAccountSummary, setIbkrAccountSummary] = useState<IbkrAccountSummary>();
 
     // ============================================================
     // Load Statistics
@@ -23,7 +20,7 @@ export default function StatisticsPage(): ReactElement {
         setIbkrAccountSummary(await getIbkrAccountSummary());
     }, []);
 
-    useRefreshTimer(refreshAccountSummary, 2000, connected);
+    useRefreshTimer(refreshAccountSummary, 2000, true);
 
     // ============================================================
     // Helpers
@@ -44,43 +41,9 @@ export default function StatisticsPage(): ReactElement {
         if (value == null || value === 0) return "text-gray-400";
 
         return value > 0
-            ? "text-green-400"
-            : "text-red-400";
+            ? "text-positive"
+            : "text-negative";
     };
-
-    // ============================================================
-    // Connecting
-    // ============================================================
-
-    if (connecting) {
-        return (
-            <div className="min-h-[70vh] flex items-center justify-center">
-                <p className="text-gray-400 text-lg animate-pulse">
-                    Connecting to IBKR...
-                </p>
-            </div>
-        );
-    }
-
-    // ============================================================
-    // Disconnected
-    // ============================================================
-
-    if (!connected) {
-        return (
-            <div className="min-h-[70vh] flex flex-col items-center justify-center">
-                <p className="text-red-400 text-xl font-semibold">
-                    Unable to connect to IBKR.
-                </p>
-
-                {error && (
-                    <p className="text-gray-400 mt-2">
-                        {error}
-                    </p>
-                )}
-            </div>
-        );
-    }
 
     // ============================================================
     // Statistics Dashboard
@@ -95,40 +58,19 @@ export default function StatisticsPage(): ReactElement {
                     <h2 className="text-3xl font-semibold pl-2">
                         Account Overview
                     </h2>
-
-                    <IbkrRefreshAnimation />
                 </div>
-
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
 
-                    <div className="bg-gray-900 border border-gray-800 rounded-xl p-6">
-                        <p className="text-gray-400 text-sm">
-                            Net Liquidation
-                        </p>
+                    <DashboardCard title="Net Liquidation"
+                                   value={formatMoney(ibkrAccountSummary?.netLiquidation)}
+                                   description="Total account value"
+                    />
 
-                        <p className="text-3xl font-semibold mt-3">
-                            {formatMoney(ibkrAccountSummary?.netLiquidation)}
-                        </p>
-
-                        <p className="text-xs text-gray-500 mt-3">
-                            Total account value
-                        </p>
-                    </div>
-
-                    <div className="bg-gray-900 border border-gray-800 rounded-xl p-6">
-                        <p className="text-gray-400 text-sm">
-                            Available Funds
-                        </p>
-
-                        <p className="text-3xl font-semibold mt-3">
-                            {formatMoney(ibkrAccountSummary?.availableFunds)}
-                        </p>
-
-                        <p className="text-xs text-gray-500 mt-3">
-                            Funds available for trading
-                        </p>
-                    </div>
+                    <DashboardCard title = "Available Funds"
+                                   value = {formatMoney(ibkrAccountSummary?.availableFunds)}
+                                    description = "Funds available for trading"
+                    />
 
                 </div>
             </section>
@@ -141,63 +83,23 @@ export default function StatisticsPage(): ReactElement {
                 </h2>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                    <DashboardCard title = "Daily P&L"
+                                   value = {formatMoney(ibkrAccountSummary?.dailyPnL)}
+                                   valueClassName = {`${getPnLColor(ibkrAccountSummary?.dailyPnL)}`}
+                                   description =  "Current daily performance"
+                    />
 
-                    {/* DAILY PNL */}
+                    <DashboardCard title = "Unrealized P&L"
+                                   value = {formatMoney(ibkrAccountSummary?.unrealizedPnL)}
+                                   valueClassName = {`${getPnLColor(ibkrAccountSummary?.unrealizedPnL)}`}
+                                   description = "Profit and loss from open positions"
+                    />
 
-                    <div className="bg-gray-900 border border-gray-800 rounded-xl p-6">
-                        <p className="text-gray-400 text-sm">
-                            Daily P&L
-                        </p>
-
-                        <p className={`
-                            text-3xl font-semibold mt-3
-                            ${getPnLColor(ibkrAccountSummary?.dailyPnL)}
-                        `}>
-                            {formatMoney(ibkrAccountSummary?.dailyPnL)}
-                        </p>
-
-                        <p className="text-xs text-gray-500 mt-3">
-                            Current daily performance
-                        </p>
-                    </div>
-
-                    {/* UNREALIZED PNL */}
-
-                    <div className="bg-gray-900 border border-gray-800 rounded-xl p-6">
-                        <p className="text-gray-400 text-sm">
-                            Unrealized P&L
-                        </p>
-
-                        <p className={`
-                            text-3xl font-semibold mt-3
-                            ${getPnLColor(ibkrAccountSummary?.unrealizedPnL)}
-                        `}>
-                            {formatMoney(ibkrAccountSummary?.unrealizedPnL)}
-                        </p>
-
-                        <p className="text-xs text-gray-500 mt-3">
-                            Profit and loss from open positions
-                        </p>
-                    </div>
-
-                    {/* REALIZED PNL */}
-
-                    <div className="bg-gray-900 border border-gray-800 rounded-xl p-6">
-                        <p className="text-gray-400 text-sm">
-                            Realized P&L
-                        </p>
-
-                        <p className={`
-                            text-3xl font-semibold mt-3
-                            ${getPnLColor(ibkrAccountSummary?.realizedPnL)}
-                        `}>
-                            {formatMoney(ibkrAccountSummary?.realizedPnL)}
-                        </p>
-
-                        <p className="text-xs text-gray-500 mt-3">
-                            Profit and loss from closed positions
-                        </p>
-                    </div>
+                    <DashboardCard title = "Realized P&L"
+                                   value = {formatMoney(ibkrAccountSummary?.realizedPnL)}
+                                   valueClassName={`${getPnLColor(ibkrAccountSummary?.realizedPnL)}`}
+                                   description = "Profit and loss from closed positions"
+                    />
 
                 </div>
             </section>
