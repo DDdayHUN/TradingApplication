@@ -1,37 +1,31 @@
-import {type ReactElement, useEffect, useState} from "react";
-import NavigationElement from "../elements/basic/NavigationElement.tsx";
+import {type ReactElement, useState} from "react";
+import NavigationElement from "../elements/button/NavigationElement.tsx";
 import logo from "../../../public/logo.png"
 import portfolioIcon from "../../assets/icons/portfolio.svg"
 import statisticsIcon from "../../assets/icons/statistics.svg"
 import {NavLink} from "react-router";
-import {getCurrentUser} from "../../api/userApi.ts";
 import keycloak from "../../auth/keycloak.ts";
-import type {User} from "../../models/User.ts";
 import {disconnect} from "../../api/IbkrApi.ts";
+import Button from "../elements/button/Button.tsx";
+import useCurrentUser from "../../hooks/useCurrentUser.ts";
 
 export default function Sidebar(): ReactElement {
-    const [user, setUser] = useState<User | null>(null);
-
-    useEffect(() => {
-        getCurrentUser()
-            .then(setUser)
-            .catch(console.error);
-    }, [])
+    const [disconnecting, setDisconnecting] = useState<boolean>(false);
+    const {user} = useCurrentUser();
 
     const handleDisconnect = async () => {
+        setDisconnecting(true);
         await disconnect();
     }
     return (
         <>
             <div className="
-                w-20 md:w-25 lg:w-40
-                shrink-0
-                min-h-full
-                bg-gray-800
+                w-20 md:w-25 lg:w-48
+                shrink-0 min-h-full
                 flex flex-col
-                items-start
-                border-r-2 border-gray-600
-                pl-1
+                bg-sidebar
+                border-r border-divider
+                p-2
             ">
                 <NavLink
                     className="flex flex-row w-full pt-2 items-center justify-center md:justify-start"
@@ -54,19 +48,18 @@ export default function Sidebar(): ReactElement {
                 </div>
 
                 <div className ="flex flex-wrap justify-around w-full pb-5 items-center">
-                    <span className="flex text-white">{user?.userName}</span>
-                    <span className="flex">
-                        <button
-                            type={"button"}
-                            onClick={()=> {
-                                keycloak.logout();
-                                handleDisconnect();
+                    <span className="text-white">{user?.userName}</span>
+                    <span>
+                        <Button
+                            className = "hover:cursor-pointer bg-logout text-sm p-2 text-white"
+                            onClick={() => {
+                                void keycloak.logout();
+                                void handleDisconnect();
                             }}
-                            className="hover:cursor-pointer bg-red-700 text-sm rounded-3xl p-2
-                            text-white"
+                            disabled={disconnecting}
                         >
                             Logout
-                        </button>
+                        </Button>
                     </span>
                 </div>
             </div>

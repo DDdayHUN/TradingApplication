@@ -9,20 +9,21 @@ interface NavigationElementProps{
 }
 
 export default function NavigationElement(props: NavigationElementProps): ReactElement {
-
     return (
         <NavLink
             to = {props.to}
-            className="
-                relative w-full h-10
-                flex items-center
-                justify-center
-                hover:bg-gray-700
-                rounded-md
-                lg:pl-3
-                border-l-2 border-transparent
-                hover:border-[#12BC7D]
-            "
+            className = {({isActive}) => `
+                flex items-center gap-3
+                w-full h-11 px-3
+                rounded-xl
+                [corner-shape:squircle]
+                transition-colors duration-200
+            
+                ${isActive
+                    ? "bg-surface-active text-primary"
+                    : "text-secondary hover:bg-surface-hover"
+                 }
+            `}
         >
             {props.icon && (
                 <img

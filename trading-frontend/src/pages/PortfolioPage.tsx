@@ -8,7 +8,7 @@ import type Portfolio from "../models/Portfolio.ts";
 import type Order from "../models/Order.ts";
 
 import OrderList from "../components/elements/lists/OrderList.tsx";
-import useIbkrConnection from "../hooks/useIbkrConnection.ts";
+import Header from "../components/elements/basic/header/Header.tsx";
 
 export default function PortfolioPage(): ReactElement {
 
@@ -23,18 +23,10 @@ export default function PortfolioPage(): ReactElement {
     const location = useLocation();
 
     // ============================================================
-    // Connection
-    // ============================================================
-
-    const { connected, connecting, error} = useIbkrConnection();
-
-    // ============================================================
-    // Load Portfolio
+    // UseEffect(s)
     // ============================================================
 
     useEffect(() => {
-        if (!connected) return;
-
         const load = async () => {
             try {
                 const portfolioData = await getPortfolio();
@@ -50,71 +42,28 @@ export default function PortfolioPage(): ReactElement {
 
         void load();
 
-    }, [connected, location.key]);
+    }, [location.key]);
 
     // ============================================================
-    // Connecting
-    // ============================================================
-
-    if (connecting) {
-        return (
-            <div className="min-h-screen bg-gray-800 flex items-center justify-center">
-                <p className="text-gray-400 text-lg animate-pulse">
-                    Connecting to IBKR...
-                </p>
-            </div>
-        );
-    }
-
-    // ============================================================
-    // Disconnected
-    // ============================================================
-
-    if (!connected) {
-        return (
-            <div className="min-h-screen bg-gray-800 flex items-center justify-center flex-col">
-                <p className="text-red-800 text-6xl font-semibold pb-5">
-                    {error}
-                </p>
-                <p className="text-red-400 text-lg">
-                    Unable to connect to IBKR.
-                </p>
-            </div>
-        );
-    }
-
-    // ============================================================
-    // Connected Dashboard
+    // Return
     // ============================================================
 
     return (
         <>
-            <div className="flex justify-between items-center">
-                <div>
-                    <h1 className="text-3xl font-bold">
-                        Portfolio Overview
-                    </h1>
-                </div>
-            </div>
+            <Header title = "Portfolio Overview"/>
 
-            {/* PORTFOLIO STATS */}
-
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
-
-                {/* ACTIVE TRADERS */}
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4">
 
                 <NavLink
                     to="/portfolio/traders/"
                     className="
-                        bg-gray-900
-                        border border-gray-800
+                        bg-surface
                         hover:border-green-500
                         rounded-xl p-6
                         transition-all duration-200
                         hover:-translate-y-1
                     "
                 >
-
                     <p className="text-gray-400 text-sm">
                         Active Traders
                     </p>
@@ -128,7 +77,7 @@ export default function PortfolioPage(): ReactElement {
 
             {/* ORDERS */}
 
-            <div className="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">
+            <div className="bg-surface rounded-xl overflow-hidden">
                 <div className="flex justify-between items-center p-6 border-b border-gray-800">
                     <div>
                         <h2 className="text-xl font-semibold">
@@ -147,7 +96,7 @@ export default function PortfolioPage(): ReactElement {
                                 setOrderListNumber(Number(e.target.value))
                             }
                             className="
-                                bg-gray-800
+                                bg-teal
                                 border border-gray-700
                                 rounded-lg
                                 px-3 py-2

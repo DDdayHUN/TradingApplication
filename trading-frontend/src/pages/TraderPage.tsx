@@ -1,26 +1,23 @@
-import {type ReactElement, useEffect, useState} from "react";
+import {type ReactElement} from "react";
 
 import TraderList from "../components/elements/lists/TraderList.tsx";
-import type Portfolio from "../models/Portfolio.ts";
-import {getPortfolio} from "../api/portfolioApi.ts";
+import useCurrentPortfolio from "../hooks/useCurrentPortfolio.ts";
 
 export default function TraderPage(): ReactElement {
+    // ============================================================
+    // Field(s)
+    // ============================================================
 
-    const [portfolio, setPortfolio] = useState<Portfolio | null>(null);
+    const { portfolio } = useCurrentPortfolio();
 
-    useEffect(() => {
-        getPortfolio()
-            .then(setPortfolio)
-            .catch(e => console.error(e));
-
-
-    }, []);
+    // ============================================================
+    // Return
+    // ============================================================
 
     return(
-        <div className = "bg-gray-800 min-w-full min-h-full p-10">
+        <div className = "min-w-full min-h-full p-10">
             {!portfolio ? (
                 <>
-
                 </>
             ): (
                 <TraderList portfolio={portfolio} />

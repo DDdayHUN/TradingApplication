@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
 import type { Trader } from "../../../models/Trader.ts";
+import DashboardCard from "../card/DashboardCard.tsx";
 
 interface TraderElementProps {
     item: Trader;
@@ -18,7 +19,7 @@ export default function TraderElement({ item }: TraderElementProps): ReactElemen
         <div className="
             flex flex-col
             w-full
-            bg-gray-900
+            bg-surface
             border border-gray-700
             rounded-xl
             text-white
@@ -36,15 +37,15 @@ export default function TraderElement({ item }: TraderElementProps): ReactElemen
                         {item.securityIdentifier.tickerSymbol}
                     </h2>
 
-                    <p className="text-xs text-gray-500 mt-1">
+                    <p className="text-xs text-muted mt-1">
                         {item.securityIdentifier.isin}
                     </p>
                 </div>
 
                 <span className="
-                    bg-green-500/10
+                    bg-sage
                     border border-green-500/20
-                    text-green-400
+                    text-sidebar
                     text-xs font-medium
                     px-3 py-1.5
                     rounded-lg
@@ -61,34 +62,23 @@ export default function TraderElement({ item }: TraderElementProps): ReactElemen
                 gap-3 px-5 pb-5
             ">
 
-                <div className="bg-gray-800 rounded-lg p-4">
-                    <p className="text-xs text-gray-400 mb-2">
-                        Available Capital
-                    </p>
+                <DashboardCard title = "Available Capital"
+                               value = {`${formatMoney(item.availableCapital)}`}
+                                className = "bg-teal"
+                />
 
-                    <p className="text-xl font-semibold">
-                        {formatMoney(item.availableCapital)}
-                    </p>
-                </div>
-
-                <div className="bg-gray-800 rounded-lg p-4">
-                    <p className="text-xs text-gray-400 mb-2">
-                        Total Shares
-                    </p>
-
-                    <p className="text-xl font-semibold">
-                        {item.holdings.reduce(
-                            (total, holding) => total + holding.amount,
-                            0
-                        )}
-                    </p>
-                </div>
-
+                <DashboardCard title = "Total Shares"
+                               value = {`${item.holdings.reduce(
+                                   (total, holding) => total + holding.amount,
+                                   0
+                               )}`}
+                               className = "bg-teal"
+                />
             </div>
 
             {/* HOLDINGS */}
 
-            <div className="border-t border-gray-700 p-5">
+            <div className="p-5">
 
                 <div className="flex justify-between items-center mb-4">
                     <h3 className="text-sm font-semibold">
@@ -96,8 +86,8 @@ export default function TraderElement({ item }: TraderElementProps): ReactElemen
                     </h3>
 
                     <span className="
-                        text-xs text-gray-400
-                        bg-gray-800
+                        text-xs text-primary
+                        bg-teal
                         px-2 py-1 rounded-md
                     ">
                         {item.holdings.length} positions
@@ -107,9 +97,8 @@ export default function TraderElement({ item }: TraderElementProps): ReactElemen
                 {item.holdings.length === 0 ? (
 
                     <div className="
-                        border border-dashed border-gray-700
                         rounded-lg py-6
-                        text-center text-sm text-gray-500
+                        text-center text-sm text-primary
                     ">
                         No open positions
                     </div>
@@ -119,7 +108,6 @@ export default function TraderElement({ item }: TraderElementProps): ReactElemen
                     <div className="
                         max-h-56 overflow-y-auto
                         rounded-lg
-                        border border-gray-700
                     ">
 
                         <table className="w-full text-sm">
@@ -175,20 +163,6 @@ export default function TraderElement({ item }: TraderElementProps): ReactElemen
                 )}
 
             </div>
-
-            {/* FOOTER */}
-
-            <div className="
-                mt-auto px-5 py-3
-                border-t border-gray-800
-                text-[10px] text-gray-500
-                truncate
-            "
-                 title={item.id}
-            >
-                ID: {item.id}
-            </div>
-
         </div>
     );
 }

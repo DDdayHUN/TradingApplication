@@ -8,7 +8,7 @@ interface OrderElementProps {
 export default function OrderElement({item}: OrderElementProps): ReactElement{
     return (
         <div className = {`w-40 h-30 flex flex-col justify-center items-center
-         ${item.signal === "Buy" ? "bg-green-800" : "bg-red-900"}
+         ${item.signal === "Buy" ? "bg-positive" : "bg-negative"}
          m-1 rounded-xl
          `}>
             <div className = "text-3xl">
