@@ -8,7 +8,7 @@ export default function TraderPage(): ReactElement {
     const { portfolio } = useCurrentPortfolio();
 
     return(
-        <div className = "bg-surface min-w-full min-h-full p-10">
+        <div className = "min-w-full min-h-full p-10">
             {!portfolio ? (
                 <>
                 </>
