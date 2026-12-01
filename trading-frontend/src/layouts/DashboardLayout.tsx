@@ -3,6 +3,10 @@ import { Outlet } from "react-router";
 import Sidebar from "../components/sidebar/Sidebar.tsx";
 
 export default function DashboardLayout(): ReactElement {
+    // ============================================================
+    // Return
+    // ============================================================
+
     return (
         <div className="
             flex h-dvh w-full

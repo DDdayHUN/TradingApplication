@@ -4,9 +4,17 @@ import {connect, isIbkrConnected} from "../api/IbkrApi.ts";
 export default function useIbkrConnection(
     port: number = 4002
 ) {
+    // ============================================================
+    // Field(s)
+    // ============================================================
+
     const [connected, setConnected] = useState<boolean>(false);
     const [connecting, setConnecting] = useState<boolean>(true);
     const [error, setError] = useState<number>();
+
+    // ============================================================
+    // UseEffect(s)
+    // ============================================================
 
     useEffect(() => {
         let active = true;

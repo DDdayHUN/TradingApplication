@@ -3,7 +3,15 @@ import useIbkrConnection from "../hooks/useIbkrConnection.ts";
 import { Outlet } from "react-router";
 
 export default function IbkrConnectionLayout(): ReactElement {
+    // ============================================================
+    // Field(s)
+    // ============================================================
+
     const {connected, connecting, error} = useIbkrConnection();
+
+    // ============================================================
+    // Return
+    // ============================================================
 
     if (connecting) {
         return (

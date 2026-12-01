@@ -23,7 +23,7 @@ export default function PortfolioPage(): ReactElement {
     const location = useLocation();
 
     // ============================================================
-    // Load Portfolio
+    // UseEffect(s)
     // ============================================================
 
     useEffect(() => {
@@ -45,7 +45,7 @@ export default function PortfolioPage(): ReactElement {
     }, [location.key]);
 
     // ============================================================
-    // Connected Dashboard
+    // Return
     // ============================================================
 
     return (

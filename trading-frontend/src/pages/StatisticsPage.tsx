@@ -12,6 +12,7 @@ export default function StatisticsPage(): ReactElement {
     // ============================================================
     // Field(s)
     // ============================================================
+
     const { portfolio } = useCurrentPortfolio();
     const [ibkrAccountSummary, setIbkrAccountSummary] = useState<IbkrAccountSummary>();
     const totalReturn = calculateTotalReturn(
@@ -53,7 +54,7 @@ export default function StatisticsPage(): ReactElement {
     };
 
     // ============================================================
-    // Statistics Dashboard
+    // Return
     // ============================================================
 
     return (
