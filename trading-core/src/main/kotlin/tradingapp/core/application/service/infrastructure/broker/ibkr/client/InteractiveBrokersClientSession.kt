@@ -99,22 +99,23 @@ class InteractiveBrokersClientSession : InteractiveBrokersClientInterfaceWrapper
 
                 try {
                     // Connect to gateway
+                    run {
+                        m_Signal = EJavaSignal()
+                        m_Client = EClientSocket(this@InteractiveBrokersClientSession, m_Signal)
+
+                        m_Client.eConnect(m_Host, m_Port, clientId)
+                        if(!m_Client.isConnected) throw IllegalStateException("Could not connect to IBKR Gateway.")
+
+                        startEReaderAndReaderThread()
+                    }
+
+                    // Fetch order id
                     try {
-                        initSignalAndClient()
-                        m_Logger.info("eConnect 1")
                         m_AwaitInitOrderId = CompletableDeferred()
                         withTimeout(1_000.milliseconds) {
-                            m_Client.eConnect(m_Host, m_Port, clientId)
-                            if(!m_Client.isConnected) throw IllegalStateException("Could not connect to IBKR Gateway.")
-
-                            m_Logger.info("eConnect 2")
-
-                            startEReaderAndReaderThread()
-
                             m_AwaitInitOrderId.await()
                             if(m_NextOrderId.get() == -1) throw IllegalStateException("IBKR has no nextOrderId.")
                         }
-                        m_Logger.info("eConnect 3")
                     }
                     catch (_: TimeoutCancellationException) {
                         throw TimeoutException("IBKR Next Order ID timed out.")
@@ -122,10 +123,8 @@ class InteractiveBrokersClientSession : InteractiveBrokersClientInterfaceWrapper
 
                     // Subscribe to accountSummary
                     try {
-                        m_Logger.info("reQAcc 1")
                         m_AwaitInitAccountSummary = CompletableDeferred()
                         withTimeout(1_000.milliseconds) {
-                            m_Logger.info("reQAcc 2")
                             m_Client.reqAccountSummary(
                                 clientId,
                                 "All",
@@ -134,7 +133,6 @@ class InteractiveBrokersClientSession : InteractiveBrokersClientInterfaceWrapper
 
                             m_AwaitInitAccountSummary.await()
                         }
-                        m_Logger.info("reQAcc 3")
                     }
                     catch (_: TimeoutCancellationException) {
                         throw TimeoutException("IBKR Account Summary timed out.")
@@ -142,7 +140,6 @@ class InteractiveBrokersClientSession : InteractiveBrokersClientInterfaceWrapper
 
                     // Subscribe to account Pnl
                     try {
-                        m_Logger.info("pnl 1")
                         m_AwaitInitPnL = CompletableDeferred()
                         withTimeout(1_000.milliseconds) {
                             m_Client.reqPnL(
@@ -150,10 +147,11 @@ class InteractiveBrokersClientSession : InteractiveBrokersClientInterfaceWrapper
                                 m_AccountId,
                                 ""
                             )
+
                             m_AwaitInitPnL.await()
                         }
-                        m_Logger.info("pnl 2")
-                    } catch (_: TimeoutCancellationException) {
+                    }
+                    catch (_: TimeoutCancellationException) {
                         throw TimeoutException("IBKR PnL timed out.")
                     }
 
@@ -162,6 +160,7 @@ class InteractiveBrokersClientSession : InteractiveBrokersClientInterfaceWrapper
                     return@runBlocking
                 }
                 catch(e: Exception) {
+                    if(m_AwaitInitPnL.isCompleted) m_Client.cancelPnL(clientId)
                     if(m_AwaitInitAccountSummary.isCompleted) m_Client.cancelAccountSummary(clientId)
                     if(m_AwaitInitOrderId.isCompleted) m_NextOrderId.set(-1)
                     if(m_Client.isConnected) m_Client.eDisconnect()
@@ -182,11 +181,6 @@ class InteractiveBrokersClientSession : InteractiveBrokersClientInterfaceWrapper
                 }
             }
         }
-    }
-
-    private fun initSignalAndClient() {
-        m_Signal = EJavaSignal()
-        m_Client = EClientSocket(this, m_Signal)
     }
 
     //===========================================================//
