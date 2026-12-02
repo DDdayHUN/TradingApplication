@@ -56,8 +56,8 @@ class InteractiveBrokersClientSession : InteractiveBrokersClientInterfaceWrapper
     private var m_AwaitInitAccountSummary = CompletableDeferred<Unit>()
     private var m_AwaitInitPnL = CompletableDeferred<Unit>()
 
-    private val m_Signal = EJavaSignal()
-    private val m_Client = EClientSocket(this, m_Signal)
+    private lateinit var m_Signal: EJavaSignal
+    private lateinit var m_Client: EClientSocket
 
     private var m_Reader: EReader? = null
     private var m_ReaderThread: Thread? = null
@@ -99,15 +99,20 @@ class InteractiveBrokersClientSession : InteractiveBrokersClientInterfaceWrapper
 
                 try {
                     // Connect to gateway
+                    run {
+                        m_Signal = EJavaSignal()
+                        m_Client = EClientSocket(this@InteractiveBrokersClientSession, m_Signal)
+
+                        m_Client.eConnect(m_Host, m_Port, clientId)
+                        if(!m_Client.isConnected) throw IllegalStateException("Could not connect to IBKR Gateway.")
+
+                        startEReaderAndReaderThread()
+                    }
+
+                    // Fetch order id
                     try {
                         m_AwaitInitOrderId = CompletableDeferred()
                         withTimeout(1_000.milliseconds) {
-
-                            m_Client.eConnect(m_Host, m_Port, clientId)
-                            if(!m_Client.isConnected) throw IllegalStateException("Could not connect to IBKR Gateway.")
-
-                            startEReaderAndReaderThread()
-
                             m_AwaitInitOrderId.await()
                             if(m_NextOrderId.get() == -1) throw IllegalStateException("IBKR has no nextOrderId.")
                         }
@@ -142,9 +147,11 @@ class InteractiveBrokersClientSession : InteractiveBrokersClientInterfaceWrapper
                                 m_AccountId,
                                 ""
                             )
+
                             m_AwaitInitPnL.await()
                         }
-                    } catch (_: TimeoutCancellationException) {
+                    }
+                    catch (_: TimeoutCancellationException) {
                         throw TimeoutException("IBKR PnL timed out.")
                     }
 
@@ -153,6 +160,7 @@ class InteractiveBrokersClientSession : InteractiveBrokersClientInterfaceWrapper
                     return@runBlocking
                 }
                 catch(e: Exception) {
+                    if(m_AwaitInitPnL.isCompleted) m_Client.cancelPnL(clientId)
                     if(m_AwaitInitAccountSummary.isCompleted) m_Client.cancelAccountSummary(clientId)
                     if(m_AwaitInitOrderId.isCompleted) m_NextOrderId.set(-1)
                     if(m_Client.isConnected) m_Client.eDisconnect()
@@ -524,7 +532,8 @@ class InteractiveBrokersClientSession : InteractiveBrokersClientInterfaceWrapper
     // Private Method(s)
 
     private fun startEReaderAndReaderThread() {
-        val reader = EReader(m_Client, m_Signal)
+        val signal = m_Signal
+        val reader = EReader(m_Client, signal)
         m_Reader = reader
         reader.start()
         m_ReaderThread = Thread.ofVirtual()
@@ -532,7 +541,7 @@ class InteractiveBrokersClientSession : InteractiveBrokersClientInterfaceWrapper
             .start {
                 while(true) {
                     try {
-                        m_Signal.waitForSignal()
+                        signal.waitForSignal()
                         reader.processMsgs()
                     }
                     catch(_: InterruptedException) {
