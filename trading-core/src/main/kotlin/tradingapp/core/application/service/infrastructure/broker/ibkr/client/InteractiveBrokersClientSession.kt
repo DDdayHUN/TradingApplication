@@ -346,6 +346,40 @@ class InteractiveBrokersClientSession : InteractiveBrokersClientInterfaceWrapper
     //===========================================================//
     // Ibkr Method(s)
 
+    override fun execDetailsProtoBuf(message: ExecutionDetailsProto.ExecutionDetails?) {
+        if(message == null || !message.hasExecution() || message.execution.clientId != clientId) {
+            m_Logger.debug("Received invalid IBKR execution details message. Message: {}", message)
+            return
+        }
+
+        val execution = message.execution
+
+        val quantity = execution.shares.toBigDecimal()
+
+        if( execution.execId.isBlank() ||
+            quantity.signum() <= 0 ||
+            !execution.price.isFinite() ||
+            execution.price <= 0)
+        {
+            m_Logger.debug("Received invalid IBKR execution details message: {}", message)
+            return
+        }
+
+        m_OrderHandlerService.handle(
+            orderEvent = InteractiveBrokersOrderHandlerService.OrderEvent.Execution(
+                userId = userId,
+                orderId = execution.orderId,
+                executionId = execution.execId,
+                cumulativeQuantity = execution.cumQty.toBigDecimal().intValueExact(),
+                filledQuantity = execution.shares.toBigDecimal().intValueExact(),
+                fillPrice = execution.price,
+                averageFillPrice = execution.avgPrice
+            )
+        )
+    }
+
+    //===========================================================//
+
     override fun orderStatusProtoBuf(message: OrderStatusProto.OrderStatus?) {
         if (message == null                     ||
             message.status != "Inactive"        ||

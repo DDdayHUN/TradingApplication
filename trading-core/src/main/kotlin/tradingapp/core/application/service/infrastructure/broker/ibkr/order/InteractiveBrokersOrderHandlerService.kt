@@ -11,6 +11,7 @@ import tradingapp.core.data.repository.security.toDomain
 import tradingapp.core.data.repository.trader.sql.toDomain
 import tradingapp.core.domain.trader.SellSecurityHolding
 import  tradingapp.core.application.service.infrastructure.broker.ibkr.order.InteractiveBrokersOrder.Status
+import java.math.BigDecimal
 import java.util.*
 
 //===========================================================//
@@ -42,6 +43,7 @@ class InteractiveBrokersOrderHandlerService(
             is OrderEvent.Submitted     -> orderSubmitted(orderEvent)
 
             is OrderEvent.Filled        -> orderFilled(orderEvent)
+            is OrderEvent.Execution     -> orderExecution(orderEvent)
 
             is OrderEvent.PendingCancel -> orderPendingCancel(orderEvent)
             is OrderEvent.PreCancelled  -> orderPreCancelled(orderEvent)
@@ -89,7 +91,6 @@ class InteractiveBrokersOrderHandlerService(
 
     //===========================================================//
 
-    // TODO [v1.0]: Handle partially filled orders. Basically do apply buy fill here as well.
     private fun orderSubmitted(event: OrderEvent.Submitted) {
         val order = getOrder(event)
 
@@ -104,37 +105,73 @@ class InteractiveBrokersOrderHandlerService(
     private fun orderFilled(event: OrderEvent.Filled) {
         val order = getOrder(event)
 
+        val brokerFilledQuantity = event.filled.toBigDecimal()
+        val processedFilledQuantity = order.filledQuantity.ifBlank { "0" }.toBigDecimal()
+
         if (!canUpdateStatus(order, Status.FILLED)) return
 
-        val filledQuantity = event.filled.toBigDecimal().intValueExact()
+        updateStatus(order, Status.FILLED)
 
-        when (order.tradingOrder.action) {
+        m_Logger.info("IBKR order filled with ID:{${order.tradingOrder.id}}, Quantity:{${event.filled}}, Average Fill Price:{${event.averageFillPrice}}")
+    }
+
+    //===========================================================//
+
+    private fun orderExecution(event: OrderEvent.Execution){
+        val order = getOrder(event)
+
+        val prevFilledQuantity = order.filledQuantity.ifBlank { "0" }.toBigDecimal().intValueExact()
+
+        val newFilledQuantity = event.cumulativeQuantity - prevFilledQuantity
+
+        if (newFilledQuantity <= 0) return
+
+        val requestedQuantity = when(order.tradingOrder.action) {
+            TradingOrderEntity.Action.BUY -> {
+                requireNotNull(order.tradingOrder.buyAmount)
+            }
+
+            TradingOrderEntity.Action.SELL -> {
+                requireNotNull(order.tradingOrder.sellHoldings)
+                    .sumOf { it.toDomain().sellAmount }
+            }
+        }
+
+        when(order.tradingOrder.action) {
             TradingOrderEntity.Action.BUY -> {
                 applyBuyFill(
                     order = order,
-                    averageFillPrice = event.averageFillPrice,
-                    filledQuantity = event.filled.toInt()
+                    averageFillPrice = event.fillPrice,
+                    filledQuantity = newFilledQuantity,
                 )
             }
+
             TradingOrderEntity.Action.SELL -> {
-
-                val sellHoldings = requireNotNull(order.tradingOrder.sellHoldings) {
-                    "Sell holdings must not be null."
-                }
-
-                applySellFill(
+                applyPartialSellFill(
                     order = order,
-                    averageFillPrice = event.averageFillPrice,
-                    sellHoldings = sellHoldings.map{ it.toDomain() }.toSet(),
+                    prevFilledQuantity = prevFilledQuantity,
+                    filledQuantity = newFilledQuantity,
+                    fillPrice = event.fillPrice,
                 )
             }
         }
 
-        order.filledQuantity = event.filled
+        order.filledQuantity = event.cumulativeQuantity.toString()
         order.averageFillPrice = event.averageFillPrice
-        updateStatus(order, Status.FILLED)
 
-        m_Logger.info("IBKR order filled with ID:{${order.tradingOrder.id}}, Quantity:{${event.filled}}, Average Fill Price:{${event.averageFillPrice}}")
+        if (event.cumulativeQuantity == requestedQuantity && canUpdateStatus(order, Status.FILLED)){
+            updateStatus(order, Status.FILLED)
+        } else {
+            ibkrOrderRepository.save(order).getOrThrow()
+        }
+
+        m_Logger.info(
+            "IBKR order execution with ID:{${order.tradingOrder.id}}, " +
+                    "ExecutionId:{${event.executionId}}, " +
+                    "Quantity:{$newFilledQuantity}, " +
+                    "TotalFilled:{${event.cumulativeQuantity}/$requestedQuantity}, " +
+                    "FillPrice:{${event.fillPrice}}"
+        )
     }
 
     //===========================================================//
@@ -195,7 +232,7 @@ class InteractiveBrokersOrderHandlerService(
             Status.PRE_SUBMITTED -> currentStatus == Status.INACTIVE || currentStatus == Status.PENDING_SUBMIT
             Status.SUBMITTED -> currentStatus == Status.INACTIVE || currentStatus == Status.PENDING_SUBMIT || currentStatus == Status.PRE_SUBMITTED
             Status.FILLED -> true
-            Status.PENDING_CANCEL -> currentStatus != Status.PRE_SUBMITTED
+            Status.PENDING_CANCEL -> currentStatus != Status.PRE_CANCELLED
             Status.PRE_CANCELLED -> true
             Status.CANCELLED -> true
         }
@@ -236,6 +273,55 @@ class InteractiveBrokersOrderHandlerService(
     }
 
     //===========================================================//
+
+    private fun applyPartialSellFill(order: InteractiveBrokersOrderEntity, prevFilledQuantity: Int, filledQuantity: Int, fillPrice: Double) {
+        val sellHoldings = requireNotNull(order.tradingOrder.sellHoldings)
+            .map { it.toDomain() }
+            .sortedBy { it.securityHoldingId }
+
+        var skipQuantity = prevFilledQuantity
+        var remainingQuantity = filledQuantity
+
+        val holdingsToSell = mutableSetOf<SellSecurityHolding>()
+
+        for (holding in sellHoldings) {
+            if (remainingQuantity == 0) break
+
+            val skippedQuantity = minOf(
+                skipQuantity,
+                holding.sellAmount
+            )
+
+            skipQuantity -= skippedQuantity
+
+            val availableQuantity = holding.sellAmount - skippedQuantity
+
+            if (availableQuantity == 0) continue
+
+            val executionQuantity = minOf(
+                availableQuantity,
+                remainingQuantity
+            )
+
+            holdingsToSell.add(
+                SellSecurityHolding(
+                    securityHoldingId = holding.securityHoldingId,
+                    sellAmount = executionQuantity,
+                    fillAmount = executionQuantity
+                )
+            )
+
+            remainingQuantity -= executionQuantity
+        }
+
+        applySellFill(
+            order = order,
+            averageFillPrice = fillPrice,
+            sellHoldings = holdingsToSell
+        )
+    }
+
+    //===========================================================//
     //===========================================================//
     // Helper Class(es)
 
@@ -250,6 +336,7 @@ class InteractiveBrokersOrderHandlerService(
         data class Submitted(override val userId: UUID, override val orderId: Int): OrderEvent
 
         data class Filled(override val userId: UUID, override val orderId: Int, val filled: String, val averageFillPrice: Double): OrderEvent
+        data class Execution(override val userId: UUID, override val orderId: Int, val executionId: String, val filledQuantity: Int, val cumulativeQuantity: Int, val fillPrice: Double,  val averageFillPrice: Double): OrderEvent
 
         data class PendingCancel(override val userId: UUID, override val orderId: Int): OrderEvent
         data class PreCancelled(override val userId: UUID, override val orderId: Int): OrderEvent
