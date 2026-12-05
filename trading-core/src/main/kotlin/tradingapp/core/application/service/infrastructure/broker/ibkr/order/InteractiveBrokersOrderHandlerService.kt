@@ -275,9 +275,7 @@ class InteractiveBrokersOrderHandlerService(
     //===========================================================//
 
     private fun applyPartialSellFill(order: InteractiveBrokersOrderEntity, prevFilledQuantity: Int, filledQuantity: Int, fillPrice: Double) {
-        val sellHoldings = requireNotNull(order.tradingOrder.sellHoldings)
-            .map { it.toDomain() }
-            .sortedBy { it.securityHoldingId }
+        val sellHoldings = requireNotNull(order.tradingOrder.sellHoldings).map { it.toDomain() }.sortedBy { it.securityHoldingId }
 
         var skipQuantity = prevFilledQuantity
         var remainingQuantity = filledQuantity
@@ -287,10 +285,7 @@ class InteractiveBrokersOrderHandlerService(
         for (holding in sellHoldings) {
             if (remainingQuantity == 0) break
 
-            val skippedQuantity = minOf(
-                skipQuantity,
-                holding.sellAmount
-            )
+            val skippedQuantity = minOf(skipQuantity, holding.sellAmount)
 
             skipQuantity -= skippedQuantity
 
@@ -298,10 +293,7 @@ class InteractiveBrokersOrderHandlerService(
 
             if (availableQuantity == 0) continue
 
-            val executionQuantity = minOf(
-                availableQuantity,
-                remainingQuantity
-            )
+            val executionQuantity = minOf(availableQuantity, remainingQuantity)
 
             holdingsToSell.add(
                 SellSecurityHolding(
