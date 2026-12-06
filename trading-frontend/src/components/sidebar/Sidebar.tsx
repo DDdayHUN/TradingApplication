@@ -1,22 +1,16 @@
-import {type ReactElement, useState} from "react";
+import {type ReactElement} from "react";
 import NavigationElement from "../elements/button/NavigationElement.tsx";
 import logo from "../../../public/logo.png"
 import portfolioIcon from "../../assets/icons/portfolio.svg"
 import statisticsIcon from "../../assets/icons/statistics.svg"
 import {NavLink} from "react-router";
 import keycloak from "../../auth/keycloak.ts";
-import {disconnect} from "../../api/IbkrApi.ts";
 import Button from "../elements/button/Button.tsx";
 import useCurrentUser from "../../hooks/useCurrentUser.ts";
 
 export default function Sidebar(): ReactElement {
-    const [disconnecting, setDisconnecting] = useState<boolean>(false);
     const {user} = useCurrentUser();
 
-    const handleDisconnect = async () => {
-        setDisconnecting(true);
-        await disconnect();
-    }
     return (
         <>
             <div className="
@@ -54,9 +48,7 @@ export default function Sidebar(): ReactElement {
                             className = "hover:cursor-pointer bg-logout text-sm p-2 text-white"
                             onClick={() => {
                                 void keycloak.logout();
-                                void handleDisconnect();
                             }}
-                            disabled={disconnecting}
                         >
                             Logout
                         </Button>

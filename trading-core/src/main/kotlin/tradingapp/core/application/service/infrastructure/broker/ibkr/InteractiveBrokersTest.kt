@@ -1,6 +1,7 @@
 package tradingapp.core.application.service.infrastructure.broker.ibkr
 
 import kotlinx.coroutines.*
+import org.springframework.context.annotation.Profile
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
 import tradingapp.core.application.logging.logger
@@ -28,6 +29,7 @@ import kotlin.time.Instant
 //===========================================================//
 
 @Component
+@Profile("ibkr-test")
 class InteractiveBrokersTest(
     private val orderService: InteractiveBrokersService,
     private val traderService: ITraderService,

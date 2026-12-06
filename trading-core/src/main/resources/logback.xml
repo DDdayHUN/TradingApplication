@@ -8,8 +8,13 @@
     />
 
     <property
+            name="LOG_DIR"
+            value="${LOG_DIR:-trading-core/logs}"
+    />
+
+    <property
             name="LOG_FILE"
-            value="trading-core/logs/trading-core.log"
+            value="${LOG_DIR}/trading-core.log"
     />
 
     <appender

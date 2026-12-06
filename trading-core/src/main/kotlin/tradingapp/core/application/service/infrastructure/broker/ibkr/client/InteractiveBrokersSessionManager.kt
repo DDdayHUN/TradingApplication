@@ -47,7 +47,7 @@ class InteractiveBrokersSessionManager(
 
     @Transactional
     fun startClientSession(userId: UUID, port: Int) {
-        if(port != 4001 && port != 4002) throw IllegalArgumentException("Invalid IBKR port specified, Specified Port:{$port}")
+        val resolvedPort = config.resolvePort(port)
 
         m_SessionManagerLock.read {
             throwIfShuttingDown()
@@ -69,7 +69,7 @@ class InteractiveBrokersSessionManager(
                         userId = userId,
                         clientId = ibkrUserEntity.clientId,
                         host = config.host,
-                        port = port,
+                        port = resolvedPort,
                         orderHandlerService = ibkrOrderHandlerService
                     )
 

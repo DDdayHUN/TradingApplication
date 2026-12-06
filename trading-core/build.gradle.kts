@@ -72,3 +72,14 @@ tasks.test {
         jvmArgs("-Xshare:off")
     }
 }
+
+// Spring Boot executable JAR
+tasks.bootJar {
+    archiveFileName.set("tradingApp.jar")
+    mainClass.set("tradingapp.core.api.SpringMainKt")
+}
+
+// Spring Boot local execution
+tasks.bootRun {
+    mainClass.set("tradingapp.core.api.SpringMainKt")
+}

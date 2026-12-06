@@ -77,19 +77,87 @@ services:
         timeout: 5s
         retries: 3
 
-#    frontend:
-#      container_name: trading-frontend
-#      build:
-#        context: ../trading-frontend/
-#        dockerfile: Dockerfile
-#
-#      pull_policy: build
-#
-#      ports:
-#        - "5173:5173"
-#
-#      restart: unless-stopped
+    ib-gateway:
+      image: ghcr.io/gnzsnz/ib-gateway:stable
+      container_name: ib-gateway
+
+      restart: unless-stopped
+
+      environment:
+        TWS_USERID: ${TWS_USERID}
+        TWS_PASSWORD: ${TWS_PASSWORD}
+
+        TRADING_MODE: paper
+        READ_ONLY_API: "no"
+
+        AUTO_RESTART_TIME: "11:59 PM"
+        TWOFA_TIMEOUT_ACTION: restart
+
+        TIME_ZONE: Europe/Budapest
+        TZ: Europe/Budapest
+
+      ports:
+        - "127.0.0.1:4002:4004"
+
+    backend:
+      container_name: trading-core
+
+      build:
+        context: ..
+        dockerfile: trading-core/Dockerfile
+
+      restart: unless-stopped
+
+      env_file:
+        - ../.env.dev
+
+      environment:
+        TRADING_DB_URL: trading-db:5432
+        LOG_DIR: /app/logs
+        KEYCLOAK_ISSUER_URI: http://localhost:8081/realms/trading
+        KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/trading/protocol/openid-connect/certs
+        IBKR_HOST: ib-gateway
+        IBKR_PAPER_PORT: 4004
+        IBKR_LIVE_PORT: 4003
+
+      volumes:
+        - trading-logs:/app/logs
+
+      logging:
+        driver: json-file
+        options:
+          max-size: "10m"
+          max-file: "5"
+
+      ports:
+        - "8080:8080"
+
+      depends_on:
+        trading-db:
+          condition: service_healthy
+        ib-gateway:
+          condition: service_started
+
+    frontend:
+      container_name: trading-frontend
+      build:
+        context: ../trading-frontend/
+        dockerfile: Dockerfile
+
+      pull_policy: build
+
+      ports:
+        - "5173:80"
+
+      restart: unless-stopped
+
+      depends_on:
+        keycloak:
+          condition: service_started
+        backend:
+          condition: service_started
 
 volumes:
   keycloak-db-data:
   trading-db-data:
+  trading-logs:
