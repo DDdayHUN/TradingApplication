@@ -1,11 +1,10 @@
 spring:
+  profiles:
+    default: dev
 
   threads:
     virtual:
       enabled: true
-
-  config:
-    import: "optional:file:./.env.dev[.properties]"
 
   security:
     oauth2:
