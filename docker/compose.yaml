@@ -96,6 +96,11 @@ services:
         TIME_ZONE: Europe/Budapest
         TZ: Europe/Budapest
 
+        TWS_SETTINGS_PATH: /home/ibgateway/tws_settings
+
+      volumes:
+        - ibkr-settings:/home/ibgateway/tws_settings
+
       ports:
         - "127.0.0.1:4002:4004"
 
@@ -161,3 +166,4 @@ volumes:
   keycloak-db-data:
   trading-db-data:
   trading-logs:
+  ibkr-settings:
