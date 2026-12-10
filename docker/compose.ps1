@@ -1,58 +1,34 @@
-$isStaging = $args -contains "--STAGING"
-$withIBKR = $args -contains "--IBKR"
-$envDev = @("--env-file", ".\trading-core\.env.dev")
-$envProd = @("--env-file", ".\trading-core\.env.staging")
-$composeBase = @("-f", "./docker/compose.yaml")
-$composeDev = $composeBase
-$composeProd = $composeBase + @("-f", "./docker/compose-staging.yaml")
+# ============================================================================= #
+# Import(s)
+# ============================================================================= #
 
-foreach ($arg in $args) {
-    switch ($arg) {
-        "--CLEAN_TRADING_DB" {
-            Write-Host "Removing DB volume..." -ForegroundColor Yellow
-            docker compose $envDev $composeDev down -v trading-db
-        }
+Import-Module (Join-Path $PSScriptRoot "composeModule.psm1") -Force
 
-        "--DOWN" {
-            if ($isStaging) {
-                Write-Host "Stopping production containers..." -ForegroundColor Yellow
-                docker compose $envDev $composeProd down
-            }
-            else {
-                Write-Host "Stopping development containers..." -ForegroundColor Yellow
-                docker compose $envDev $composeDev down
-            }
-        }
+# TODO : Add this later somewhere, for setup. Also docker desktop needs to be running for this command.
+# docker compose run --rm --no-deps --user root --entrypoint chown ib-gateway -R 1000:1000 /home/ibgateway/tws_settings
 
-        "--UP" {
-            if ($isStaging) {
-                Write-Host "Starting production containers..." -ForegroundColor Cyan
-                docker compose $envProd $composeProd up -d --build
-            }
-            elseif ($withIBKR) {
-                Write-Host "Starting development containers with IBKR..." -ForegroundColor Cyan
-                & {
-                    $env:IBKR_HOST="localhost"
-                    $env:IBKR_PAPER_PORT = "4004"
-                    $env:IBKR_LIVE_PORT = "4003"
-                    docker compose $envDev $composeDev up -d trading-db keycloak-db keycloak ib-gateway
-                }
-            }
-            else {
-                Write-Host "Starting development containers..." -ForegroundColor Cyan
-                docker compose $envDev $composeDev up -d trading-db keycloak-db keycloak
-            }
-        }
+# ============================================================================= #
+# ============================================================================= #
 
-        "--EXPORT_KEYCLOAK_REALM" {
-            Write-Host "Stopping keycloak container..."
-            docker compose $envDev $composeDev stop keycloak
+$firstArg = if ($args.Count -gt 0) { $args[0] } else { $null }
+try {
+    InvokeValidateArgs -Args @($firstArg) -AllowedArgs @("--DEV", "--STAGING")
+}
+catch {
+    Write-Host $_ -ForegroundColor Red
+    exit 1
+}
 
-            Write-Host "Exporting realm..."
-            docker compose $envDev $composeDev run --rm keycloak export --realm trading --dir /opt/keycloak/data/import
+$delegateToScript = $null
+switch ($firstArg) {
+    "--DEV" {
+        $delegateToScript = Join-Path $PSScriptRoot "compose-dev.ps1"
+    }
 
-            Write-Host "Restarting keycloak conatiner..."
-            docker compose $envDev $composeDev up -d keycloak
-        }
+    "--STAGING" {
+        $delegateToScript = Join-Path $PSScriptRoot "compose-staging.ps1"
     }
 }
+
+$restArgs = if($args.Count -gt 1) { $args[1..($args.Count - 1)] } else { @() }
+& $delegateToScript $restArgs
