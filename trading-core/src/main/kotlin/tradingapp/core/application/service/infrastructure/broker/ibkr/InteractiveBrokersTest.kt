@@ -29,7 +29,6 @@ import kotlin.time.Instant
 //===========================================================//
 
 @Component
-@Profile("ibkr-test")
 class InteractiveBrokersTest(
     private val orderService: InteractiveBrokersService,
     private val traderService: ITraderService,

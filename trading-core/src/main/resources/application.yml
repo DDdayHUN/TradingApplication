@@ -1,18 +1,7 @@
 spring:
-  profiles:
-    default: dev
-
   threads:
     virtual:
       enabled: true
-
-  security:
-    oauth2:
-      resourceserver:
-        jwt:
-          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8081/realms/trading}
-          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8081/realms/trading/protocol/openid-connect/certs}
-
 
   flyway:
     locations: classpath:database/migration
@@ -29,8 +18,8 @@ spring:
 
 ibkr:
   host: ${IBKR_HOST}
-  paper-port: ${IBKR_PAPER_PORT:4002}
-  live-port: ${IBKR_LIVE_PORT:4001}
+  paper-port: ${IBKR_PAPER_PORT}
+  live-port: ${IBKR_LIVE_PORT}
 
 finnhub:
   apiKey: ${FINNHUB_API_KEY}

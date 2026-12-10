@@ -84,65 +84,15 @@ services:
       restart: unless-stopped
 
       env_file:
-        - ../.env.dev
+        - ../trading-core/.env.dev
 
       volumes:
         - ibkr-settings:/home/ibgateway/tws_settings
 
       ports:
-        - "127.0.0.1:4002:4004"
-
-    backend:
-      container_name: trading-core
-
-      build:
-        context: ..
-        dockerfile: trading-core/Dockerfile
-
-      restart: unless-stopped
-
-      env_file:
-        - ../.env.dev
-
-      volumes:
-        - trading-logs:/app/logs
-
-      logging:
-        driver: json-file
-        options:
-          max-size: ${LOG_MAX_SIZE}
-          max-file: ${LOG_MAX_FILE}
-
-      ports:
-        - "8080:8080"
-
-      depends_on:
-        trading-db:
-          condition: service_healthy
-        ib-gateway:
-          condition: service_started
-
-    frontend:
-      container_name: trading-frontend
-      build:
-        context: ../trading-frontend/
-        dockerfile: Dockerfile
-
-      pull_policy: build
-
-      ports:
-        - "5173:80"
-
-      restart: unless-stopped
-
-      depends_on:
-        keycloak:
-          condition: service_started
-        backend:
-          condition: service_started
+        - "127.0.0.1:4001:4002"
 
 volumes:
   keycloak-db-data:
   trading-db-data:
-  trading-logs:
   ibkr-settings:
