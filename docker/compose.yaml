@@ -77,19 +77,22 @@ services:
         timeout: 5s
         retries: 3
 
-#    frontend:
-#      container_name: trading-frontend
-#      build:
-#        context: ../trading-frontend/
-#        dockerfile: Dockerfile
-#
-#      pull_policy: build
-#
-#      ports:
-#        - "5173:5173"
-#
-#      restart: unless-stopped
+    ib-gateway:
+      image: ghcr.io/gnzsnz/ib-gateway:stable
+      container_name: ib-gateway
+
+      restart: unless-stopped
+
+      env_file:
+        - ../trading-core/.env.dev
+
+      volumes:
+        - ibkr-settings:/home/ibgateway/tws_settings
+
+      ports:
+        - "127.0.0.1:4002:4004"
 
 volumes:
   keycloak-db-data:
   trading-db-data:
+  ibkr-settings:

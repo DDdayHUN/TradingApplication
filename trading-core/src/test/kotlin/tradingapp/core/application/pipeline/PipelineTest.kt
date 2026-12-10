@@ -8,7 +8,9 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import tradingapp.core.application.service.infrastructure.broker.ibkr.InteractiveBrokersService
 import tradingapp.core.application.service.infrastructure.broker.ibkr.client.InteractiveBrokersSessionManager
+import tradingapp.core.application.service.infrastructure.broker.ibkr.order.InteractiveBrokersOrder
 import tradingapp.core.application.service.infrastructure.broker.ibkr.order.InteractiveBrokersOrderHandlerService
+import tradingapp.core.application.service.infrastructure.broker.ibkr.order.InteractiveBrokersOrderHandlerService.OrderEvent
 import tradingapp.core.application.service.user.User
 import tradingapp.core.config.MockTradingDatabase
 import tradingapp.core.data.infrastructure.broker.ibkr.sql.order.IInteractiveBrokersOrderRepository
@@ -52,7 +54,7 @@ class PipelineTest: MockTradingDatabase() {
     }
 
     @Test
-    fun `buy order should update holdings and capital after fill`(){
+    fun `buy order should update holdings and capital after each fill`(){
         // Arrange
         val fillPrice = 100.0
 
@@ -64,15 +66,77 @@ class PipelineTest: MockTradingDatabase() {
             traderId = trader.id,
             securityIdentifier = trader.securityIdentifier,
             signal = TradingOrder.Signal.Buy(
-                amount = 11
+                amount = 10
             ),
-            atPrice = 123.0,
+            atPrice = 100.0,
             createdAt = Instant.now()
         )
 
         // Act
 
         brokerService.submitOrderForUser(user.id, order)
+
+        orderHandler.handle(
+            orderEvent = OrderEvent.Submitted(user.id, brokerOrderId)
+        )
+
+        // First partial execution: 4 shares at 100
+
+        orderHandler.handle(
+            OrderEvent.Execution(
+                userId = user.id,
+                orderId = brokerOrderId,
+                executionId = "BUY-1",
+                filledQuantity = 4,
+                cumulativeQuantity = 4,
+                fillPrice = 100.0,
+                averageFillPrice = 100.0
+            )
+        )
+
+        // Assert first execution
+
+        val partiallyUpdatedTrader = traderRepository
+            .getById(trader.id).getOrThrow().toDomain()
+
+        val partiallyFilledOrder = ibkrOrderRepository
+            .getByIbkrOrderId(user.id, brokerOrderId).getOrThrow()
+
+        assertEquals(19600.0, partiallyUpdatedTrader.availableCapital)
+        assertEquals(4, partiallyUpdatedTrader.holdings.size)
+
+        assertEquals("4", partiallyFilledOrder.filledQuantity)
+        assertEquals(InteractiveBrokersOrder.Status.SUBMITTED, partiallyFilledOrder.status)
+
+
+        // Second execution: 6 shares at 120
+
+        orderHandler.handle(
+            OrderEvent.Execution(
+                userId = user.id,
+                orderId = brokerOrderId,
+                executionId = "BUY-2",
+                filledQuantity = 6,
+                cumulativeQuantity = 10,
+                fillPrice = 120.0,
+                averageFillPrice = 112.0
+            )
+        )
+
+        // Assert final execution
+
+        val updatedTrader = traderRepository
+            .getById(trader.id).getOrThrow().toDomain()
+
+        val filledOrder = ibkrOrderRepository
+            .getByIbkrOrderId(user.id, brokerOrderId).getOrThrow()
+
+        assertEquals(18880.0, updatedTrader.availableCapital)
+        assertEquals(5, updatedTrader.holdings.size)
+
+        assertEquals("10", filledOrder.filledQuantity)
+        assertEquals(112.0, filledOrder.averageFillPrice)
+        assertEquals(InteractiveBrokersOrder.Status.FILLED, filledOrder.status)
 
         // Verify
 
@@ -81,100 +145,109 @@ class PipelineTest: MockTradingDatabase() {
             any(),
             argThat {
                 action().toString() == "BUY" &&
-                        totalQuantity().toString().toDouble() == 11.0
+                        totalQuantity().toString().toDouble() == 10.0
             }
         )
-
-        // Simulate Response
-
-        orderHandler.handle(
-            InteractiveBrokersOrderHandlerService.OrderEvent.Submitted(
-                user.id,
-                brokerOrderId
-            )
-        )
-
-        orderHandler.handle(
-            InteractiveBrokersOrderHandlerService.OrderEvent.Filled(
-                userId = user.id,
-                orderId = brokerOrderId,
-                filled = "11",
-                averageFillPrice = fillPrice
-            )
-        )
-
-        // Assert
-
-        val updatedTrader = traderRepository.getById(trader.id).getOrThrow().toDomain()
-
-        assertEquals(18900.0, updatedTrader.availableCapital)
-        assertEquals(4, updatedTrader.holdings.size)
     }
 
     @Test
-    fun `sell order should update holdings and capital after fill`(){
+    fun `sell order should update holdings and capital after each partial fill`() {
         // Arrange
-        val fillPrice = 100.0
 
         val client = sessionManager.getClientSession(user.id)
 
         whenever(client.reserveOrderId()).thenReturn(brokerOrderId)
-
-        val holding1 = trader.holdings.first { holding -> holding.id == holding1Id }
-        val holding2 = trader.holdings.first { holding -> holding.id == holding2Id }
 
         val order = TradingOrder(
             traderId = trader.id,
             securityIdentifier = trader.securityIdentifier,
             signal = TradingOrder.Signal.Sell(
                 sellHoldings = setOf(
-                    SellSecurityHolding(holding1Id, 5, fillAmount = 0)
+                    SellSecurityHolding(
+                        securityHoldingId = holding1Id,
+                        sellAmount = 5,
+                        fillAmount = 0
+                    )
                 )
             ),
-            atPrice = 159.0,
+            atPrice = 100.0,
             createdAt = Instant.now()
         )
 
-        //Act
+        // Act
 
         brokerService.submitOrderForUser(user.id, order)
 
-
-        // Verify the order sent to IBKR
-
-        verify(client).placeOrder(
-            eq(brokerOrderId),
-            any(),
-            argThat {
-                action().toString() == "SELL" &&
-                        totalQuantity().toString().toDouble() == 5.0
-            }
+        orderHandler.handle(
+            OrderEvent.Submitted(user.id, brokerOrderId)
         )
 
-
-        // Simulate Response
-
-        orderHandler.handle(
-            InteractiveBrokersOrderHandlerService.OrderEvent.Submitted(
-                user.id,
-                brokerOrderId
-            )
-        )
+        // First partial execution: 2 shares at 100
 
         orderHandler.handle(
-            InteractiveBrokersOrderHandlerService.OrderEvent.Filled(
+            OrderEvent.Execution(
                 userId = user.id,
                 orderId = brokerOrderId,
-                filled = "5",
-                averageFillPrice = fillPrice
+                executionId = "SELL-1",
+                filledQuantity = 2,
+                cumulativeQuantity = 2,
+                fillPrice = 100.0,
+                averageFillPrice = 100.0
             )
         )
 
-        // Assert
+        // Assert first execution
 
-        val updatedTrader = traderRepository.getById(trader.id).getOrThrow().toDomain()
+        val partiallyUpdatedTrader = traderRepository
+            .getById(trader.id).getOrThrow().toDomain()
 
-        assertEquals(20500.0, updatedTrader.availableCapital, 0.0001)
+        val partiallyFilledOrder = ibkrOrderRepository
+            .getByIbkrOrderId(user.id, brokerOrderId).getOrThrow()
+
+        assertEquals(20200.0, partiallyUpdatedTrader.availableCapital)
+        assertEquals(3, partiallyUpdatedTrader.holdings.size)
+
+        assertEquals(
+            3,
+            partiallyUpdatedTrader.holdings
+                .first { it.id == holding1Id }.amount
+        )
+
+        assertEquals("2", partiallyFilledOrder.filledQuantity)
+        assertEquals(InteractiveBrokersOrder.Status.SUBMITTED, partiallyFilledOrder.status)
+
+        // Second execution: 3 shares at 120
+
+        orderHandler.handle(
+            OrderEvent.Execution(
+                userId = user.id,
+                orderId = brokerOrderId,
+                executionId = "SELL-2",
+                filledQuantity = 3,
+                cumulativeQuantity = 5,
+                fillPrice = 120.0,
+                averageFillPrice = 112.0
+            )
+        )
+
+        // Assert final execution
+
+        val updatedTrader = traderRepository
+            .getById(trader.id).getOrThrow().toDomain()
+
+        val filledOrder = ibkrOrderRepository
+            .getByIbkrOrderId(user.id, brokerOrderId).getOrThrow()
+
+        assertEquals(20560.0, updatedTrader.availableCapital)
         assertEquals(2, updatedTrader.holdings.size)
+
+        assertEquals(
+            false,
+            updatedTrader.holdings.any { it.id == holding1Id }
+        )
+
+        assertEquals("5", filledOrder.filledQuantity)
+        assertEquals(112.0, filledOrder.averageFillPrice)
+        assertEquals(InteractiveBrokersOrder.Status.FILLED, filledOrder.status)
     }
 }

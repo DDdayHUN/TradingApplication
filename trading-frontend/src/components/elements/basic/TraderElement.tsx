@@ -110,11 +110,11 @@ export default function TraderElement({ item }: TraderElementProps): ReactElemen
                         rounded-lg
                     ">
 
-                        <table className="w-full text-sm">
+                        <table className="w-full text-sm border-b border-teal">
 
                             <thead className="
                                 sticky top-0
-                                bg-gray-800 text-gray-400
+                                bg-teal text-gray-400
                             ">
                             <tr>
                                 <th className="text-left p-3 font-medium">

@@ -1,0 +1,10 @@
+spring:
+  config:
+    import: "optional:file:./trading-core/.env.dev[.properties]"
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8081/realms/trading
+          jwk-set-uri: http://localhost:8081/realms/trading/protocol/openid-connect/certs

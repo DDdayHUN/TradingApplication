@@ -1,6 +1,7 @@
 package tradingapp.core.application.service.infrastructure.broker.ibkr
 
 import kotlinx.coroutines.*
+import org.springframework.context.annotation.Profile
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
 import tradingapp.core.application.logging.logger
@@ -28,6 +29,7 @@ import kotlin.time.Instant
 //===========================================================//
 
 @Component
+@Profile("dev")
 class InteractiveBrokersTest(
     private val orderService: InteractiveBrokersService,
     private val traderService: ITraderService,
@@ -227,7 +229,7 @@ class InteractiveBrokersTest(
                 evaluationStartYear = startDate,
                 evaluationEndYear = endDate,
                 windowStepYears = evaluationWindowStepYears
-            ).runEvaluationOnAll().getBestList(10)
+            ).runEvaluationOnAll().getBestList(3)
 
             val user = userRepository.getById(userId).getOrThrow().toDomain()
             val portfolio = user.portfolio
@@ -238,7 +240,7 @@ class InteractiveBrokersTest(
             notTradedGoodSecurities.forEach { security ->
                 val trader = Trader(
                     securityIdentifier = security,
-                    allocatedCapital = 20000.0,
+                    allocatedCapital = 1500.0,
                     algorithm = TradingAlgorithm.create(
                         type = TradingAlgorithm.Type.TACPP46,
                         history = provider.getBySecurityIdentifier(security).getOrThrow()

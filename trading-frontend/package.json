@@ -10,7 +10,6 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@rive-app/react-canvas": "^4.41.0",
     "@tailwindcss/vite": "^4.3.2",
     "keycloak-js": "^26.2.4",
     "react": "^19.2.7",
