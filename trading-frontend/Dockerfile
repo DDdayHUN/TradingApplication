@@ -15,7 +15,8 @@ RUN --mount=type=cache,target=/root/.npm \
 
 COPY . .
 
-RUN npm run build
+ARG BUILD_MODE=staging
+RUN npm run build -- --mode ${BUILD_MODE}
 
 ###################################################
 # Runtime

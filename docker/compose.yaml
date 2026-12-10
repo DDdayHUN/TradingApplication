@@ -1,9 +1,6 @@
-name: trading
-
 services:
     keycloak-db:
         image: postgres:17-alpine
-        container_name: keycloak-db
         restart: unless-stopped
 
         environment:
@@ -26,7 +23,6 @@ services:
 
     keycloak:
         image: quay.io/keycloak/keycloak:26.7.0
-        container_name: keycloak
         restart: unless-stopped
 
         command:
@@ -42,8 +38,10 @@ services:
           KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME}
           KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
 
+          KC_HEALTH_ENABLED: "true"
+
         ports:
-          - "8081:8080"
+          - "${KEYCLOAK_HOST_PORT}:8080"
 
         volumes:
           - ./keycloak/realms:/opt/keycloak/data/import
@@ -52,9 +50,21 @@ services:
           keycloak-db:
             condition: service_healthy
 
+        healthcheck:
+          test:
+            [
+              "CMD",
+              "bash",
+              "-c",
+              "{ printf 'HEAD /health/ready HTTP/1.0\r\n\r\n' >&0; grep 'HTTP/1.0 200'; } 0<>/dev/tcp/localhost/9000"
+            ]
+          interval: 5s
+          timeout: 5s
+          retries: 20
+          start_period: 30s
+
     trading-db:
       image: postgres:17-alpine
-      container_name: trading-db
       restart: unless-stopped
       environment:
         POSTGRES_DB: ${TRADING_DB_NAME}
@@ -65,7 +75,7 @@ services:
         - trading-db-data:/var/lib/postgresql/data
 
       ports:
-        - "5432:5432"
+        - "127.0.0.1:${TRADING_DB_HOST_PORT}:5432"
 
       healthcheck:
         test:
@@ -79,8 +89,6 @@ services:
 
     ib-gateway:
       image: ghcr.io/gnzsnz/ib-gateway:stable
-      container_name: ib-gateway
-
       restart: unless-stopped
 
       env_file:
@@ -90,7 +98,8 @@ services:
         - ibkr-settings:/home/ibgateway/tws_settings
 
       ports:
-        - "127.0.0.1:4002:4004"
+        - "127.0.0.1:${IBKR_LIVE_HOST_PORT}:4003"
+        - "127.0.0.1:${IBKR_PAPER_HOST_PORT}:4004"
 
 volumes:
   keycloak-db-data:

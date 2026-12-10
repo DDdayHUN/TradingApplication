@@ -47,7 +47,8 @@ class SecurityConfig {
         val configuration = CorsConfiguration()
 
         configuration.allowedOrigins = listOf(
-            "http://localhost:5173"
+            "http://localhost:5173",
+            "http://localhost:5174"
         )
 
         configuration.allowedMethods = listOf(

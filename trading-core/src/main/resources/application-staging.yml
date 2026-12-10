@@ -6,5 +6,5 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: http://localhost:8081/realms/trading
+          issuer-uri: http://localhost:8082/realms/trading
           jwk-set-uri: http://keycloak:8080/realms/trading/protocol/openid-connect/certs
