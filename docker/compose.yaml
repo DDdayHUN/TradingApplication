@@ -90,7 +90,7 @@ services:
         - ibkr-settings:/home/ibgateway/tws_settings
 
       ports:
-        - "127.0.0.1:4003:4004"
+        - "127.0.0.1:4002:4004"
 
 volumes:
   keycloak-db-data:
