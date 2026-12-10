@@ -229,7 +229,7 @@ class InteractiveBrokersTest(
                 evaluationStartYear = startDate,
                 evaluationEndYear = endDate,
                 windowStepYears = evaluationWindowStepYears
-            ).runEvaluationOnAll().getBestList(10)
+            ).runEvaluationOnAll().getBestList(3)
 
             val user = userRepository.getById(userId).getOrThrow().toDomain()
             val portfolio = user.portfolio
@@ -240,7 +240,7 @@ class InteractiveBrokersTest(
             notTradedGoodSecurities.forEach { security ->
                 val trader = Trader(
                     securityIdentifier = security,
-                    allocatedCapital = 20000.0,
+                    allocatedCapital = 1500.0,
                     algorithm = TradingAlgorithm.create(
                         type = TradingAlgorithm.Type.TACPP46,
                         history = provider.getBySecurityIdentifier(security).getOrThrow()

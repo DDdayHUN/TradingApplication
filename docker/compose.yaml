@@ -84,7 +84,7 @@ services:
       restart: unless-stopped
 
       env_file:
-        - ../.env.prod
+        - ../.env.dev
 
       volumes:
         - ibkr-settings:/home/ibgateway/tws_settings
@@ -102,7 +102,7 @@ services:
       restart: unless-stopped
 
       env_file:
-        - ../.env.prod
+        - ../.env.dev
 
       volumes:
         - trading-logs:/app/logs

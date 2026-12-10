@@ -1,3 +1,3 @@
 spring:
   config:
-    import: "optional:file:./.env.dev[.properties]"
+    import: "file:./.env.dev[.properties]"
