@@ -7,4 +7,4 @@ spring:
       resourceserver:
         jwt:
           issuer-uri: http://localhost:8081/realms/trading
-          jwk-set-uri: http://localhost:8080/realms/trading/protocol/openid-connect/certs
+          jwk-set-uri: http://localhost:8081/realms/trading/protocol/openid-connect/certs

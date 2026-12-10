@@ -38,7 +38,6 @@ COPY --from=build /build/extracted/dependencies/ ./
 COPY --from=build /build/extracted/spring-boot-loader/ ./
 COPY --from=build /build/extracted/snapshot-dependencies/ ./
 COPY --from=build /build/extracted/application/ ./
-COPY --from=build /build/trading-core/src/main/resources/backtest/ /app/resources/backtest/
 
 USER spring
 

@@ -14,22 +14,10 @@ internal object YahooHistoricalMarketDataRepository : HistoricalMarketDataProvid
     // Private Field(s)
 
     private val s_RootDir = run {
-        val externalPath = System.getenv("YAHOO_HISTORICAL_DATA_PATH")
+        val resource = javaClass.getResource("/backtest/yahoo/us")
+            ?: error("Resource directory '/backtest/yahoo/' not found")
 
-        val directory = if (!externalPath.isNullOrBlank()) {
-            File(externalPath)
-        } else {
-            val resource = javaClass.getResource("/backtest/yahoo/us")
-                ?: error("Yahoo historical data directory not found")
-
-            File(resource.toURI())
-        }
-
-        require(directory.isDirectory) {
-            "Invalid historical data directory: ${directory.absolutePath}"
-        }
-
-        directory
+        File(resource.toURI())
     }
 
     // TODO : Better than previous one, but i believe this can still be better.

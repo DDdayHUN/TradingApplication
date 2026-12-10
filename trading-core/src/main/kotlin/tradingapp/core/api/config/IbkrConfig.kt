@@ -6,9 +6,9 @@ import org.springframework.context.annotation.Configuration
 @ConfigurationProperties(prefix = "ibkr")
 data class IbkrConfig(
     val host: String,
-    val paperPort: Int = 4002,
-    val livePort: Int = 4001
-){
+    val paperPort: Int,
+    val livePort: Int
+) {
     fun resolvePort(port: Int): Int {
         return when (port) {
             4001 -> livePort

@@ -31,7 +31,12 @@ foreach ($arg in $args) {
             }
             elseif ($withIBKR) {
                 Write-Host "Starting development containers with IBKR..." -ForegroundColor Cyan
-                docker compose $envDev $composeDev up -d trading-db keycloak-db keycloak ib-gateway
+                & {
+                    $env:IBKR_HOST="localhost"
+                    $env:IBKR_PAPER_PORT = "4004"
+                    $env:IBKR_LIVE_PORT = "4003"
+                    docker compose $envDev $composeDev up -d trading-db keycloak-db keycloak ib-gateway
+                }
             }
             else {
                 Write-Host "Starting development containers..." -ForegroundColor Cyan
