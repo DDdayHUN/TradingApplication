@@ -42,13 +42,13 @@ foreach($arg in $args) {
         }
 
         "--EXPORT_KEYCLOAK_REALM" {
-            Write-Host "Stopping keycloak container..."
+            Write-Host "Stopping staging keycloak container..."
             docker compose $env $compose stop keycloak
 
-            Write-Host "Exporting realm..."
+            Write-Host "Exporting staging realm..."
             docker compose $env $compose run --rm keycloak export --realm trading --dir /opt/keycloak/data/import
 
-            Write-Host "Restarting keycloak conatiner..."
+            Write-Host "Restarting staging keycloak conatiner..."
             docker compose $env $compose up -d keycloak
         }
     }
