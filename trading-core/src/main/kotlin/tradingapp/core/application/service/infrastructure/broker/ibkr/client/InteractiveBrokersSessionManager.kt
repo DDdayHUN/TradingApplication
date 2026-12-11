@@ -3,7 +3,7 @@ package tradingapp.core.application.service.infrastructure.broker.ibkr.client
 import jakarta.annotation.PreDestroy
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import tradingapp.core.api.config.IbkrConfig
+import tradingapp.core.application.config.InteractiveBrokersGatewayConfig
 import tradingapp.core.application.logging.logger
 import tradingapp.core.application.service.infrastructure.broker.ibkr.order.InteractiveBrokersOrderHandlerService
 import tradingapp.core.data.infrastructure.broker.ibkr.sql.user.IInteractiveBrokersUserRepository
@@ -25,7 +25,7 @@ class InteractiveBrokersSessionManager(
     private val ibkrOrderHandlerService: InteractiveBrokersOrderHandlerService,
     private val ibkrUserRepository: IInteractiveBrokersUserRepository,
     private val userRepository: IUserRepository,
-    private val config: IbkrConfig,
+    private val config: InteractiveBrokersGatewayConfig,
 ) {
     //===========================================================//
     //===========================================================//
