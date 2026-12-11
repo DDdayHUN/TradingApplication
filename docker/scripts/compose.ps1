@@ -4,9 +4,6 @@
 
 Import-Module (Join-Path $PSScriptRoot "composeModule.psm1") -Force
 
-# TODO : Add this later somewhere, for setup. Also docker desktop needs to be running for this command.
-# docker compose run --rm --no-deps --user root --entrypoint chown ib-gateway -R 1000:1000 /home/ibgateway/tws_settings
-
 # ============================================================================= #
 # ============================================================================= #
 

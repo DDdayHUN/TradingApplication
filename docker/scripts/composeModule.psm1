@@ -21,14 +21,14 @@ function InvokeValidateArgs {
         [switch]$AllowEmptyArgs
     )
 
-    if(-not $AllowEmptyArgs) {
-        if($args.Count -le 0) {
-            throw "Args is empty."
-        }
-    }
-
     # We joint them so we get from: "arg1", "arg2" ==>> "'arg1', 'arg2'"
     $allowedArgsAsFormattedString = ($AllowedArgs | ForEach-Object { "'$_'" }) -join ", "
+
+    if(-not $AllowEmptyArgs) {
+        if($args.Count -le 0) {
+            throw "Invalid argument provided: '$arg'. Expected: $allowedArgsAsFormattedString"
+        }
+    }
 
     # Validate
     $errorLines = [System.Collections.Generic.List[string]]::new()
@@ -39,6 +39,7 @@ function InvokeValidateArgs {
             $errorState = $true
         }
     }
+
     if($errorState) {
         $errorMsg = $errorLines -join "`n"
         throw $errorMsg
