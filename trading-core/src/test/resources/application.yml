@@ -24,7 +24,7 @@ spring:
     virtual:
       enabled: true
 
-ibkr:
+ibkr-gateway:
   host: ${IBKR_HOST}
   paper-port: ${IBKR_PAPER_PORT}
   live-port: ${IBKR_LIVE_PORT}

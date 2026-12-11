@@ -1,10 +1,10 @@
-package tradingapp.core.api.config
+package tradingapp.core.application.config
 
 import org.springframework.boot.context.properties.ConfigurationProperties
 import org.springframework.context.annotation.Configuration
 
-@ConfigurationProperties(prefix = "ibkr")
-data class IbkrConfig(
+@ConfigurationProperties(prefix = "ibkr-gateway")
+data class InteractiveBrokersGatewayConfig(
     val host: String,
     val paperPort: Int,
     val livePort: Int
@@ -21,4 +21,4 @@ data class IbkrConfig(
 }
 
 @Configuration
-class IbkrConfiguration
+class InteractiveBrokersGatewayConfiguration
