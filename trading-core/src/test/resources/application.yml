@@ -1,4 +1,7 @@
 spring:
+  config:
+    import: "file:./.env.dev[.properties]"
+
   main:
     banner-mode: off
 
@@ -23,6 +26,8 @@ spring:
 
 ibkr:
   host: ${IBKR_HOST}
+  paper-port: ${IBKR_PAPER_PORT}
+  live-port: ${IBKR_LIVE_PORT}
 
 finnhub:
   apiKey: ${FINNHUB_API_KEY}
