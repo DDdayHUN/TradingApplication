@@ -9,9 +9,9 @@ Import-Module (Join-Path $PSScriptRoot "composeModule.psm1") -Force
 # ============================================================================= #
 
 $env = @("--env-file", ".\trading-core\.env.dev")
-$compose = $composeBase
+$compose = @("-p", "trading-dev") + $composeBase
 
-$allowedArgs = @("--CLEAN_TRADING_DB", "--DOWN", "--UP", "--UP-WITHOUT-IBKR", "--EXPORT_KEYCLOAK_REALM")
+$allowedArgs = @("--CLEAN_TRADING_DB", "--DOWN", "--UP", "--UP_WITHOUT_IBKR", "--EXPORT_KEYCLOAK_REALM", "--INIT_IBKR", "--CLEAN_KEYCLOAK_DB")
 
 # ============================================================================= #
 # ============================================================================= #
@@ -26,9 +26,19 @@ catch {
 
 foreach($arg in $args) {
     switch ($arg) {
+        "--INIT_IBKR" {
+            Write-Host "Initializing IB Gateway volume permissions..." -ForegroundColor Cyan
+            docker compose $env $compose run --rm --no-deps --user root --entrypoint chown ib-gateway -R 1000:1000 /home/ibgateway/tws_settings
+        }
+
         "--CLEAN_TRADING_DB" {
             Write-Host "Removing developer trading-db volume..." -ForegroundColor Yellow
             docker compose $env $compose down -v trading-db
+        }
+
+        "--CLEAN_KEYCLOAK_DB" {
+            Write-Host "Removing developer keycloak-db volume..." -ForegroundColor Yellow
+            docker compose $env $compose down -v keycloak-db
         }
 
         "--DOWN" {
@@ -38,15 +48,10 @@ foreach($arg in $args) {
 
         "--UP" {
             Write-Host "Starting development containers with IBKR..." -ForegroundColor Cyan
-            & {
-                $env:IBKR_HOST="localhost"
-                $env:IBKR_PAPER_PORT = "4004"
-                $env:IBKR_LIVE_PORT = "4003"
-                docker compose $env $compose up -d trading-db keycloak-db keycloak ib-gateway
-            }
+            docker compose $env $compose up -d trading-db keycloak-db keycloak ib-gateway
         }
 
-        "--UP-WITHOUT-IBKR" {
+        "--UP_WITHOUT_IBKR" {
             Write-Host "Starting development containers without IBKR..." -ForegroundColor Cyan
             docker compose $env $compose up -d trading-db keycloak-db keycloak
         }

@@ -30,5 +30,6 @@ switch ($firstArg) {
     }
 }
 
-$restArgs = if($args.Count -gt 1) { $args[1..($args.Count - 1)] } else { @() }
-& $delegateToScript $restArgs
+$restArgs = @($args | Select-Object -Skip 1)
+
+& $delegateToScript @restArgs

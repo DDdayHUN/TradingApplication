@@ -9,9 +9,9 @@ Import-Module (Join-Path $PSScriptRoot "composeModule.psm1") -Force
 # ============================================================================= #
 
 $env = @("--env-file", ".\trading-core\.env.staging")
-$compose = $composeBase + @("-f", "./docker/compose-staging.yaml")
+$compose = @("-p", "trading-staging") + $composeBase + @("-f", "./docker/compose-staging.yaml")
 
-$allowedArgs = @("--CLEAN_TRADING_DB", "--DOWN", "--UP", "--EXPORT_KEYCLOAK_REALM")
+$allowedArgs = @("--CLEAN_TRADING_DB", "--DOWN", "--UP", "--EXPORT_KEYCLOAK_REALM", "--INIT_IBKR", "--CLEAN_KEYCLOAK_DB")
 
 # ============================================================================= #
 # ============================================================================= #
@@ -26,9 +26,19 @@ catch {
 
 foreach($arg in $args) {
     switch ($arg) {
+        "--INIT_IBKR" {
+            Write-Host "Initializing IB Gateway volume permissions..." -ForegroundColor Cyan
+            docker compose $env $compose run --rm --no-deps --user root --entrypoint chown ib-gateway -R 1000:1000 /home/ibgateway/tws_settings
+        }
+
         "--CLEAN_TRADING_DB" {
             Write-Host "Removing staging trading-db volume..." -ForegroundColor Yellow
             docker compose $env $compose down -v trading-db
+        }
+
+        "--CLEAN_KEYCLOAK_DB" {
+            Write-Host "Removing staging keycloak volume..." -ForegroundColor Yellow
+            docker compose $env $compose down -v keycloak
         }
 
         "--DOWN" {
