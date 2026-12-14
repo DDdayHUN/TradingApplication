@@ -35,7 +35,7 @@ class InteractiveBrokersSessionManager(
 
     private val m_Logger = logger<InteractiveBrokersSessionManager>()
 
-    private val m_Sessions = ConcurrentHashMap<UUID, InteractiveBrokersClientSession>()
+    private val m_Sessions = ConcurrentHashMap<UUID, InteractiveBrokersClient>()
     private val m_UserLocks = Array(HASH_ARRAY_SIZE) { ReentrantLock() }
     private val m_SessionManagerLock = ReentrantReadWriteLock()
 
@@ -65,7 +65,7 @@ class InteractiveBrokersSessionManager(
                         ).getOrThrow()
                     }
 
-                    val clientSession = InteractiveBrokersClientSession(
+                    val clientSession = InteractiveBrokersClient(
                         userId = userId,
                         clientId = ibkrUserEntity.clientId,
                         host = config.host,
@@ -84,7 +84,7 @@ class InteractiveBrokersSessionManager(
 
     //===========================================================//
 
-    fun getClientSession(userId: UUID): InteractiveBrokersClientSession {
+    fun getClientSession(userId: UUID): InteractiveBrokersClient {
         m_SessionManagerLock.read {
             throwIfShuttingDown()
             val mutex = getLockFor(userId)

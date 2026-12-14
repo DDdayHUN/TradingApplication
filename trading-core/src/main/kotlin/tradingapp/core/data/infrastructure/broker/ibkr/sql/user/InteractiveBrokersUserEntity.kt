@@ -1,6 +1,7 @@
 package tradingapp.core.data.infrastructure.broker.ibkr.sql.user
 
 import jakarta.persistence.*
+import tradingapp.core.application.service.infrastructure.broker.ibkr.InteractiveBrokersUser
 import tradingapp.core.data.repository.user.sql.UserEntity
 import java.util.*
 
@@ -16,6 +17,13 @@ class InteractiveBrokersUserEntity(
     @JoinColumn(name = "id", nullable = false, updatable = false)
     var user: UserEntity,
 
-    @Column(name = "client_id", nullable = false, updatable = false)
-    var clientId: Int
+    @Column(name = "account_id", nullable = false, updatable = false)
+    var accountId: String
 )
+
+fun InteractiveBrokersUserEntity.toDomain(): InteractiveBrokersUser {
+    return InteractiveBrokersUser(
+        userId = user.id,
+        accountId = accountId,
+    )
+}

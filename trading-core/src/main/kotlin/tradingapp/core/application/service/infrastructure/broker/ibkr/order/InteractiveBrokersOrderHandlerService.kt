@@ -22,7 +22,6 @@ class InteractiveBrokersOrderHandlerService(
     private val traderService: ITraderService,
     private val ibkrOrderRepository: IInteractiveBrokersOrderRepository
 ) {
-    // TODO : Redo this class's event handlers, because they are half implemented.
     //===========================================================//
     //===========================================================//
     // Private Field(s)
