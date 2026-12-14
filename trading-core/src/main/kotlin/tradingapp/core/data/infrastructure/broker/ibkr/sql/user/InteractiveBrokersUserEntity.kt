@@ -1,7 +1,7 @@
 package tradingapp.core.data.infrastructure.broker.ibkr.sql.user
 
 import jakarta.persistence.*
-import tradingapp.core.application.service.infrastructure.broker.ibkr.InteractiveBrokersUser
+import tradingapp.core.application.service.infrastructure.broker.ibkr.account.InteractiveBrokersUser
 import tradingapp.core.data.repository.user.sql.UserEntity
 import java.util.*
 

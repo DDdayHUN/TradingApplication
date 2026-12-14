@@ -3,15 +3,18 @@ package tradingapp.core.application.service.infrastructure.broker.ibkr.order
 import org.springframework.stereotype.Component
 import org.springframework.transaction.annotation.Transactional
 import tradingapp.core.application.logging.logger
+import tradingapp.core.application.service.infrastructure.broker.ibkr.order.InteractiveBrokersOrder.Status
 import tradingapp.core.application.service.trader.ITraderService
 import tradingapp.core.data.infrastructure.broker.ibkr.sql.order.IInteractiveBrokersOrderRepository
 import tradingapp.core.data.infrastructure.broker.ibkr.sql.order.InteractiveBrokersOrderEntity
+import tradingapp.core.data.infrastructure.broker.ibkr.sql.order.toEntity
+import tradingapp.core.data.repository.order.ITradingOrderRepository
 import tradingapp.core.data.repository.order.sql.TradingOrderEntity
+import tradingapp.core.data.repository.order.sql.toEntity
 import tradingapp.core.data.repository.security.toDomain
 import tradingapp.core.data.repository.trader.sql.toDomain
 import tradingapp.core.domain.trader.SellSecurityHolding
-import  tradingapp.core.application.service.infrastructure.broker.ibkr.order.InteractiveBrokersOrder.Status
-import java.math.BigDecimal
+import tradingapp.core.domain.trader.TradingOrder
 import java.util.*
 
 //===========================================================//
@@ -20,6 +23,7 @@ import java.util.*
 @Component
 class InteractiveBrokersOrderHandlerService(
     private val traderService: ITraderService,
+    private val tradingOrderRepository: ITradingOrderRepository,
     private val ibkrOrderRepository: IInteractiveBrokersOrderRepository
 ) {
     //===========================================================//
@@ -31,6 +35,40 @@ class InteractiveBrokersOrderHandlerService(
     //===========================================================//
     //===========================================================//
     // Public Method(s)
+
+    @Transactional
+    override fun submitOrderForUser(userId: UUID, order: TradingOrder) {
+        val userEntity = userRepository.getById(userId).getOrThrow()
+        val traderEntity = traderRepository.getById(order.traderId).getOrThrow()
+
+        if (userEntity.portfolio.traders.none { it.id == traderEntity.id }) {
+            throw IllegalArgumentException("Trader not found for user with ID: ${userEntity.id}")
+        }
+
+        val ibkrOrder = order.toInteractiveBrokersOrder(reserveOrderId(userId))
+
+        val orderEntity = tradingOrderRepository.save(order.toEntity(traderEntity)).getOrThrow()
+        val ibkrOrderEntity = ibkrOrderRepository.save(ibkrOrder.toEntity(orderEntity)).getOrThrow()
+
+        try {
+            val client = sessionManager.getClientSession(userId)
+            val clientContract = createStockContract(ibkrOrder)
+            val clientOrder = createMarketOrder(ibkrOrder)
+
+            client.placeOrder(
+                orderId = ibkrOrder.brokerOrderId,
+                contract = clientContract,
+                order = clientOrder
+            )
+        }
+        catch(e: Exception) {
+            ibkrOrderEntity.status = Status.CANCELLED
+            ibkrOrderRepository.save(ibkrOrderEntity).getOrThrow()
+            throw e
+        }
+    }
+
+    //===========================================================//
 
     @Transactional
     fun handle(orderEvent: OrderEvent) {
@@ -176,7 +214,7 @@ class InteractiveBrokersOrderHandlerService(
     //===========================================================//
 
     private fun orderPendingCancel(event: OrderEvent.PendingCancel) {
-        val order = ibkrOrderRepository.getByIbkrOrderId(userId = event.userId, ibkrOrderId = event.orderId).getOrThrow()
+        val order = ibkrOrderRepository.getByIbkrOrderId(event.orderId).getOrThrow()
 
         if (!canUpdateStatus(order, Status.PENDING_CANCEL)) return
         updateStatus(order, Status.PENDING_CANCEL)
@@ -211,9 +249,7 @@ class InteractiveBrokersOrderHandlerService(
     // Private Method(s)
 
     private fun getOrder(event: OrderEvent): InteractiveBrokersOrderEntity{
-        return ibkrOrderRepository.getByIbkrOrderId(
-            userId = event.userId,
-            ibkrOrderId = event.orderId
+        return ibkrOrderRepository.getByIbkrOrderId(ibkrOrderId = event.orderId
         ).getOrThrow()
     }
 
@@ -317,20 +353,19 @@ class InteractiveBrokersOrderHandlerService(
     // Helper Class(es)
 
     sealed interface OrderEvent {
-        val userId: UUID
         val orderId: Int
 
-        data class Inactive(override val userId: UUID, override val orderId: Int) : OrderEvent
+        data class Inactive(override val orderId: Int) : OrderEvent
 
-        data class PendingSubmit(override val userId: UUID, override val orderId: Int): OrderEvent
-        data class PreSubmitted(override val userId: UUID, override val orderId: Int): OrderEvent
-        data class Submitted(override val userId: UUID, override val orderId: Int): OrderEvent
+        data class PendingSubmit(override val orderId: Int): OrderEvent
+        data class PreSubmitted(override val orderId: Int): OrderEvent
+        data class Submitted(override val orderId: Int): OrderEvent
 
-        data class Filled(override val userId: UUID, override val orderId: Int, val filled: String, val averageFillPrice: Double): OrderEvent
-        data class Execution(override val userId: UUID, override val orderId: Int, val executionId: String, val filledQuantity: Int, val cumulativeQuantity: Int, val fillPrice: Double,  val averageFillPrice: Double): OrderEvent
+        data class Filled(override val orderId: Int, val filled: String, val averageFillPrice: Double): OrderEvent
+        data class Execution(override val orderId: Int, val executionId: String, val filledQuantity: Int, val cumulativeQuantity: Int, val fillPrice: Double,  val averageFillPrice: Double): OrderEvent
 
-        data class PendingCancel(override val userId: UUID, override val orderId: Int): OrderEvent
-        data class PreCancelled(override val userId: UUID, override val orderId: Int): OrderEvent
-        data class Cancelled(override val userId: UUID, override val orderId: Int): OrderEvent
+        data class PendingCancel(override val orderId: Int): OrderEvent
+        data class PreCancelled(override val orderId: Int): OrderEvent
+        data class Cancelled(override val orderId: Int): OrderEvent
     }
 }

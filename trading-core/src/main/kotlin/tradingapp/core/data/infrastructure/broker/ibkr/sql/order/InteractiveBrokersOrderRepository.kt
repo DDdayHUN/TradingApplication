@@ -27,9 +27,9 @@ class InteractiveBrokersOrderRepository(
 
     //===========================================================//
 
-    override fun getByIbkrOrderId(userId: UUID, ibkrOrderId: Int): Result<InteractiveBrokersOrderEntity> {
+    override fun getByIbkrOrderId(ibkrOrderId: Int): Result<InteractiveBrokersOrderEntity> {
         return runCatching {
-            repository.findByUserIdAndIbkrOrderId(userId, ibkrOrderId)
+            repository.findByIbkrOrderId(ibkrOrderId)
         }
     }
 

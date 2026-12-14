@@ -26,8 +26,7 @@ spring:
 
 ibkr-gateway:
   host: ${IBKR_HOST}
-  paper-port: ${IBKR_PAPER_PORT}
-  live-port: ${IBKR_LIVE_PORT}
+  port: ${IBKR_PORT}
 
 finnhub:
   apiKey: ${FINNHUB_API_KEY}

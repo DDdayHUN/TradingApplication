@@ -64,12 +64,4 @@ class InteractiveBrokersUserRepository(
             repository.deleteAll()
         }
     }
-
-    //===========================================================//
-
-    override fun fetchNextId(): Result<Int> {
-        return runCatching {
-            repository.findLargestClientId() + 1
-        }
-    }
 }

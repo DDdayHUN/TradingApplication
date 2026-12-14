@@ -67,6 +67,7 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
                     throw TimeoutException("IBKR next order id timed out.")
                 }
 
+                m_State = SessionState.ACTIVE
                 m_Logger.info("Successfully established connection with IBKR Gateway for order handler client with ID:{$m_ClientId}")
             }
             catch(e: Exception) {
@@ -119,7 +120,7 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
 
         m_Logger.info(
             "IBKR order submitted to IBKR Gateway for user with: OrderId:{{}}, Symbol:{{}}, Action:{{}}, Quantity:{{}}",
-            orderId,
+            ibkrOrder.brokerOrderId,
             contract.symbol(),
             order.action(),
             order.totalQuantity()
@@ -212,41 +213,41 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
 
         when(message.status) {
             "Inactive" -> {
-                m_OrderHandlerService.handle(InteractiveBrokersOrderHandlerService.OrderEvent.Inactive(userId, message.orderId))
+                m_OrderHandlerService.handle(InteractiveBrokersOrderHandlerService.OrderEvent.Inactive(message.orderId))
             }
             "PendingSubmit" -> {
                 m_OrderHandlerService.handle(
-                    orderEvent = InteractiveBrokersOrderHandlerService.OrderEvent.PendingSubmit(userId, message.orderId)
+                    orderEvent = InteractiveBrokersOrderHandlerService.OrderEvent.PendingSubmit(message.orderId)
                 )
             }
             "PreSubmitted" -> {
                 m_OrderHandlerService.handle(
-                    orderEvent = InteractiveBrokersOrderHandlerService.OrderEvent.PreSubmitted(userId, message.orderId)
+                    orderEvent = InteractiveBrokersOrderHandlerService.OrderEvent.PreSubmitted(message.orderId)
                 )
             }
             "Submitted" -> {
                 m_OrderHandlerService.handle(
-                    orderEvent = InteractiveBrokersOrderHandlerService.OrderEvent.Submitted(userId, message.orderId)
+                    orderEvent = InteractiveBrokersOrderHandlerService.OrderEvent.Submitted(message.orderId)
                 )
             }
             "Filled" -> {
                 m_OrderHandlerService.handle(
-                    orderEvent = InteractiveBrokersOrderHandlerService.OrderEvent.Filled(userId, message.orderId, message.filled, averageFillPrice = message.avgFillPrice)
+                    orderEvent = InteractiveBrokersOrderHandlerService.OrderEvent.Filled(message.orderId, message.filled, averageFillPrice = message.avgFillPrice)
                 )
             }
             "PendingCancel" -> {
                 m_OrderHandlerService.handle(
-                    orderEvent = InteractiveBrokersOrderHandlerService.OrderEvent.PendingCancel(userId, message.orderId)
+                    orderEvent = InteractiveBrokersOrderHandlerService.OrderEvent.PendingCancel(message.orderId)
                 )
             }
             "PreCancelled" -> {
                 m_OrderHandlerService.handle(
-                    orderEvent = InteractiveBrokersOrderHandlerService.OrderEvent.PreCancelled(userId, message.orderId)
+                    orderEvent = InteractiveBrokersOrderHandlerService.OrderEvent.PreCancelled(message.orderId)
                 )
             }
             "Cancelled" -> {
                 m_OrderHandlerService.handle(
-                    orderEvent = InteractiveBrokersOrderHandlerService.OrderEvent.Cancelled(userId, message.orderId)
+                    orderEvent = InteractiveBrokersOrderHandlerService.OrderEvent.Cancelled(message.orderId)
                 )
             }
         }
@@ -296,7 +297,6 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
 
         m_OrderHandlerService.handle(
             orderEvent = InteractiveBrokersOrderHandlerService.OrderEvent.Execution(
-                userId = userId,
                 orderId = execution.orderId,
                 executionId = execution.execId,
                 cumulativeQuantity = execution.cumQty.toBigDecimal().intValueExact(),
@@ -343,7 +343,7 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
     //===========================================================//
     // Constructor(s)
 
-    constructor(clientId: Int, ibkrGateway: InteractiveBrokersGateway, orderHandlerService: InteractiveBrokersOrderHandlerService) : super(clientId, ibkrGateway) {
+    constructor(clientId: Int, ibkrGateway: InteractiveBrokersGatewayService, orderHandlerService: InteractiveBrokersOrderHandlerService) : super(clientId, ibkrGateway) {
         m_OrderHandlerService = orderHandlerService
     }
 }

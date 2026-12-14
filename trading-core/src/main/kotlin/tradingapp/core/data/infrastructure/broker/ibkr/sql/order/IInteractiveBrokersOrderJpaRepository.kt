@@ -21,12 +21,10 @@ interface IInteractiveBrokersOrderJpaRepository : JpaRepository<InteractiveBroke
         """
             SELECT ibkrOrder
             FROM InteractiveBrokersOrderEntity ibkrOrder
-            WHERE ibkrOrder.tradingOrder.trader.portfolio.user.id = :userId
-            AND ibkrOrder.ibkrOrderId = :orderId
+            WHERE ibkrOrder.ibkrOrderId = :orderId
         """
     )
-    fun findByUserIdAndIbkrOrderId(
-        @Param("userId") userId: UUID,
+    fun findByIbkrOrderId(
         @Param("orderId") orderId: Int
     ): InteractiveBrokersOrderEntity
 }

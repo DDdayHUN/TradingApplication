@@ -6,7 +6,6 @@ import org.mockito.Mockito
 import org.mockito.kotlin.*
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.context.bean.override.mockito.MockitoBean
-import tradingapp.core.application.service.infrastructure.broker.ibkr.InteractiveBrokersService
 import tradingapp.core.application.service.infrastructure.broker.ibkr.client.InteractiveBrokersSessionManager
 import tradingapp.core.application.service.infrastructure.broker.ibkr.order.InteractiveBrokersOrder
 import tradingapp.core.application.service.infrastructure.broker.ibkr.order.InteractiveBrokersOrderHandlerService

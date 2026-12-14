@@ -14,5 +14,5 @@ interface IInteractiveBrokersOrderRepository {
     fun deleteAll(): Result<Unit>
 
     fun getAllByUserId(userId: UUID): Result<List<InteractiveBrokersOrderEntity>>
-    fun getByIbkrOrderId(userId: UUID, ibkrOrderId: Int): Result<InteractiveBrokersOrderEntity>
+    fun getByIbkrOrderId(ibkrOrderId: Int): Result<InteractiveBrokersOrderEntity>
 }

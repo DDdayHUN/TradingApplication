@@ -1,7 +1,6 @@
 package tradingapp.core.data.network.ibkr.backtest
 
 import org.springframework.stereotype.Service
-import tradingapp.core.application.service.infrastructure.broker.ibkr.InteractiveBrokersService
 import tradingapp.core.domain.market.security.SecurityIdentifier
 import java.util.*
 import kotlin.time.Instant

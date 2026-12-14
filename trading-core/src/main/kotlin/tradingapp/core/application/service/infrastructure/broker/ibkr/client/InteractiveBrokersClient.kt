@@ -20,7 +20,7 @@ abstract class InteractiveBrokersClient : InteractiveBrokersClientInterfaceWrapp
     // Protected Field(s)
 
     protected val m_ClientId: Int
-    protected val m_IbkrGateway: InteractiveBrokersGateway
+    protected val m_IbkrGateway: InteractiveBrokersGatewayService
 
     protected lateinit var m_Client: EClientSocket
 
@@ -140,7 +140,7 @@ abstract class InteractiveBrokersClient : InteractiveBrokersClientInterfaceWrapp
     //===========================================================//
     // Constructor(s)
 
-    constructor(clientId: Int, ibkrGateway: InteractiveBrokersGateway) {
+    constructor(clientId: Int, ibkrGateway: InteractiveBrokersGatewayService) {
         this.m_ClientId = clientId
         this.m_IbkrGateway = ibkrGateway
     }
