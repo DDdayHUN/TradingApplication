@@ -11,4 +11,6 @@ interface IBrokerService {
 
     fun getAllOrderForUser(userId: UUID): List<TradingOrder>
     fun getAccountSummary(userId: UUID): User.AccountSummary
+
+    fun isActive(): Boolean
 }

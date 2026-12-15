@@ -1,16 +1,12 @@
 import {useEffect, useState} from "react";
-import {connect, isIbkrConnected} from "../api/IbkrApi.ts";
+import {isIbkrConnected} from "../api/IbkrApi.ts";
 
-export default function useIbkrConnection(
-    port: number = 4002
-) {
+export default function useIbkrConnection() {
     // ============================================================
     // Field(s)
     // ============================================================
 
     const [connected, setConnected] = useState<boolean>(false);
-    const [connecting, setConnecting] = useState<boolean>(true);
-    const [error, setError] = useState<number>();
 
     // ============================================================
     // UseEffect(s)
@@ -19,42 +15,19 @@ export default function useIbkrConnection(
     useEffect(() => {
         let active = true;
 
-        const connectIbkr = async () => {
-            setConnecting(true);
-            setError(undefined);
-            try{
-                const isConnected = await isIbkrConnected();
-
-                if(!active) return;
-                if(isConnected){
-                    setConnected(true);
-                    return;
-                }
-
-                const result = await connect({port});
-
-                if(active) setConnected(result);
-            }catch (error){
-                if(!active) return;
-
-                setConnected(false);
-
-                if(error instanceof Response){
-                    setError(error.status);
-                }
-
-                console.error("Ibkr Connection failed",error);
-            }finally{
-                if(active) setConnecting(false);
+        const checkConnection = async () => {
+            const isConnected = await isIbkrConnected();
+            if (active) {
+                setConnected(isConnected);
             }
-        }
+        };
 
-        void connectIbkr();
+        void checkConnection();
 
         return () => {
             active = false;
-        }
-    }, [port]);
+        };
+    }, []);
 
-    return {connected, connecting, error};
+    return {connected};
 }

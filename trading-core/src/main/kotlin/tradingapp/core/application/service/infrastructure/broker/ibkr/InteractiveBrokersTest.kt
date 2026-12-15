@@ -6,9 +6,9 @@ import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
 import tradingapp.core.application.logging.logger
 import tradingapp.core.application.provider.MarketDataProvider
+import tradingapp.core.application.service.infrastructure.broker.ibkr.client.InteractiveBrokersGatewayService
 import tradingapp.core.application.service.trader.ITraderService
 import tradingapp.core.application.tester.TradingAlgorithmEvaluator
-import tradingapp.core.data.network.ibkr.backtest.BacktestDataService
 import tradingapp.core.data.repository.historical_data.HistoricalMarketDataProvider
 import tradingapp.core.data.repository.user.IUserRepository
 import tradingapp.core.data.repository.user.sql.toDomain
@@ -18,8 +18,6 @@ import tradingapp.core.domain.tax.Taxation
 import tradingapp.core.domain.trader.Trader
 import tradingapp.core.domain.trader.TradingOrder
 import java.util.*
-import kotlin.time.Clock
-import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
 //===========================================================//
@@ -31,9 +29,8 @@ import kotlin.time.Instant
 @Component
 @Profile("dev")
 class InteractiveBrokersTest(
-    private val orderService: InteractiveBrokersService,
+    private val brokerService: InteractiveBrokersGatewayService,
     private val traderService: ITraderService,
-    private val backtestDataService: BacktestDataService,
     private val userRepository: IUserRepository,
     private val marketDataProvider: MarketDataProvider,
 ) {
@@ -61,7 +58,7 @@ class InteractiveBrokersTest(
         cron="0 09 12 * * *",
         zone = "Europe/Budapest"
     )
-    fun getFinnhubMarketData(){
+    fun getFinnhubMarketData() {
         scope.launch {
             try {
                 val identifier = SecurityIdentifier(
@@ -91,7 +88,7 @@ class InteractiveBrokersTest(
                 orders
                     .forEach { order ->
                         logger.info("Order: $order")
-                        orderService.submitOrderForUser(userId, order)
+                        brokerService.submitOrderForUser(userId, order)
                     }
 
                 logger.info("All concurrent trader jobs finished")
@@ -107,23 +104,6 @@ class InteractiveBrokersTest(
 
     //===========================================================//
 
-    fun getHistoricalData(){
-        scope.launch {
-            val identifier = SecurityIdentifier(
-                isin = "US02079K3059",
-                tickerSymbol = "GOOGL",
-                currency = "USD",
-            )
-
-            val to = Clock.System.now()
-            val from = to - (365.days)
-
-            backtestDataService.download(userId,identifier, from, to)
-        }
-    }
-
-    //===========================================================//
-
     @Scheduled(
         cron="0 12 12 * * *",
         zone = "Europe/Budapest"
@@ -132,7 +112,7 @@ class InteractiveBrokersTest(
         scope.launch {
             val orders = traderService.forceSellAllHolding(userId)
             orders.forEach { order ->
-                orderService.submitOrderForUser(userId, order)
+                brokerService.submitOrderForUser(userId, order)
             }
         }
     }
@@ -143,7 +123,7 @@ class InteractiveBrokersTest(
         cron="0 09 12 * * *",
         zone = "Europe/Budapest"
     )
-    fun buyHolding(){
+    fun buyHolding() {
         scope.launch {
             try {
                 val user = userRepository.getById(userId).getOrThrow().toDomain()
@@ -156,7 +136,7 @@ class InteractiveBrokersTest(
                             signal = TradingOrder.Signal.Buy(amount = 3),
                             atPrice = 433.0
                         )
-                        orderService.submitOrderForUser(userId, order)
+                        brokerService.submitOrderForUser(userId, order)
                 }
             } catch(e: Exception){
                 throw e

@@ -1,17 +1,21 @@
 package tradingapp.core.application.service.infrastructure.broker.ibkr.client
 
 import jakarta.annotation.PreDestroy
-import jakarta.transaction.Transactional
 import kotlinx.coroutines.runBlocking
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 import tradingapp.core.application.config.InteractiveBrokersGatewayConfiguration
 import tradingapp.core.application.logging.logger
 import tradingapp.core.application.service.infrastructure.broker.IBrokerService
+import tradingapp.core.application.service.infrastructure.broker.ibkr.account.toDomain
 import tradingapp.core.application.service.infrastructure.broker.ibkr.client.InteractiveBrokersOrder.Status
 import tradingapp.core.application.service.user.User
 import tradingapp.core.data.infrastructure.broker.ibkr.sql.order.IInteractiveBrokersOrderRepository
 import tradingapp.core.data.infrastructure.broker.ibkr.sql.order.toEntity
+import tradingapp.core.data.infrastructure.broker.ibkr.sql.user.IInteractiveBrokersUserRepository
+import tradingapp.core.data.infrastructure.broker.ibkr.sql.user.toDomain
 import tradingapp.core.data.repository.order.ITradingOrderRepository
+import tradingapp.core.data.repository.order.sql.toDomain
 import tradingapp.core.data.repository.order.sql.toEntity
 import tradingapp.core.data.repository.trader.ITraderRepository
 import tradingapp.core.data.repository.user.IUserRepository
@@ -28,8 +32,8 @@ class InteractiveBrokersGatewayService : IBrokerService {
     //===========================================================//
     // Public Field(s)
 
-    final val host: String
-    final val port: Int
+    val host: String get() = m_IbkrGatewayConfig.host
+    val port: Int get() = m_IbkrGatewayConfig.port
 
     //===========================================================//
     //===========================================================//
@@ -40,7 +44,9 @@ class InteractiveBrokersGatewayService : IBrokerService {
 
     //===========================================================//
 
+    private val m_IbkrGatewayConfig: InteractiveBrokersGatewayConfiguration
     private val m_UserRepository: IUserRepository
+    private val m_IbkrUserRepository: IInteractiveBrokersUserRepository
     private val m_TraderRepository: ITraderRepository
     private val m_TradingOrderRepository: ITradingOrderRepository
     private val m_IbkrOrderRepository: IInteractiveBrokersOrderRepository
@@ -96,22 +102,30 @@ class InteractiveBrokersGatewayService : IBrokerService {
 
     //===========================================================//
 
+    @Transactional(readOnly = true)
     override fun getAllOrderForUser(userId: UUID): List<TradingOrder> {
         m_GatewayLock.read {
             throwIfShutDown()
 
-            TODO("Not yet implemented")
+            return m_IbkrOrderRepository.getAllByUserId(userId).getOrThrow().map { it.tradingOrder.toDomain() }
         }
     }
 
     //===========================================================//
 
-    override fun getAccountSummary(userId: UUID): User.AccountSummary {
+    override fun getAccountSummary(userId: UUID): User.AccountSummary = runBlocking {
         m_GatewayLock.read {
             throwIfShutDown()
 
-            TODO("Not yet implemented")
+            val ibkrUser = m_IbkrUserRepository.getById(userId).getOrThrow().toDomain()
+            return@runBlocking m_IbkrAccountHandlerClient.getAccountSummary(ibkrUser).toDomain()
         }
+    }
+
+    //===========================================================//
+
+    override fun isActive(): Boolean {
+        return m_State == State.ACTIVE
     }
 
     //===========================================================//
@@ -160,14 +174,14 @@ class InteractiveBrokersGatewayService : IBrokerService {
         orderHandlerService: InteractiveBrokersOrderHandlerService,
         ibkrGatewayConfig: InteractiveBrokersGatewayConfiguration,
         userRepository: IUserRepository,
+        ibkrUserRepository: IInteractiveBrokersUserRepository,
         traderRepository: ITraderRepository,
         tradingOrderRepository: ITradingOrderRepository,
         ibkrOrderRepository: IInteractiveBrokersOrderRepository
     ) {
-        this.host = ibkrGatewayConfig.host
-        this.port = ibkrGatewayConfig.port
-
+        m_IbkrGatewayConfig = ibkrGatewayConfig
         m_UserRepository = userRepository
+        m_IbkrUserRepository = ibkrUserRepository
         m_TraderRepository = traderRepository
         m_TradingOrderRepository = tradingOrderRepository
         m_IbkrOrderRepository = ibkrOrderRepository
