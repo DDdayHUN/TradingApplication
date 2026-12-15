@@ -13,8 +13,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
 import tradingapp.core.application.logging.logger
-import tradingapp.core.application.service.infrastructure.broker.ibkr.order.InteractiveBrokersOrder
-import tradingapp.core.application.service.infrastructure.broker.ibkr.order.InteractiveBrokersOrderHandlerService
+import tradingapp.core.domain.market.security.SecurityIdentifier
 import tradingapp.core.domain.trader.TradingOrder
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeoutException
@@ -38,7 +37,7 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
 
     //===========================================================//
 
-    private var m_State = SessionState.INACTIVE
+    private var m_State = State.INACTIVE
     private val m_ObjectMutex = Mutex()
 
     private val m_Logger = logger<InteractiveBrokersClient>()
@@ -49,7 +48,7 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
 
     override suspend fun start() {
         m_ObjectMutex.withLock {
-            if(m_State == SessionState.ACTIVE && super.isActive()) return
+            if(m_State == State.ACTIVE && super.isActive()) return
 
             try {
                 // Start base
@@ -60,14 +59,14 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
                     m_AwaitInitOrderId = CompletableDeferred()
                     withTimeout(1_000.milliseconds) {
                         m_AwaitInitOrderId.await()
-                        if(m_NextOrderId.get() == -1) throw IllegalStateException("IBKR has no next order id.")
+                        if (m_NextOrderId.get() == -1) throw IllegalStateException("IBKR has no next order id.")
                     }
                 }
                 catch (_: TimeoutCancellationException) {
                     throw TimeoutException("IBKR next order id timed out.")
                 }
 
-                m_State = SessionState.ACTIVE
+                m_State = State.ACTIVE
                 m_Logger.info("Successfully established connection with IBKR Gateway for order handler client with ID:{$m_ClientId}")
             }
             catch(e: Exception) {
@@ -83,7 +82,7 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
 
     override suspend fun isActive(): Boolean {
         m_ObjectMutex.withLock {
-            return m_State == SessionState.ACTIVE && super.isActive()
+            return m_State == State.ACTIVE && super.isActive()
         }
     }
 
@@ -91,7 +90,7 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
 
     override suspend fun stop() {
         m_ObjectMutex.withLock {
-            if(m_State == SessionState.INACTIVE && super.isActive()) return
+            if(m_State == State.INACTIVE && super.isActive()) return
 
             m_NextOrderId.set(-1)
             m_PendingPrices.values.forEach { pending -> pending.cancel() }
@@ -99,7 +98,7 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
 
             super.stop()
 
-            m_State = SessionState.INACTIVE
+            m_State = State.INACTIVE
             m_Logger.info("Successfully closed IBKR order handler client with ID:{${m_ClientId}}")
         }
     }
@@ -130,7 +129,7 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
     //===========================================================//
 
     // TODO [v1.0]: Fix this function
-    suspend fun getCurrentPrice(ticker: String, currency: String): Double {
+    suspend fun getCurrentPrice(identifier: SecurityIdentifier): Double {
         check(isActive()) { "IBKR client is not active for client with ID:{${m_ClientId}}" }
 
         val requestId = m_MarketDataRequestId.getAndIncrement()
@@ -138,10 +137,10 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
 
         m_PendingPrices[requestId] = result
         val contract = Contract().apply{
-            symbol(ticker)
+            symbol(identifier.tickerSymbol)
             secType("STK")
             exchange("SMART")
-            currency(currency)
+            currency(identifier.currency)
         }
 
         m_Client.reqMarketDataType(3)
@@ -156,7 +155,7 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
         )
 
         return try {
-            withTimeout(10_000.milliseconds){
+            withTimeout(10_000.milliseconds) {
                 result.await()
             }
         }

@@ -33,7 +33,7 @@ class InteractiveBrokersAccountHandlerClient : InteractiveBrokersClient {
 
     //===========================================================//
 
-    private var m_State = SessionState.INACTIVE
+    private var m_State = State.INACTIVE
     private val m_ObjectMutex = Mutex()
 
     private val m_Logger = logger<InteractiveBrokersClient>()
@@ -44,7 +44,7 @@ class InteractiveBrokersAccountHandlerClient : InteractiveBrokersClient {
 
     override suspend fun start() {
         m_ObjectMutex.withLock {
-            if(m_State == SessionState.ACTIVE && super.isActive()) return
+            if(m_State == State.ACTIVE && super.isActive()) return
 
             try {
                 super.start()
@@ -97,7 +97,7 @@ class InteractiveBrokersAccountHandlerClient : InteractiveBrokersClient {
                     throw TimeoutException("IBKR PnL timed out.")
                 }
 
-                m_State = SessionState.ACTIVE
+                m_State = State.ACTIVE
                 m_Logger.info("Successfully established connection with IBKR Gateway for account handler client with ID:{$m_ClientId}")
             }
             catch(e: Exception) {
@@ -117,7 +117,7 @@ class InteractiveBrokersAccountHandlerClient : InteractiveBrokersClient {
 
     override suspend fun isActive(): Boolean {
         m_ObjectMutex.withLock {
-            return m_State == SessionState.ACTIVE && super.isActive()
+            return m_State == State.ACTIVE && super.isActive()
         }
     }
 
@@ -125,7 +125,7 @@ class InteractiveBrokersAccountHandlerClient : InteractiveBrokersClient {
 
     override suspend fun stop() {
         m_ObjectMutex.withLock {
-            if(m_State == SessionState.INACTIVE && !super.isActive()) return
+            if(m_State == State.INACTIVE && !super.isActive()) return
 
             m_Accounts.forEach { (_, summary) ->
                 m_Client.cancelAccountSummary(summary.requestId)
@@ -139,7 +139,7 @@ class InteractiveBrokersAccountHandlerClient : InteractiveBrokersClient {
 
             super.stop()
 
-            m_State = SessionState.INACTIVE
+            m_State = State.INACTIVE
             m_Logger.info("Successfully closed IBKR account handler client with ID:{${m_ClientId}}")
         }
     }

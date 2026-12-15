@@ -1,13 +1,26 @@
 package tradingapp.core.application.service.infrastructure.broker.ibkr.client
 
+import jakarta.annotation.PreDestroy
 import jakarta.transaction.Transactional
+import kotlinx.coroutines.runBlocking
 import org.springframework.stereotype.Service
 import tradingapp.core.application.config.InteractiveBrokersGatewayConfiguration
+import tradingapp.core.application.logging.logger
 import tradingapp.core.application.service.infrastructure.broker.IBrokerService
-import tradingapp.core.application.service.infrastructure.broker.ibkr.order.InteractiveBrokersOrderHandlerService
+import tradingapp.core.application.service.infrastructure.broker.ibkr.client.InteractiveBrokersOrder.Status
 import tradingapp.core.application.service.user.User
+import tradingapp.core.data.infrastructure.broker.ibkr.sql.order.IInteractiveBrokersOrderRepository
+import tradingapp.core.data.infrastructure.broker.ibkr.sql.order.toEntity
+import tradingapp.core.data.repository.order.ITradingOrderRepository
+import tradingapp.core.data.repository.order.sql.toEntity
+import tradingapp.core.data.repository.trader.ITraderRepository
+import tradingapp.core.data.repository.user.IUserRepository
+import tradingapp.core.domain.market.security.SecurityIdentifier
 import tradingapp.core.domain.trader.TradingOrder
 import java.util.*
+import java.util.concurrent.locks.ReentrantReadWriteLock
+import kotlin.concurrent.read
+import kotlin.concurrent.write
 
 @Service
 class InteractiveBrokersGatewayService : IBrokerService {
@@ -22,41 +35,156 @@ class InteractiveBrokersGatewayService : IBrokerService {
     //===========================================================//
     // Private Field(s)
 
-    private val m_OrderHandlerService: InteractiveBrokersOrderHandlerService
-    private val ibkrOrderHandlerClient: InteractiveBrokersOrderHandlerClient
-    private val ibkrAccountHandlerClient: InteractiveBrokersAccountHandlerClient
+    private val m_IbkrOrderHandlerClient: InteractiveBrokersOrderHandlerClient
+    private val m_IbkrAccountHandlerClient: InteractiveBrokersAccountHandlerClient
+
+    //===========================================================//
+
+    private val m_UserRepository: IUserRepository
+    private val m_TraderRepository: ITraderRepository
+    private val m_TradingOrderRepository: ITradingOrderRepository
+    private val m_IbkrOrderRepository: IInteractiveBrokersOrderRepository
+
+    //===========================================================//
+
+    private var m_State = State.INACTIVE
+    private val m_GatewayLock = ReentrantReadWriteLock()
+
+    private val m_Logger = logger<InteractiveBrokersClient>()
 
     //===========================================================//
     //===========================================================//
     // Public Method(s)
 
     @Transactional
-    override fun submitOrderForUser(userId: UUID, order: TradingOrder) {
-        m_OrderHandlerService.submitOrderForUser()
+    override fun submitOrderForUser(userId: UUID, order: TradingOrder) = runBlocking {
+        m_GatewayLock.read {
+            throwIfShutDown()
+
+            val userEntity = m_UserRepository.getById(userId).getOrThrow()
+            val traderEntity = m_TraderRepository.getById(order.traderId).getOrThrow()
+
+            if (userEntity.portfolio.traders.none { it.id == traderEntity.id }) {
+                throw IllegalArgumentException("Trader not found for user with ID: ${userEntity.id}")
+            }
+
+            val ibkrOrder = order.toInteractiveBrokersOrder(m_IbkrOrderHandlerClient.reserveOrderId())
+
+            val orderEntity = m_TradingOrderRepository.save(order.toEntity(traderEntity)).getOrThrow()
+            val ibkrOrderEntity = m_IbkrOrderRepository.save(ibkrOrder.toEntity(orderEntity)).getOrThrow()
+
+            try {
+                m_IbkrOrderHandlerClient.placeOrder(ibkrOrder)
+            }
+            catch(e: Exception) {
+                ibkrOrderEntity.status = Status.CANCELLED
+                m_IbkrOrderRepository.save(ibkrOrderEntity).getOrThrow()
+                throw e
+            }
+        }
+    }
+
+    //===========================================================//
+
+    override fun getCurrentPrice(identifier: SecurityIdentifier): Double = runBlocking {
+        m_GatewayLock.read {
+            throwIfShutDown()
+
+            return@runBlocking m_IbkrOrderHandlerClient.getCurrentPrice(identifier)
+        }
     }
 
     //===========================================================//
 
     override fun getAllOrderForUser(userId: UUID): List<TradingOrder> {
-        TODO("Not yet implemented")
+        m_GatewayLock.read {
+            throwIfShutDown()
+
+            TODO("Not yet implemented")
+        }
     }
 
     //===========================================================//
 
     override fun getAccountSummary(userId: UUID): User.AccountSummary {
-        TODO("Not yet implemented")
+        m_GatewayLock.read {
+            throwIfShutDown()
+
+            TODO("Not yet implemented")
+        }
+    }
+
+    //===========================================================//
+    //===========================================================//
+    // Private Method(s)
+
+    private fun start() = runBlocking {
+        m_GatewayLock.write {
+            if(!m_IbkrOrderHandlerClient.isActive()) m_IbkrOrderHandlerClient.start()
+            if(!m_IbkrAccountHandlerClient.isActive()) m_IbkrAccountHandlerClient.start()
+
+            m_State = State.ACTIVE
+        }
+    }
+
+    //===========================================================//
+
+    @PreDestroy
+    private fun shutdown() = runBlocking {
+        m_GatewayLock.write {
+            m_IbkrOrderHandlerClient.stop()
+            m_IbkrAccountHandlerClient.stop()
+
+            m_State = State.SHUTDOWN
+
+            if(m_IbkrOrderHandlerClient.isActive()) {
+                m_Logger.info("Shutdown was not completed successfully, order handler client is still active.")
+            }
+            if(m_IbkrAccountHandlerClient.isActive()) {
+                m_Logger.info("Shutdown was not completed successfully, account handler client is still active.")
+            }
+        }
+    }
+
+    //===========================================================//
+
+    private fun throwIfShutDown() {
+        if (m_State == State.SHUTDOWN) throw IllegalStateException("IBKR gateway has already been shutdown.")
     }
 
     //===========================================================//
     //===========================================================//
     // Constructor(s)
 
-    constructor(orderHandlerService: InteractiveBrokersOrderHandlerService, ibkrGatewayConfig: InteractiveBrokersGatewayConfiguration) {
-        m_OrderHandlerService = orderHandlerService
+    constructor(
+        orderHandlerService: InteractiveBrokersOrderHandlerService,
+        ibkrGatewayConfig: InteractiveBrokersGatewayConfiguration,
+        userRepository: IUserRepository,
+        traderRepository: ITraderRepository,
+        tradingOrderRepository: ITradingOrderRepository,
+        ibkrOrderRepository: IInteractiveBrokersOrderRepository
+    ) {
         this.host = ibkrGatewayConfig.host
         this.port = ibkrGatewayConfig.port
 
-        ibkrOrderHandlerClient = InteractiveBrokersOrderHandlerClient(0, this, m_OrderHandlerService)
-        ibkrAccountHandlerClient = InteractiveBrokersAccountHandlerClient(1, this)
+        m_UserRepository = userRepository
+        m_TraderRepository = traderRepository
+        m_TradingOrderRepository = tradingOrderRepository
+        m_IbkrOrderRepository = ibkrOrderRepository
+
+        m_IbkrOrderHandlerClient = InteractiveBrokersOrderHandlerClient(0, this, orderHandlerService)
+        m_IbkrAccountHandlerClient = InteractiveBrokersAccountHandlerClient(1, this)
+
+        this.start()
+    }
+
+    //===========================================================//
+    //===========================================================//
+    // Helper Class(es)
+
+    private enum class State {
+        ACTIVE,
+        INACTIVE,
+        SHUTDOWN
     }
 }

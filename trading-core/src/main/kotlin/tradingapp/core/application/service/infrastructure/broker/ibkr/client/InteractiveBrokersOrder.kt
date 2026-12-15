@@ -1,4 +1,4 @@
-package tradingapp.core.application.service.infrastructure.broker.ibkr.order
+package tradingapp.core.application.service.infrastructure.broker.ibkr.client
 
 import tradingapp.core.domain.trader.TradingOrder
 

@@ -1,7 +1,7 @@
 package tradingapp.core.data.infrastructure.broker.ibkr.sql.order
 
 import jakarta.persistence.*
-import tradingapp.core.application.service.infrastructure.broker.ibkr.order.InteractiveBrokersOrder
+import tradingapp.core.application.service.infrastructure.broker.ibkr.client.InteractiveBrokersOrder
 import tradingapp.core.data.repository.order.sql.TradingOrderEntity
 import java.util.*
 

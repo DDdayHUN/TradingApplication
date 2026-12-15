@@ -1,6 +1,6 @@
 package tradingapp.core.application.service.infrastructure.broker.ibkr.account
 
-import java.util.UUID
+import java.util.*
 
 data class IbkrPortfolioAccountSummary(
     val availableCapital: Double?,

@@ -34,7 +34,7 @@ abstract class InteractiveBrokersClient : InteractiveBrokersClientInterfaceWrapp
 
     //===========================================================//
 
-    private var m_State = AtomicReference(SessionState.INACTIVE)
+    private var m_State = AtomicReference(State.INACTIVE)
     private val m_ObjectMutex = Mutex()
 
     private val m_Logger = logger<InteractiveBrokersClient>()
@@ -45,7 +45,7 @@ abstract class InteractiveBrokersClient : InteractiveBrokersClientInterfaceWrapp
 
     open suspend fun start() {
         m_ObjectMutex.withLock {
-            if(m_State.load() == SessionState.ACTIVE) return
+            if(m_State.load() == State.ACTIVE) return
 
             // Connect to gateway
             try {
@@ -57,7 +57,7 @@ abstract class InteractiveBrokersClient : InteractiveBrokersClientInterfaceWrapp
 
                 startEReaderAndReaderThread()
 
-                m_State.store(SessionState.ACTIVE)
+                m_State.store(State.ACTIVE)
                 return
             }
             catch(e: Exception) {
@@ -73,7 +73,7 @@ abstract class InteractiveBrokersClient : InteractiveBrokersClientInterfaceWrapp
 
     open suspend fun isActive(): Boolean {
         m_ObjectMutex.withLock {
-            return m_State.load() == SessionState.ACTIVE
+            return m_State.load() == State.ACTIVE
         }
     }
 
@@ -81,12 +81,12 @@ abstract class InteractiveBrokersClient : InteractiveBrokersClientInterfaceWrapp
 
     open suspend fun stop() {
         m_ObjectMutex.withLock {
-            if(m_State.load() == SessionState.INACTIVE) return
+            if(m_State.load() == State.INACTIVE) return
 
             m_Client.eDisconnect()
             stopEReaderAndReaderThread()
 
-            m_State.store(SessionState.INACTIVE)
+            m_State.store(State.INACTIVE)
         }
     }
 
@@ -100,7 +100,7 @@ abstract class InteractiveBrokersClient : InteractiveBrokersClientInterfaceWrapp
         m_Reader = reader
         reader.start()
         m_ReaderThread = Thread.ofVirtual()
-            .name("ibkr-client-session-reader-thread-{$m_ClientId}")
+            .name("ibkr-client-reader-thread-{$m_ClientId}")
             .start {
                 while(true) {
                     try {
@@ -113,9 +113,9 @@ abstract class InteractiveBrokersClient : InteractiveBrokersClientInterfaceWrapp
                     }
                     catch(e: Exception) {
                         m_Logger.warn("Unexpected error in IBKR reader thread for client with ID:{$m_ClientId}.", e)
-                        m_State.store(SessionState.ERROR)
+                        m_State.store(State.ERROR)
                         Thread.ofVirtual()
-                            .name("ibkr-client-session-reader-thread-error-handler-{$m_ClientId}")
+                            .name("ibkr-client-reader-thread-error-handler-{$m_ClientId}")
                             .start {
                                 runBlocking {
                                     this@InteractiveBrokersClient.stop()
@@ -149,7 +149,7 @@ abstract class InteractiveBrokersClient : InteractiveBrokersClientInterfaceWrapp
     //===========================================================//
     // Helper Class(es)
 
-    protected enum class SessionState {
+    protected enum class State {
         INACTIVE,
         ACTIVE,
         ERROR
