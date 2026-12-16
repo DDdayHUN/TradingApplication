@@ -1,5 +1,6 @@
 package tradingapp.core.api.controller
 
+import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RequestMapping
@@ -24,9 +25,11 @@ class IbkrController(
 
     @GetMapping("/status")
     fun isConnected(): ResponseEntity<Boolean> {
-        return ResponseEntity.ok(
-            ibkrService.isActive()
-        )
+        return if (ibkrService.isActive()) {
+            ResponseEntity.ok(true)
+        }else {
+            ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(false)
+        }
     }
 
     //===========================================================//

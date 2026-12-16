@@ -7,6 +7,7 @@ export default function useIbkrConnection() {
     // ============================================================
 
     const [connected, setConnected] = useState<boolean>(false);
+    const [error, setError] = useState<Response | null>(null);
 
     // ============================================================
     // UseEffect(s)
@@ -16,9 +17,20 @@ export default function useIbkrConnection() {
         let active = true;
 
         const checkConnection = async () => {
-            const isConnected = await isIbkrConnected();
-            if (active) {
-                setConnected(isConnected);
+            try {
+                const isConnected = await isIbkrConnected();
+                if (active) {
+                    setConnected(isConnected);
+                    setError(null);
+                }
+            }catch (error) {
+                if (!active) return;
+
+                setConnected(false);
+
+                if (error instanceof Response) {
+                    setError(error);
+                }
             }
         };
 
@@ -29,5 +41,5 @@ export default function useIbkrConnection() {
         };
     }, []);
 
-    return {connected};
+    return {connected, error};
 }
