@@ -1,0 +1,7 @@
+spring:
+  main:
+    banner-mode: off
+
+  jpa:
+    show-sql: false
+    open-in-view: false

@@ -10,9 +10,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
 import tradingapp.core.application.logging.logger
+import tradingapp.core.application.service.infrastructure.ibkr.broker.IbkrPortfolioAccountSummary
 import tradingapp.core.application.service.infrastructure.ibkr.broker.InteractiveBrokersGatewayService
-import tradingapp.core.application.service.infrastructure.ibkr.broker.account.IbkrPortfolioAccountSummary
-import tradingapp.core.application.service.infrastructure.ibkr.broker.account.InteractiveBrokersUser
+import tradingapp.core.application.service.infrastructure.ibkr.broker.InteractiveBrokersUser
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicInteger

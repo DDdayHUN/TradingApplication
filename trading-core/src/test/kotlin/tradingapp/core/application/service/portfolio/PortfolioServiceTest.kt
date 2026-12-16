@@ -4,6 +4,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.mockito.kotlin.*
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.context.annotation.Import
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean
 import tradingapp.core.application.service.trader.ITraderService
@@ -21,6 +22,7 @@ import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.test.assertSame
 
+@Import(PortfolioService::class)
 class PortfolioServiceTest: MockTradingDatabase() {
     @Autowired
     private lateinit var portfolioService: IPortfolioService

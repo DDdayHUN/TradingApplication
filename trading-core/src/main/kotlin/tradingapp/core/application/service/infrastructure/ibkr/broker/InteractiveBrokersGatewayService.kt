@@ -1,15 +1,13 @@
 package tradingapp.core.application.service.infrastructure.ibkr.broker
 
+import jakarta.annotation.PostConstruct
 import jakarta.annotation.PreDestroy
 import kotlinx.coroutines.runBlocking
-import org.springframework.beans.factory.annotation.Qualifier
-import org.springframework.context.annotation.Primary
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import tradingapp.core.application.config.InteractiveBrokersGatewayConfiguration
 import tradingapp.core.application.logging.logger
 import tradingapp.core.application.service.infrastructure.IBrokerService
-import tradingapp.core.application.service.infrastructure.ibkr.broker.account.toDomain
 import tradingapp.core.application.service.infrastructure.ibkr.broker.client.*
 import tradingapp.core.application.service.user.User
 import tradingapp.core.data.infrastructure.ibkr.sql.order.IInteractiveBrokersOrderRepository
@@ -134,6 +132,7 @@ class InteractiveBrokersGatewayService : IBrokerService {
     //===========================================================//
     // Private Method(s)
 
+    @PostConstruct
     private fun start() = runBlocking {
         m_GatewayLock.write {
             if (!m_IbkrOrderHandlerClient.isActive()) m_IbkrOrderHandlerClient.start()
@@ -190,8 +189,6 @@ class InteractiveBrokersGatewayService : IBrokerService {
 
         m_IbkrOrderHandlerClient = InteractiveBrokersOrderHandlerClient(0, this, orderHandlerService)
         m_IbkrAccountHandlerClient = InteractiveBrokersAccountHandlerClient(1, this)
-
-        this.start()
     }
 
     //===========================================================//

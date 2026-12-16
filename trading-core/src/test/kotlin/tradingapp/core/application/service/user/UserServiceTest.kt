@@ -2,6 +2,7 @@ package tradingapp.core.application.service.user
 
 import org.mockito.kotlin.whenever
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.context.annotation.Import
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean
 import tradingapp.core.config.MockTradingDatabase
 import tradingapp.core.data.repository.user.IUserRepository
@@ -10,6 +11,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
+@Import(UserService::class)
 class UserServiceTest: MockTradingDatabase() {
     @Autowired
     private lateinit var userService: IUserService

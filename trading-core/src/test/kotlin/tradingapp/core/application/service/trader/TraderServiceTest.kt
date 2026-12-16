@@ -3,13 +3,14 @@ package tradingapp.core.application.service.trader
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.assertNotNull
-import org.mockito.Mockito.mock
-import org.mockito.kotlin.*
+import org.mockito.kotlin.any
+import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.context.annotation.Import
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean
-import org.springframework.transaction.annotation.Transactional
-import tradingapp.core.application.provider.MarketDataProvider
 import tradingapp.core.application.service.infrastructure.IMarketDataProvider
 import tradingapp.core.application.service.user.User
 import tradingapp.core.config.MockTradingDatabase
@@ -33,12 +34,14 @@ import tradingapp.core.domain.trader.Trader
 import tradingapp.core.domain.trader.TradingOrder
 import kotlin.test.*
 
-@Transactional
+@Import(TraderService::class)
 class TraderServiceTest: MockTradingDatabase() {
     @Autowired
     private lateinit var traderService: ITraderService
-    @MockitoBean
-    private lateinit var currentMarketDataProvider: MarketDataProvider
+    @MockitoBean(name = "ibkr")
+    private lateinit var ibkrMarketDataProvider: IMarketDataProvider
+    @MockitoBean(name = "finnhub")
+    private lateinit var finnhubMarketDataProvider: IMarketDataProvider
     @MockitoSpyBean
     private lateinit var traderRepository: ITraderRepository
     @MockitoSpyBean
@@ -330,20 +333,14 @@ class TraderServiceTest: MockTradingDatabase() {
                 currentPrice = 100.0
             )
 
-            val finnhubProvider = mock<IMarketDataProvider>()
-
-            whenever(currentMarketDataProvider.get(MarketDataProvider.Type.Finnhub))
-                .thenReturn(finnhubProvider)
-
-            whenever(finnhubProvider.getQuote(user.id, trader.securityIdentifier))
-                .thenReturn(Result.success(quote))
+            whenever(finnhubMarketDataProvider.getQuote(trader.securityIdentifier))
+                .thenReturn(quote)
 
             //Act
             traderService.executeAllTrader(user.id)
 
             //Verify
-            verify(finnhubProvider).getQuote(user.id, trader.securityIdentifier)
-            verify(currentMarketDataProvider, never()).get(MarketDataProvider.Type.Ibkr)
+            verify(finnhubMarketDataProvider).getQuote(trader.securityIdentifier)
         }
 
         @Test
@@ -353,27 +350,18 @@ class TraderServiceTest: MockTradingDatabase() {
                 currentPrice = 100.0
             )
 
-            val finnhubProvider = mock<IMarketDataProvider>()
-            val ibkrProvider = mock<IMarketDataProvider>()
+            whenever(finnhubMarketDataProvider.getQuote(trader.securityIdentifier))
+                .thenThrow(IllegalStateException("Finnhub not available"))
 
-            whenever(currentMarketDataProvider.get(MarketDataProvider.Type.Finnhub))
-                .thenReturn(finnhubProvider)
-
-            whenever(currentMarketDataProvider.get(MarketDataProvider.Type.Ibkr))
-                .thenReturn(ibkrProvider)
-
-            whenever(finnhubProvider.getQuote(user.id, trader.securityIdentifier))
-                .thenReturn(Result.failure(IllegalStateException("Finnhub not available")))
-
-            whenever(ibkrProvider.getQuote(user.id, trader.securityIdentifier))
-                .thenReturn(Result.success(quote))
+            whenever(ibkrMarketDataProvider.getQuote(trader.securityIdentifier))
+                .thenReturn(quote)
 
             //Act
             traderService.executeAllTrader(user.id)
 
             //Verify
-            verify(finnhubProvider).getQuote(user.id, trader.securityIdentifier)
-            verify(ibkrProvider).getQuote(user.id, trader.securityIdentifier)
+            verify(finnhubMarketDataProvider).getQuote(trader.securityIdentifier)
+            verify(ibkrMarketDataProvider).getQuote(trader.securityIdentifier)
         }
 
         @Test
@@ -384,20 +372,12 @@ class TraderServiceTest: MockTradingDatabase() {
             )
 
             val exception = IllegalStateException("Quote failed to fetch")
-            val finnhubProvider = mock<IMarketDataProvider>()
-            val ibkrProvider = mock<IMarketDataProvider>()
 
-            whenever(currentMarketDataProvider.get(MarketDataProvider.Type.Finnhub))
-                .thenReturn(finnhubProvider)
+            whenever(finnhubMarketDataProvider.getQuote(trader.securityIdentifier))
+                .thenThrow(IllegalStateException("Finnhub not available"))
 
-            whenever(currentMarketDataProvider.get(MarketDataProvider.Type.Ibkr))
-                .thenReturn(ibkrProvider)
-
-            whenever(finnhubProvider.getQuote(user.id, trader.securityIdentifier))
-                .thenReturn(Result.failure(IllegalStateException("Finnhub not available")))
-
-            whenever(ibkrProvider.getQuote(user.id, trader.securityIdentifier))
-                .thenReturn(Result.failure(exception))
+            whenever(ibkrMarketDataProvider.getQuote(trader.securityIdentifier))
+                .thenThrow(exception)
 
             //Act & Assert
             val result = assertFailsWith<IllegalStateException> {
@@ -450,19 +430,14 @@ class TraderServiceTest: MockTradingDatabase() {
                 currentPrice = 100.0
             )
 
-            val finnhubProvider = mock<IMarketDataProvider>()
-
-            whenever(currentMarketDataProvider.get(MarketDataProvider.Type.Finnhub))
-                .thenReturn(finnhubProvider)
-
-            whenever(finnhubProvider.getQuote(user.id, trader.securityIdentifier))
-                .thenReturn(Result.success(quote))
+            whenever(finnhubMarketDataProvider.getQuote(trader.securityIdentifier))
+                .thenReturn(quote)
 
             //Act
             val result = traderService.forceSellAllHolding(user.id, trader.id)
 
             //Verify
-            verify(finnhubProvider).getQuote(user.id, trader.securityIdentifier)
+            verify(finnhubMarketDataProvider).getQuote(trader.securityIdentifier)
 
             //Assert
             assertNotNull(result)
@@ -517,21 +492,17 @@ class TraderServiceTest: MockTradingDatabase() {
         val userEntity = userRepository.getById(user.id).getOrThrow()
         userEntity.portfolio.traders.add(traderToBeSaved.toEntity(userEntity.portfolio))
 
-        val finnhubProvider = mock<IMarketDataProvider>()
-        whenever(currentMarketDataProvider.get(MarketDataProvider.Type.Finnhub))
-            .thenReturn(finnhubProvider)
+        whenever(finnhubMarketDataProvider.getQuote(trader.securityIdentifier))
+            .thenReturn(quote)
 
-        whenever(finnhubProvider.getQuote(user.id, trader.securityIdentifier))
-            .thenReturn(Result.success(quote))
-
-        whenever(finnhubProvider.getQuote(user.id, traderToBeSaved.securityIdentifier))
-            .thenReturn(Result.success(quote))
+        whenever(finnhubMarketDataProvider.getQuote(traderToBeSaved.securityIdentifier))
+            .thenReturn(quote)
 
         //Act
         val result = traderService.forceSellAllHolding(user.id)
 
         //Verify
-        verify(finnhubProvider).getQuote(user.id, trader.securityIdentifier)
+        verify(finnhubMarketDataProvider).getQuote(trader.securityIdentifier)
 
         //Assert
         assertNotNull(result)
