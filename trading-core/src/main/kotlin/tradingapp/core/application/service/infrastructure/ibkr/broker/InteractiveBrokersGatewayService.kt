@@ -22,6 +22,7 @@ import tradingapp.core.data.repository.user.IUserRepository
 import tradingapp.core.domain.market.Quote
 import tradingapp.core.domain.market.security.SecurityIdentifier
 import tradingapp.core.domain.trader.TradingOrder
+import tradingapp.core.exception.UnrecoverableStateException
 import java.util.*
 import java.util.concurrent.locks.ReentrantReadWriteLock
 import kotlin.concurrent.read
@@ -137,6 +138,10 @@ class InteractiveBrokersGatewayService : IBrokerService {
         m_GatewayLock.write {
             if (!m_IbkrOrderHandlerClient.isActive()) m_IbkrOrderHandlerClient.start()
             if (!m_IbkrAccountHandlerClient.isActive()) m_IbkrAccountHandlerClient.start()
+
+            if(!m_IbkrOrderHandlerClient.isActive() || !m_IbkrAccountHandlerClient.isActive()) {
+                throw UnrecoverableStateException("Unable to connect all clients to IBKR gateway.")
+            }
 
             m_State = State.ACTIVE
         }

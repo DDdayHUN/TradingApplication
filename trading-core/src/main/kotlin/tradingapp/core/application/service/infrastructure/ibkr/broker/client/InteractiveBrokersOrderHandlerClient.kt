@@ -75,7 +75,7 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
                 if(m_AwaitInitOrderId.isCompleted) m_NextOrderId.set(-1)
                 if(super.isActive()) super.stop()
 
-                m_Logger.warn("Unable to get next order id from IBKR Gateway for client with ID:{$m_ClientId}", e)
+                m_Logger.warn("Unable to establish connection with IBKR Gateway for order handler client with ID:{$m_ClientId}", e)
             }
         }
     }
