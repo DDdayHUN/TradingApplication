@@ -10,9 +10,9 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean
 import org.springframework.transaction.annotation.Transactional
 import tradingapp.core.application.provider.MarketDataProvider
+import tradingapp.core.application.service.infrastructure.IMarketDataProvider
 import tradingapp.core.application.service.user.User
 import tradingapp.core.config.MockTradingDatabase
-import tradingapp.core.data.network.IMarketDataProvider
 import tradingapp.core.data.repository.historical_data.HistoricalMarketDataProvider
 import tradingapp.core.data.repository.order.ITradingOrderRepository
 import tradingapp.core.data.repository.portfolio.IPortfolioRepository

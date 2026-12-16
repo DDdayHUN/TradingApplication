@@ -1,24 +1,6 @@
 package tradingapp.core.application.pipeline
 
-import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.Test
-import org.mockito.Mockito
-import org.mockito.kotlin.*
-import org.springframework.beans.factory.annotation.Autowired
-import tradingapp.core.application.service.infrastructure.broker.IBrokerService
-import tradingapp.core.application.service.user.User
 import tradingapp.core.config.MockTradingDatabase
-import tradingapp.core.data.infrastructure.broker.ibkr.sql.order.IInteractiveBrokersOrderRepository
-import tradingapp.core.data.repository.trader.ITraderRepository
-import tradingapp.core.data.repository.trader.sql.toDomain
-import tradingapp.core.data.repository.user.IUserRepository
-import tradingapp.core.data.repository.user.sql.toDomain
-import tradingapp.core.domain.trader.SellSecurityHolding
-import tradingapp.core.domain.trader.Trader
-import tradingapp.core.domain.trader.TradingOrder
-import java.time.Instant
-import java.util.*
-import kotlin.test.assertEquals
 
 class PipelineTest: MockTradingDatabase() {
     /*

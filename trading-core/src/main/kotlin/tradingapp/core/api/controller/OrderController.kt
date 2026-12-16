@@ -7,7 +7,7 @@ import org.springframework.web.bind.annotation.RestController
 import tradingapp.core.api.dto.OrderResponse
 import tradingapp.core.api.dto.toResponse
 import tradingapp.core.api.service.auth.IAuthenticationService
-import tradingapp.core.application.service.infrastructure.broker.IBrokerService
+import tradingapp.core.application.service.infrastructure.IBrokerService
 
 //===========================================================//
 //===========================================================//

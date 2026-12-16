@@ -1,22 +1,6 @@
 package tradingapp.core.application.service.infrastructure.broker
 
-import org.junit.jupiter.api.Assertions
-import org.junit.jupiter.api.BeforeEach
-import org.mockito.kotlin.doReturn
-import org.mockito.kotlin.mock
-import org.mockito.kotlin.verify
-import org.mockito.kotlin.whenever
-import org.springframework.beans.factory.annotation.Autowired
-import tradingapp.core.application.service.infrastructure.broker.ibkr.client.InteractiveBrokersGatewayService
-import tradingapp.core.application.service.user.User
 import tradingapp.core.config.MockTradingDatabase
-import tradingapp.core.data.infrastructure.broker.ibkr.sql.order.IInteractiveBrokersOrderRepository
-import tradingapp.core.data.repository.order.ITradingOrderRepository
-import tradingapp.core.data.repository.trader.ITraderRepository
-import tradingapp.core.data.repository.user.IUserRepository
-import tradingapp.core.data.repository.user.sql.toDomain
-import tradingapp.core.domain.trader.Trader
-import kotlin.test.Test
 
 class InteractiveBrokersServiceTest: MockTradingDatabase() {
     /*
