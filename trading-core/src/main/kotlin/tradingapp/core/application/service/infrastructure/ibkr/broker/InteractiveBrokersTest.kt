@@ -86,6 +86,29 @@ class InteractiveBrokersTest(
         cron="0 09 12 * * *",
         zone = "Europe/Budapest"
     )
+    fun getIbkrMarketData() {
+        scope.launch {
+            try {
+                val identifier = SecurityIdentifier(
+                    isin = "US4370761029",
+                    tickerSymbol = "HD",
+                    currency = "USD"
+                )
+                val quote = ibkrMarketDataProvider.getQuote(identifier)
+                logger.info("Current Price for identifier: $quote")
+            }
+            catch(e: Exception){
+                throw e
+            }
+        }
+    }
+
+    //===========================================================//
+
+    @Scheduled(
+        cron="0 09 12 * * *",
+        zone = "Europe/Budapest"
+    )
     fun placeConcurrentTestOrders() {
         scope.launch {
             try {

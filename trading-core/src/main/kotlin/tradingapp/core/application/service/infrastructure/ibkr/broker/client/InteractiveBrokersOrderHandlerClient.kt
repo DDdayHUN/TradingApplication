@@ -7,19 +7,17 @@ import com.ib.client.protobuf.ExecutionDetailsProto
 import com.ib.client.protobuf.NextValidIdProto
 import com.ib.client.protobuf.OrderStatusProto
 import com.ib.client.protobuf.TickPriceProto
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withTimeout
 import tradingapp.core.application.logging.logger
 import tradingapp.core.application.service.infrastructure.ibkr.broker.InteractiveBrokersGatewayService
 import tradingapp.core.domain.market.Quote
 import tradingapp.core.domain.market.security.SecurityIdentifier
 import tradingapp.core.domain.trader.TradingOrder
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -35,7 +33,8 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
     private val m_NextOrderId = AtomicInteger(-1)
 
     private val m_MarketDataRequestId = AtomicInteger(0)
-    private val m_PendingQuotes = ConcurrentHashMap<Int, CompletableDeferred<Quote>>()
+    private val m_PendingQuote = AtomicReference<Pair<Int, CompletableDeferred<Quote>>?>(null)
+    private val m_QuoteMutex = Mutex()
 
     //===========================================================//
 
@@ -71,42 +70,37 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
 
     //===========================================================//
 
-    // TODO [v1.0]: Fix this function
-    suspend fun getQuote(securityIdentifier: SecurityIdentifier): Quote {
-        check(isActive()) { "IBKR client is not active for client with ID:{${m_ClientId}}" }
+    suspend fun getQuote(securityIdentifier: SecurityIdentifier): Quote =
+        m_QuoteMutex.withLock {
+            val requestId = m_MarketDataRequestId.getAndIncrement()
+            val result = CompletableDeferred<Quote>()
+            val pending = requestId to result
 
-        val requestId = m_MarketDataRequestId.getAndIncrement()
-        val result = CompletableDeferred<Quote>()
+            val contract = Contract().apply {
+                symbol(securityIdentifier.tickerSymbol)
+                secType("STK")
+                exchange("SMART")
+                currency(securityIdentifier.currency)
+            }
 
-        m_PendingQuotes[requestId] = result
-        val contract = Contract().apply {
-            symbol(securityIdentifier.tickerSymbol)
-            secType("STK")
-            exchange("SMART")
-            currency(securityIdentifier.currency)
-        }
+            try {
+                m_ObjectMutex.withLock {
+                    m_Client.reqMarketDataType(3)
+                    m_PendingQuote.set(pending)
+                    m_Client.reqMktData(requestId, contract, "", false, false, null)
+                }
 
-        m_Client.reqMarketDataType(3)
-
-        m_Client.reqMktData(
-            requestId,
-            contract,
-            "",
-            false,
-            false,
-            null
-        )
-
-        return try {
-            withTimeout(10_000.milliseconds) {
                 result.await()
+            } finally {
+                withContext(NonCancellable) {
+                    m_ObjectMutex.withLock {
+                        if (m_PendingQuote.compareAndSet(pending, null)) {
+                            m_Client.cancelMktData(requestId)
+                        }
+                    }
+                }
             }
         }
-        finally {
-            m_PendingQuotes.remove(requestId)
-            m_Client.cancelMktData(requestId)
-        }
-    }
 
     //===========================================================//
 
@@ -198,23 +192,13 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
     //===========================================================//
 
     override fun tickPriceProtoBuf(message: TickPriceProto.TickPrice?) {
-        if (message == null || message.price <= 0) {
-            m_Logger.debug("Received invalid IBKR tickPriceProtoBuf message. Message: {}", message)
-            return
-        }
+        if (message == null || !message.price.isFinite() || message.price <= 0) return
+
+        val (requestId, result) = m_PendingQuote.get() ?: return
+        if (requestId != message.reqId) return
 
         when (message.tickType) {
-            4,   // LAST
-            68,  // DELAYED_LAST
-            9,   // CLOSE
-            75   // DELAYED_CLOSE
-                -> {
-                m_PendingQuotes[message.reqId]
-                    ?.takeIf { !it.isCompleted }
-                    ?.complete(value = Quote(
-                        currentPrice = message.price
-                    ))
-            }
+            4, 68, 9, 75 -> result.complete(Quote(currentPrice = message.price))
         }
     }
 
@@ -326,8 +310,7 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
         if(m_State == State.INACTIVE && super.state() == State.INACTIVE) return
 
         m_NextOrderId.set(-1)
-        m_PendingQuotes.values.forEach { pending -> pending.cancel() }
-        m_PendingQuotes.clear()
+        m_PendingQuote.getAndSet(null)?.second?.cancel()
 
         super.stop()
 
