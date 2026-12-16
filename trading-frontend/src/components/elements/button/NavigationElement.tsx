@@ -17,7 +17,10 @@ export default function NavigationElement(props: NavigationElementProps): ReactE
                 w-full h-11 px-3
                 rounded-xl
                 [corner-shape:squircle]
-                transition-colors duration-200
+                transition-transform duration-150
+                hover:scale-95
+                active:scale-97
+                ease-out
             
                 ${isActive
                     ? "bg-surface-active text-primary"
