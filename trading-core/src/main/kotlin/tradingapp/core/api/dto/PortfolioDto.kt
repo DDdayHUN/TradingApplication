@@ -1,6 +1,5 @@
 package tradingapp.core.api.dto
 
-import tradingapp.core.application.service.user.User
 import tradingapp.core.domain.Portfolio
 import java.util.*
 

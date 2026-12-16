@@ -46,6 +46,7 @@ dependencies {
     testImplementation(platform(libs.testcontainers.bom))
 
     testImplementation(libs.spring.boot.starter.test)
+    testImplementation(libs.spring.boot.starter.data.jpa.test)
     testImplementation(libs.kotlin.test.junit5)
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.bundles.testcontainers)

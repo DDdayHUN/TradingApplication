@@ -144,7 +144,7 @@ CREATE INDEX idx_order_sell_allocation_order_fk
 CREATE TABLE app_infrastructure_ibkr_user (
     id UUID PRIMARY KEY,
 
-    client_id INTEGER NOT NULL,
+    account_id VARCHAR(30) NOT NULL,
 
     CONSTRAINT fk_ibkr_user
         FOREIGN KEY (id)

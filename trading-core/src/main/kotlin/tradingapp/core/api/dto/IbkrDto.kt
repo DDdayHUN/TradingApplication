@@ -19,11 +19,11 @@ data class ConnectIbkrRequest(
 // Response(s)
 
 data class IbkrAccountSummaryResponse(
-    val availableFunds: Double,
-    val netLiquidation: Double,
-    val dailyPnL: Double,
-    val realizedPnL: Double,
-    val unrealizedPnL: Double,
+    val availableFunds: Double?,
+    val netLiquidation: Double?,
+    val dailyPnL: Double?,
+    val realizedPnL: Double?,
+    val unrealizedPnL: Double?,
 )
 
 //===========================================================//

@@ -1,9 +1,11 @@
 package tradingapp.core.application.service.trader
 
+import org.springframework.beans.factory.annotation.Qualifier
+import org.springframework.context.annotation.Lazy
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import tradingapp.core.application.logging.logger
-import tradingapp.core.application.provider.MarketDataProvider
+import tradingapp.core.application.service.infrastructure.IMarketDataProvider
 import tradingapp.core.data.repository.g_GSON
 import tradingapp.core.data.repository.portfolio.IPortfolioRepository
 import tradingapp.core.data.repository.security.toEntity
@@ -22,10 +24,19 @@ import java.util.*
 
 @Service
 class TraderService(
-    private val currentMarketDataProvider: MarketDataProvider,
     private val userRepository: IUserRepository,
     private val portfolioRepository: IPortfolioRepository,
-    private val traderRepository: ITraderRepository
+    private val traderRepository: ITraderRepository,
+
+    // NOTE : The lazy might just be a stop gap solution here,
+    //        we can use it, cuz we only refer to these at runtime.
+    @param:Lazy
+    @param:Qualifier(value = "ibkr")
+    private val ibkrMarketDataProvider: IMarketDataProvider,
+
+    @param:Lazy
+    @param:Qualifier(value = "finnhub")
+    private val finnhubMarketDataProvider: IMarketDataProvider
 ) : ITraderService {
 
     //===========================================================//
@@ -117,7 +128,7 @@ class TraderService(
         val orders = traders
             .flatMap { trader ->
                 val domainTrader = trader.toDomain()
-                val orders = domainTrader.runAlgorithm(getCurrentQuote(userId, domainTrader.securityIdentifier))
+                val orders = domainTrader.runAlgorithm(getCurrentQuote(domainTrader.securityIdentifier))
                 updateTrader(domainTrader)
 
                 orders
@@ -159,7 +170,7 @@ class TraderService(
             traderId = trader.id,
             securityIdentifier = trader.securityIdentifier,
             signal = TradingOrder.Signal.Sell(holdingsToBeSold),
-            atPrice = getCurrentQuote(userId, trader.securityIdentifier).currentPrice
+            atPrice = getCurrentQuote(trader.securityIdentifier).currentPrice
         )
 
         m_Logger.info("Force Sell of all holdings was applied to trader with ID:{$traderId} for user with ID:{$userId}.")
@@ -191,7 +202,7 @@ class TraderService(
                     traderId = trader.id,
                     securityIdentifier = trader.securityIdentifier,
                     signal = TradingOrder.Signal.Sell(holdingsToBeSold),
-                    atPrice = getCurrentQuote(userId, trader.securityIdentifier).currentPrice
+                    atPrice = getCurrentQuote(trader.securityIdentifier).currentPrice
                 )
             }
 
@@ -202,14 +213,14 @@ class TraderService(
 
     //===========================================================//
 
-    private fun getCurrentQuote(userId: UUID, securityIdentifier: SecurityIdentifier): Quote {
-        var quote = currentMarketDataProvider.get(MarketDataProvider.Type.Finnhub).getQuote(userId, securityIdentifier)
-
-        if(!quote.isSuccess) {
-            m_Logger.warn("Finnhub quote failed for {}, trying IBKR", securityIdentifier.tickerSymbol)
-            quote = currentMarketDataProvider.get(MarketDataProvider.Type.Ibkr).getQuote(userId, securityIdentifier)
+    // TODO : Phase finnhub provider out from here, or least switch the order.
+    private fun getCurrentQuote(securityIdentifier: SecurityIdentifier): Quote {
+        try {
+            return finnhubMarketDataProvider.getQuote(securityIdentifier)
         }
-
-        return quote.getOrThrow()
+        catch (_: Exception) {
+            m_Logger.warn("Finnhub quote failed for {}, trying IBKR", securityIdentifier.tickerSymbol)
+            return ibkrMarketDataProvider.getQuote(securityIdentifier)
+        }
     }
 }

@@ -16,7 +16,7 @@ import tradingapp.core.api.service.auth.IAuthenticationService
 @RequestMapping("/api/portfolio")
 class PortfolioController(
     private val authService: IAuthenticationService,
-    private val controllerService: IControllerService,
+    private val controllerService: IControllerService
 ) {
     //===========================================================//
     //===========================================================//

@@ -6,6 +6,9 @@ INSERT INTO app_portfolio (id) VALUES ('844c5ccc-e051-4062-8114-c1f209e8e76d');
 -- User
 INSERT INTO app_user (id, user_name, portfolio_fk) VALUES ('aa7f8d07-ad09-409c-806d-64c765689c24', 'testUserName', '844c5ccc-e051-4062-8114-c1f209e8e76d');
 
+-- IBKR User
+INSERT INTO app_infrastructure_ibkr_user (id, account_id) VALUES ('aa7f8d07-ad09-409c-806d-64c765689c24', 'testAccountId');
+
 -- Trader
 Insert INTO app_trader (id, portfolio_fk, security_isin, security_ticker, security_currency, capital, algorithm_type, algorithm_state)
 VALUES ('f4c763f8-a65b-4be8-b807-794c987df2f3', '844c5ccc-e051-4062-8114-c1f209e8e76d', 'US67066G1040', 'NVDA', 'USD', 20000.0, 'TACPP46',
