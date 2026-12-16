@@ -26,7 +26,7 @@ class InteractiveBrokersAccountHandlerClient : InteractiveBrokersClient {
     // Private Field(s)
 
     private var m_AwaitInitAccounts = CompletableDeferred<Unit>()
-    private val m_Accounts = ConcurrentHashMap<String, AccountSummary>()
+    private val m_Accounts = ConcurrentHashMap<String, Summary>()
     private val m_Counter = AtomicInteger(0)
 
     private var m_AwaitInitAccountSummary = CompletableDeferred<Unit>()
@@ -43,122 +43,10 @@ class InteractiveBrokersAccountHandlerClient : InteractiveBrokersClient {
     //===========================================================//
     // Public Method(s)
 
-    override suspend fun start() {
-        m_ObjectMutex.withLock {
-            if(m_State == State.ACTIVE && super.isActive()) return
-
-            try {
-                super.start()
-
-                // Get Accounts
-                try {
-                    m_AwaitInitAccounts = CompletableDeferred()
-                    withTimeout(1_000.milliseconds) {
-                        m_Client.reqManagedAccts()
-                        m_AwaitInitAccounts.await()
-                    }
-                }
-                catch (_: TimeoutCancellationException) {
-                    throw TimeoutException("IBKR Get Accounts timed out.")
-                }
-
-                // Subscribe to accountSummary
-                try {
-                    m_AwaitInitAccountSummary = CompletableDeferred()
-                    withTimeout(1_000.milliseconds) {
-                        m_Client.reqAccountSummary(
-                            m_ClientId,
-                            "All",
-                            "AvailableFunds, NetLiquidation"
-                        )
-
-                        m_AwaitInitAccountSummary.await()
-                    }
-                }
-                catch (_: TimeoutCancellationException) {
-                    throw TimeoutException("IBKR Account Summary timed out.")
-                }
-
-                // Subscribe to account Pnl
-                try {
-                    m_Accounts.forEach { (accountId, summary) ->
-                        m_AwaitInitPnL = CompletableDeferred()
-                        withTimeout(1_000.milliseconds) {
-                            m_Client.reqPnL(
-                                summary.requestId,
-                                accountId,
-                                ""
-                            )
-
-                            m_AwaitInitPnL.await()
-                        }
-                    }
-                }
-                catch (_: TimeoutCancellationException) {
-                    throw TimeoutException("IBKR PnL timed out.")
-                }
-
-                m_State = State.ACTIVE
-                m_Logger.info("Successfully established connection with IBKR Gateway for account handler client with ID:{$m_ClientId}")
-            }
-            catch(e: Exception) {
-                m_Accounts.forEach { (_, summary) ->
-                    m_Client.cancelPnL(summary.requestId)
-                }
-
-                if(m_AwaitInitAccountSummary.isCompleted) m_Client.cancelAccountSummary(m_ClientId)
-                if(super.isActive()) super.stop()
-
-                m_Logger.warn("Unable to establish connection with IBKR Gateway for account handler client with ID:{$m_ClientId}", e)
-            }
-        }
-    }
-
-    //===========================================================//
-
-    override suspend fun isActive(): Boolean {
-        m_ObjectMutex.withLock {
-            return m_State == State.ACTIVE && super.isActive()
-        }
-    }
-
-    //===========================================================//
-
-    override suspend fun stop() {
-        m_ObjectMutex.withLock {
-            if(m_State == State.INACTIVE && !super.isActive()) return
-
-            m_Accounts.forEach { (_, summary) ->
-                m_Client.cancelAccountSummary(summary.requestId)
-                m_Client.cancelPnL(summary.requestId)
-                m_Client.cancelHistoricalData(summary.requestId)
-            }
-
-            m_Accounts.clear()
-
-            m_Counter.set(0)
-
-            super.stop()
-
-            m_State = State.INACTIVE
-            m_Logger.info("Successfully closed IBKR account handler client with ID:{${m_ClientId}}")
-        }
-    }
-
-    //===========================================================//
-
     suspend fun getAccountSummary(ibkrUser: InteractiveBrokersUser): IbkrPortfolioAccountSummary {
         check(isActive()) { "IBKR account handler client is not active with ID:{${m_ClientId}}" }
 
-        val summary = m_Accounts[ibkrUser.accountId]!!
-
-        return IbkrPortfolioAccountSummary(
-            availableCapital = summary.latestAvailableFunds,
-            netLiquidation = summary.latestNetLiquidation,
-            dailyPnL = summary.latestDailyPnl,
-            realizedPnL = summary.latestRealizedPnL,
-            unrealizedPnL = summary.latestUnrealizedPnL
-        )
+        return m_Accounts[ibkrUser.accountId]!!.summary
     }
 
     //===========================================================//
@@ -181,13 +69,17 @@ class InteractiveBrokersAccountHandlerClient : InteractiveBrokersClient {
 
             "AvailableFunds" -> {
                 m_Accounts[entry.key] = entry.value.copy(
-                    latestAvailableFunds = value
+                    summary = entry.value.summary.copy(
+                        availableCapital = value
+                    )
                 )
             }
 
             "NetLiquidation" -> {
                 m_Accounts[entry.key] = entry.value.copy(
-                    latestNetLiquidation = value
+                    summary = entry.value.summary.copy(
+                        netLiquidation = value
+                    )
                 )
             }
         }
@@ -216,9 +108,11 @@ class InteractiveBrokersAccountHandlerClient : InteractiveBrokersClient {
             .first { it.value.requestId == message.reqId }
 
         m_Accounts[entry.key] = entry.value.copy(
-            latestDailyPnl = message.dailyPnL,
-            latestRealizedPnL = message.realizedPnL,
-            latestUnrealizedPnL = message.unrealizedPnL
+            summary = entry.value.summary.copy(
+                dailyPnL = message.dailyPnL,
+                realizedPnL = message.realizedPnL,
+                unrealizedPnL = message.unrealizedPnL
+            )
         )
 
         m_AwaitInitPnL.complete(Unit)
@@ -237,12 +131,139 @@ class InteractiveBrokersAccountHandlerClient : InteractiveBrokersClient {
             .map { it.trim() }
             .filter { it.isNotEmpty() }
             .forEach {
-                m_Accounts[it] = AccountSummary(
-                    requestId = m_Counter.getAndIncrement()
+                m_Accounts[it] = Summary(
+                    requestId = m_Counter.getAndIncrement(),
+                    summary = IbkrPortfolioAccountSummary()
                 )
             }
 
         m_AwaitInitAccounts.complete(Unit)
+    }
+
+    //===========================================================//
+    //===========================================================//
+    // Lifecycle Method(s)
+
+    override suspend fun isActive(): Boolean {
+        m_ObjectMutex.withLock {
+            return m_State == State.ACTIVE && super.state() == State.ACTIVE
+        }
+    }
+
+    //===========================================================//
+
+    override suspend fun start() {
+        m_ObjectMutex.withLock {
+            startWithoutLock()
+        }
+    }
+
+    //===========================================================//
+
+    override suspend fun stop() {
+        m_ObjectMutex.withLock {
+            stopWithoutLock()
+        }
+    }
+
+    //===========================================================//
+
+    override suspend fun restart() {
+        m_ObjectMutex.withLock {
+            stopWithoutLock()
+            startWithoutLock()
+        }
+    }
+
+    //===========================================================//
+    //===========================================================//
+    // Private Method(s)
+
+    private suspend fun startWithoutLock() {
+        if(m_State == State.ACTIVE && super.state() == State.ACTIVE) return
+
+        try {
+            super.start()
+
+            // Get Accounts
+            try {
+                m_AwaitInitAccounts = CompletableDeferred()
+                withTimeout(1_000.milliseconds) {
+                    m_Client.reqManagedAccts()
+                    m_AwaitInitAccounts.await()
+                }
+            }
+            catch (_: TimeoutCancellationException) {
+                throw TimeoutException("IBKR Get Accounts timed out.")
+            }
+
+            // Subscribe to accountSummary
+            try {
+                m_AwaitInitAccountSummary = CompletableDeferred()
+                withTimeout(1_000.milliseconds) {
+                    m_Client.reqAccountSummary(
+                        m_ClientId,
+                        "All",
+                        "AvailableFunds, NetLiquidation"
+                    )
+
+                    m_AwaitInitAccountSummary.await()
+                }
+            }
+            catch (_: TimeoutCancellationException) {
+                throw TimeoutException("IBKR Account Summary timed out.")
+            }
+
+            // Subscribe to account Pnl
+            try {
+                m_Accounts.forEach { (accountId, summary) ->
+                    m_AwaitInitPnL = CompletableDeferred()
+                    withTimeout(1_000.milliseconds) {
+                        m_Client.reqPnL(
+                            summary.requestId,
+                            accountId,
+                            ""
+                        )
+
+                        m_AwaitInitPnL.await()
+                    }
+                }
+            }
+            catch (_: TimeoutCancellationException) {
+                throw TimeoutException("IBKR PnL timed out.")
+            }
+
+            m_State = State.ACTIVE
+            m_Logger.info("Successfully established connection with IBKR Gateway for account handler client with ID:{$m_ClientId}")
+        }
+        catch(e: Exception) {
+            m_Accounts.forEach { (_, summary) -> m_Client.cancelPnL(summary.requestId) }
+            m_Client.cancelAccountSummary(m_ClientId)
+            super.stop()
+
+            m_Logger.warn("Unable to establish connection with IBKR Gateway for account handler client with ID:{$m_ClientId}", e)
+        }
+    }
+
+    //===========================================================//
+
+    private suspend fun stopWithoutLock() {
+        if(m_State == State.INACTIVE && super.state() == State.INACTIVE) return
+
+        m_Accounts.forEach { (_, summary) ->
+            m_Client.cancelAccountSummary(summary.requestId)
+            m_Client.cancelPnL(summary.requestId)
+            m_Client.cancelHistoricalData(summary.requestId)
+        }
+
+        m_Accounts.clear()
+
+        m_Counter.set(0)
+
+        super.stop()
+
+        m_State = State.INACTIVE
+        m_Logger.info("Successfully closed IBKR account handler client with ID:{${m_ClientId}}")
     }
 
     //===========================================================//
@@ -255,12 +276,8 @@ class InteractiveBrokersAccountHandlerClient : InteractiveBrokersClient {
     //===========================================================//
     // Helper Class(es)
 
-    data class AccountSummary(
+    private data class Summary(
         val requestId: Int,
-        var latestAvailableFunds: Double? = null,
-        var latestNetLiquidation: Double? = null,
-        var latestDailyPnl: Double? = null,
-        var latestRealizedPnL: Double? = null,
-        var latestUnrealizedPnL: Double? = null
+        val summary: IbkrPortfolioAccountSummary
     )
 }

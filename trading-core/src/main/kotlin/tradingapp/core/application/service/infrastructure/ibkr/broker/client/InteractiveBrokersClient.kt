@@ -44,37 +44,13 @@ abstract class InteractiveBrokersClient : InteractiveBrokersClientInterfaceWrapp
     //===========================================================//
     // Public Method(s)
 
-    open suspend fun start() {
-        m_ObjectMutex.withLock {
-            if(m_State.load() == State.ACTIVE) return
-
-            // Connect to gateway
-            try {
-                m_Signal = EJavaSignal()
-                m_Client = EClientSocket(this@InteractiveBrokersClient, m_Signal)
-
-                m_Client.eConnect( m_IbkrGateway.host, m_IbkrGateway.port, m_ClientId)
-                if(!m_Client.isConnected) throw IllegalStateException("Could not connect to IBKR Gateway.")
-
-                startEReaderAndReaderThread()
-
-                m_State.store(State.ACTIVE)
-                return
-            }
-            catch(e: Exception) {
-                if(m_Client.isConnected) m_Client.eDisconnect()
-                stopEReaderAndReaderThread()
-
-                throw e
-            }
-        }
-    }
+    abstract suspend fun isActive(): Boolean
 
     //===========================================================//
 
-    open suspend fun isActive(): Boolean {
+    open suspend fun start() {
         m_ObjectMutex.withLock {
-            return m_State.load() == State.ACTIVE
+            startWithoutLock()
         }
     }
 
@@ -82,18 +58,67 @@ abstract class InteractiveBrokersClient : InteractiveBrokersClientInterfaceWrapp
 
     open suspend fun stop() {
         m_ObjectMutex.withLock {
-            if(m_State.load() == State.INACTIVE) return
+            stopWithoutLock()
+        }
+    }
 
-            m_Client.eDisconnect()
-            stopEReaderAndReaderThread()
+    //===========================================================//
 
-            m_State.store(State.INACTIVE)
+    open suspend fun restart() {
+        m_ObjectMutex.withLock {
+            stopWithoutLock()
+            startWithoutLock()
         }
     }
 
     //===========================================================//
     //===========================================================//
+    // Protected Method(s)
+
+    protected open fun state(): State {
+        return m_State.load()
+    }
+
+    //===========================================================//
+    //===========================================================//
     // Private Method(s)
+
+    private fun startWithoutLock() {
+        if(m_State.load() == State.ACTIVE) return
+
+        // Connect to gateway
+        try {
+            m_Signal = EJavaSignal()
+            m_Client = EClientSocket(this@InteractiveBrokersClient, m_Signal)
+
+            m_Client.eConnect( m_IbkrGateway.host, m_IbkrGateway.port, m_ClientId)
+            if(!m_Client.isConnected) throw IllegalStateException("Could not connect to IBKR Gateway.")
+
+            startEReaderAndReaderThread()
+
+            m_State.store(State.ACTIVE)
+            return
+        }
+        catch(e: Exception) {
+            if(m_Client.isConnected) m_Client.eDisconnect()
+            stopEReaderAndReaderThread()
+
+            throw e
+        }
+    }
+
+    //===========================================================//
+
+    private fun stopWithoutLock() {
+        if(m_State.load() == State.INACTIVE) return
+
+        m_Client.eDisconnect()
+        stopEReaderAndReaderThread()
+
+        m_State.store(State.INACTIVE)
+    }
+
+    //===========================================================//
 
     private fun startEReaderAndReaderThread() {
         val signal = m_Signal
@@ -113,13 +138,16 @@ abstract class InteractiveBrokersClient : InteractiveBrokersClientInterfaceWrapp
                         break
                     }
                     catch(e: Exception) {
-                        m_Logger.warn("Unexpected error in IBKR reader thread for client with ID:{$m_ClientId}.", e)
+                        m_Logger.error("Unexpected error in IBKR reader thread for client with ID:{$m_ClientId}.", e)
                         m_State.store(State.ERROR)
                         Thread.ofVirtual()
                             .name("ibkr-client-reader-thread-error-handler-{$m_ClientId}")
                             .start {
                                 runBlocking {
-                                    this@InteractiveBrokersClient.stop()
+                                    m_ObjectMutex.withLock {
+                                        this@InteractiveBrokersClient.stopWithoutLock()
+                                        this@InteractiveBrokersClient.startWithoutLock()
+                                    }
                                 }
                             }
                         break

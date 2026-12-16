@@ -48,65 +48,6 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
     //===========================================================//
     // Public Method(s)
 
-    override suspend fun start() {
-        m_ObjectMutex.withLock {
-            if(m_State == State.ACTIVE && super.isActive()) return
-
-            try {
-                // Start base
-                super.start()
-
-                // Fetch order id
-                try {
-                    m_AwaitInitOrderId = CompletableDeferred()
-                    withTimeout(1_000.milliseconds) {
-                        m_AwaitInitOrderId.await()
-                        if (m_NextOrderId.get() == -1) throw IllegalStateException("IBKR has no next order id.")
-                    }
-                }
-                catch (_: TimeoutCancellationException) {
-                    throw TimeoutException("IBKR next order id timed out.")
-                }
-
-                m_State = State.ACTIVE
-                m_Logger.info("Successfully established connection with IBKR Gateway for order handler client with ID:{$m_ClientId}")
-            }
-            catch(e: Exception) {
-                if(m_AwaitInitOrderId.isCompleted) m_NextOrderId.set(-1)
-                if(super.isActive()) super.stop()
-
-                m_Logger.warn("Unable to establish connection with IBKR Gateway for order handler client with ID:{$m_ClientId}", e)
-            }
-        }
-    }
-
-    //===========================================================//
-
-    override suspend fun isActive(): Boolean {
-        m_ObjectMutex.withLock {
-            return m_State == State.ACTIVE && super.isActive()
-        }
-    }
-
-    //===========================================================//
-
-    override suspend fun stop() {
-        m_ObjectMutex.withLock {
-            if(m_State == State.INACTIVE && super.isActive()) return
-
-            m_NextOrderId.set(-1)
-            m_PendingQuotes.values.forEach { pending -> pending.cancel() }
-            m_PendingQuotes.clear()
-
-            super.stop()
-
-            m_State = State.INACTIVE
-            m_Logger.info("Successfully closed IBKR order handler client with ID:{${m_ClientId}}")
-        }
-    }
-
-    //===========================================================//
-
     suspend fun placeOrder(ibkrOrder: InteractiveBrokersOrder) {
         check(isActive()) { "IBKR client is not active for client with ID:{${m_ClientId}}" }
 
@@ -312,7 +253,89 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
 
     //===========================================================//
     //===========================================================//
+    // Lifecycle Method(s)
+
+    override suspend fun isActive(): Boolean {
+        m_ObjectMutex.withLock {
+            return m_State == State.ACTIVE && super.state() == State.ACTIVE
+        }
+    }
+
+    //===========================================================//
+
+    override suspend fun start() {
+        m_ObjectMutex.withLock {
+            startWithoutLock()
+        }
+    }
+
+    //===========================================================//
+
+    override suspend fun stop() {
+        m_ObjectMutex.withLock {
+            stopWithoutLock()
+        }
+    }
+
+    //===========================================================//
+
+    override suspend fun restart() {
+        m_ObjectMutex.withLock {
+            stopWithoutLock()
+            startWithoutLock()
+        }
+    }
+
+    //===========================================================//
+    //===========================================================//
     // Private Method(s)
+
+    private suspend fun startWithoutLock() {
+        if(m_State == State.ACTIVE && super.state() == State.ACTIVE) return
+
+        try {
+            // Start base
+            super.start()
+
+            // Fetch order id
+            try {
+                m_AwaitInitOrderId = CompletableDeferred()
+                withTimeout(1_000.milliseconds) {
+                    m_AwaitInitOrderId.await()
+                    if (m_NextOrderId.get() == -1) throw IllegalStateException("IBKR has no next order id.")
+                }
+            }
+            catch (_: TimeoutCancellationException) {
+                throw TimeoutException("IBKR next order id timed out.")
+            }
+
+            m_State = State.ACTIVE
+            m_Logger.info("Successfully established connection with IBKR Gateway for order handler client with ID:{$m_ClientId}")
+        }
+        catch(e: Exception) {
+            m_NextOrderId.set(-1)
+            super.stop()
+
+            m_Logger.warn("Unable to establish connection with IBKR Gateway for order handler client with ID:{$m_ClientId}", e)
+        }
+    }
+
+    //===========================================================//
+
+    private suspend fun stopWithoutLock() {
+        if(m_State == State.INACTIVE && super.state() == State.INACTIVE) return
+
+        m_NextOrderId.set(-1)
+        m_PendingQuotes.values.forEach { pending -> pending.cancel() }
+        m_PendingQuotes.clear()
+
+        super.stop()
+
+        m_State = State.INACTIVE
+        m_Logger.info("Successfully closed IBKR order handler client with ID:{${m_ClientId}}")
+    }
+
+    //===========================================================//
 
     private fun createStockContract(order: InteractiveBrokersOrder): Contract {
         val securityIdentifier = order.tradingOrder.securityIdentifier

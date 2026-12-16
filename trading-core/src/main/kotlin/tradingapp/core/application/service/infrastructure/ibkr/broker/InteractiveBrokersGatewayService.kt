@@ -83,7 +83,8 @@ class InteractiveBrokersGatewayService : IBrokerService {
 
             try {
                 m_IbkrOrderHandlerClient.placeOrder(ibkrOrder)
-            } catch (e: Exception) {
+            }
+            catch (e: Exception) {
                 ibkrOrderEntity.status = InteractiveBrokersOrder.Status.CANCELLED
                 m_IbkrOrderRepository.save(ibkrOrderEntity).getOrThrow()
                 throw e
@@ -136,11 +137,15 @@ class InteractiveBrokersGatewayService : IBrokerService {
     @PostConstruct
     private fun start() = runBlocking {
         m_GatewayLock.write {
-            if (!m_IbkrOrderHandlerClient.isActive()) m_IbkrOrderHandlerClient.start()
-            if (!m_IbkrAccountHandlerClient.isActive()) m_IbkrAccountHandlerClient.start()
+            m_IbkrOrderHandlerClient.start()
+            m_IbkrAccountHandlerClient.start()
 
-            if(!m_IbkrOrderHandlerClient.isActive() || !m_IbkrAccountHandlerClient.isActive()) {
-                throw UnrecoverableStateException("Unable to connect all clients to IBKR gateway.")
+            if(!m_IbkrOrderHandlerClient.isActive()) {
+                throw UnrecoverableStateException("Unable to connect order handler client to IBKR gateway.")
+            }
+
+            if(!m_IbkrAccountHandlerClient.isActive()) {
+                throw UnrecoverableStateException("Unable to connect account handler client to IBKR gateway.")
             }
 
             m_State = State.ACTIVE
@@ -155,14 +160,14 @@ class InteractiveBrokersGatewayService : IBrokerService {
             m_IbkrOrderHandlerClient.stop()
             m_IbkrAccountHandlerClient.stop()
 
-            m_State = State.SHUTDOWN
-
             if (m_IbkrOrderHandlerClient.isActive()) {
                 m_Logger.info("Shutdown was not completed successfully, order handler client is still active.")
             }
             if (m_IbkrAccountHandlerClient.isActive()) {
                 m_Logger.info("Shutdown was not completed successfully, account handler client is still active.")
             }
+
+            m_State = State.SHUTDOWN
         }
     }
 

@@ -4,11 +4,11 @@ import tradingapp.core.application.service.user.User
 import java.util.*
 
 data class IbkrPortfolioAccountSummary(
-    val availableCapital: Double?,
-    val netLiquidation: Double?,
-    val dailyPnL: Double?,
-    val realizedPnL: Double?,
-    val unrealizedPnL: Double?
+    val availableCapital: Double? = null,
+    val netLiquidation: Double? = null,
+    val dailyPnL: Double? = null,
+    val realizedPnL: Double? = null,
+    val unrealizedPnL: Double? = null
 )
 
 // TODO [v1.0] : Do this better, too much null stuff.
