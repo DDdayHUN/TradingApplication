@@ -22,7 +22,7 @@ export default function DashboardCard(props: DashboardCardProps): ReactElement {
                      font-semibold tracking-tight tabular-nums wrap-anywhere 
                      ${props.valueClassName ?? ""}`}
                 >
-                    {props.value}
+                    {props.value === "" ? "-" : props.value ?? "-"}
                 </div>
 
                 {props.description && (

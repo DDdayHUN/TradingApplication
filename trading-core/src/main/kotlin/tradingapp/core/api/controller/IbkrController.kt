@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.RestController
 import tradingapp.core.api.dto.IbkrAccountSummaryResponse
 import tradingapp.core.api.dto.toResponse
 import tradingapp.core.api.service.auth.IAuthenticationService
+import tradingapp.core.api.service.broker.IApiBrokerService
 import tradingapp.core.application.service.infrastructure.IBrokerService
 
 //===========================================================//
@@ -17,7 +18,7 @@ import tradingapp.core.application.service.infrastructure.IBrokerService
 @RequestMapping("/api/ibkr")
 class IbkrController(
     private val authService: IAuthenticationService,
-    private val ibkrService: IBrokerService
+    private val ibkrService: IApiBrokerService
 ) {
     //===========================================================//
     //===========================================================//
