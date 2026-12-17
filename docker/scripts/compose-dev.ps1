@@ -43,7 +43,7 @@ foreach($arg in $args) {
 
         "--DOWN" {
             Write-Host "Stopping development containers..." -ForegroundColor Yellow
-            docker compose $env $compose down
+            docker compose $env $compose down --timeout 60
         }
 
         "--UP" {

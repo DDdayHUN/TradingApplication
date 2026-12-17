@@ -12,9 +12,9 @@ export default function App() {
         <Route element={<DashboardLayout/>}>
             <Route element={<IbkrConnectionLayout/>}>
                 <Route path="/" element={<PortfolioPage />} />
-                <Route path="/portfolio/" element={<PortfolioPage />} />
-                <Route path="/portfolio/traders/" element={<TraderPage/>} />
-                <Route path="/statistics/" element={<StatisticsPage/>} />
+                <Route path="/portfolio" element={<PortfolioPage />} />
+                <Route path="/portfolio/traders" element={<TraderPage/>} />
+                <Route path="/statistics" element={<StatisticsPage/>} />
             </Route>
         </Route>
     </Routes>
