@@ -1,13 +1,17 @@
 package tradingapp.core.api.controller
 
+import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 import tradingapp.core.api.dto.IbkrAccountSummaryResponse
+import tradingapp.core.api.dto.IbkrOrderResponse
 import tradingapp.core.api.dto.toResponse
 import tradingapp.core.api.service.auth.IAuthenticationService
-import tradingapp.core.application.service.infrastructure.IBrokerService
+import tradingapp.core.application.service.infrastructure.ibkr.broker.InteractiveBrokersGatewayService
+import java.util.*
 
 //===========================================================//
 //===========================================================//
@@ -16,17 +20,30 @@ import tradingapp.core.application.service.infrastructure.IBrokerService
 @RequestMapping("/api/ibkr")
 class IbkrController(
     private val authService: IAuthenticationService,
-    private val ibkrService: IBrokerService
+    private val brokerService: InteractiveBrokersGatewayService
 ) {
     //===========================================================//
     //===========================================================//
     // GET
 
+    @GetMapping("/order")
+    fun getOutStandingOrders(): ResponseEntity<List<IbkrOrderResponse>> {
+        val response = brokerService.getAllIbkrOrderForUser(authService.currentUser())
+            .map { order -> order.toResponse() }
+            .sortedByDescending { order -> order.timestamp }
+
+        return ResponseEntity.ok(response)
+    }
+
+    //===========================================================//
+
     @GetMapping("/status")
     fun isConnected(): ResponseEntity<Boolean> {
-        return ResponseEntity.ok(
-            ibkrService.isActive()
-        )
+        return if (brokerService.isActive()) {
+            ResponseEntity.ok(true)
+        }else {
+            ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(false)
+        }
     }
 
     //===========================================================//
@@ -35,8 +52,19 @@ class IbkrController(
     fun getStatistics(): ResponseEntity<IbkrAccountSummaryResponse> {
         val userId = authService.currentUser()
 
-        val response = ibkrService.getAccountSummary(userId).toResponse()
+        val response = brokerService.getAccountSummary(userId).toResponse()
 
         return ResponseEntity.ok(response)
+    }
+
+    //===========================================================//
+
+    @GetMapping("/order/{orderId}")
+    fun getOrder(@PathVariable orderId: UUID): ResponseEntity<IbkrOrderResponse> {
+        val order = brokerService.getAllIbkrOrderForUser(authService.currentUser())
+            .find {order -> order.tradingOrder.id == orderId}
+            ?: return ResponseEntity.notFound().build()
+
+        return ResponseEntity.ok(order.toResponse())
     }
 }

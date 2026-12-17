@@ -42,3 +42,7 @@ export async function apiPost<T>(
 
     return await response.json() as Promise<T>;
 }
+
+export function checkBackendConnection(): Promise<boolean> {
+    return apiGet("/api/health");
+}

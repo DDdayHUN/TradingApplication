@@ -7,4 +7,7 @@ export default interface Order {
     amount: number;
     atPrice: number;
     timestamp: string;
+    status: string;
+    filledQuantity: string | null;
+    averageFillPrice: number | null;
 }

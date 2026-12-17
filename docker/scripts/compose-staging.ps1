@@ -33,17 +33,17 @@ foreach($arg in $args) {
 
         "--CLEAN_TRADING_DB" {
             Write-Host "Removing staging trading-db volume..." -ForegroundColor Yellow
-            docker compose $env $compose down -v trading-db
+            docker compose $env $compose down -v trading-db --timeout 60
         }
 
         "--CLEAN_KEYCLOAK_DB" {
             Write-Host "Removing staging keycloak volume..." -ForegroundColor Yellow
-            docker compose $env $compose down -v keycloak
+            docker compose $env $compose down -v keycloak --timeout 60
         }
 
         "--DOWN" {
             Write-Host "Stopping staging containers..." -ForegroundColor Yellow
-            docker compose $env $compose down
+            docker compose $env $compose down --timeout 60
         }
 
         "--UP" {

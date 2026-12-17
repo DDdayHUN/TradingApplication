@@ -19,7 +19,7 @@ export default function DashboardLayout(): ReactElement {
             <main className="flex-1 min-w-0 overflow-y-auto">
                 <div className="min-h-full flex flex-col">
                     <div className="
-                       w-full min-h-full max-w-7xl mx-auto
+                       w-full min-h-full
                        flex flex-col gap-8
                        p-4 md:p-6 lg:p-8
                     ">

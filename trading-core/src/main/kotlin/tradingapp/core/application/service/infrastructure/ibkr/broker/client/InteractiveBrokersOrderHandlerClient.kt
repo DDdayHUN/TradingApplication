@@ -2,12 +2,7 @@ package tradingapp.core.application.service.infrastructure.ibkr.broker.client
 
 import com.ib.client.Contract
 import com.ib.client.Decimal
-import com.ib.client.Order
-import com.ib.client.protobuf.ExecutionDetailsProto
-import com.ib.client.protobuf.NextValidIdProto
-import com.ib.client.protobuf.OrderStatusProto
-import com.ib.client.protobuf.PlaceOrderRequestProto
-import com.ib.client.protobuf.TickPriceProto
+import com.ib.client.protobuf.*
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.sync.Mutex
@@ -18,9 +13,9 @@ import tradingapp.core.application.service.infrastructure.ibkr.broker.Interactiv
 import tradingapp.core.domain.market.Quote
 import tradingapp.core.domain.market.security.SecurityIdentifier
 import tradingapp.core.domain.trader.TradingOrder
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -36,7 +31,7 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
     private val m_NextOrderId = AtomicInteger(-1)
 
     private val m_MarketDataRequestId = AtomicInteger(0)
-    private val m_PendingQuotes = ConcurrentHashMap<Int, CompletableDeferred<Quote>>()
+    private val m_PendingQuote = AtomicReference<Pair<Int, CompletableDeferred<Quote>>?>(null)
 
     //===========================================================//
 
@@ -52,60 +47,51 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
     suspend fun placeOrder(ibkrOrder: InteractiveBrokersOrder) {
         check(isActive()) { "IBKR client is not active for client with ID:{${m_ClientId}}" }
 
-        val contract = createStockContract(ibkrOrder)
+        val contract = createStockContract(ibkrOrder.tradingOrder.securityIdentifier)
         val order = createMarketOrder(ibkrOrder)
 
-        m_Client.placeOrder(
-            ibkrOrder.brokerOrderId,
-            contract,
-            order
+        m_Client.placeOrderProtoBuf(
+            PlaceOrderRequestProto.PlaceOrderRequest.newBuilder()
+                .setOrderId(ibkrOrder.brokerOrderId)
+                .setContract(contract)
+                .setOrder(order)
+                .build()
         )
 
         m_Logger.info(
-            "IBKR order submitted to IBKR Gateway for user with: OrderId:{{}}, Symbol:{{}}, Action:{{}}, Quantity:{{}}",
+            "IBKR order sent to IBKR Gateway for user with: OrderId:{{}}, Symbol:{{}}, Action:{{}}, Quantity:{{}}",
             ibkrOrder.brokerOrderId,
-            contract.symbol(),
-            order.action(),
-            order.totalQuantity()
+            contract.symbol,
+            order.action,
+            order.totalQuantity
         )
     }
 
     //===========================================================//
 
-    // TODO [v1.0]: Fix this function
     suspend fun getQuote(securityIdentifier: SecurityIdentifier): Quote {
-        check(isActive()) { "IBKR client is not active for client with ID:{${m_ClientId}}" }
-
         val requestId = m_MarketDataRequestId.getAndIncrement()
         val result = CompletableDeferred<Quote>()
+        val pending = requestId to result
 
-        m_PendingQuotes[requestId] = result
         val contract = Contract().apply {
-            symbol(securityIdentifier.tickerSymbol)
-            secType("STK")
-            exchange("SMART")
-            currency(securityIdentifier.currency)
+          symbol(securityIdentifier.tickerSymbol)
+          secType("MKT")
+          exchange("SMART")
+          currency(securityIdentifier.currency)
         }
 
-        m_Client.reqMarketDataType(3)
+        try {
+            m_Client.reqMarketDataTypeProtoBuf(MarketDataTypeRequestProto.MarketDataTypeRequest.newBuilder().setMarketDataType(3).build())
+            m_PendingQuote.set(pending)
+            m_Client.reqMktData(requestId, contract, "", false, false, null)
 
-        m_Client.reqMktData(
-            requestId,
-            contract,
-            "",
-            false,
-            false,
-            null
-        )
-
-        return try {
-            withTimeout(10_000.milliseconds) {
-                result.await()
-            }
+            return result.await()
         }
         finally {
-            m_PendingQuotes.remove(requestId)
-            m_Client.cancelMktData(requestId)
+            if (m_PendingQuote.compareAndSet(pending, null)) {
+                m_Client.cancelMktData(requestId)
+            }
         }
     }
 
@@ -199,23 +185,13 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
     //===========================================================//
 
     override fun tickPriceProtoBuf(message: TickPriceProto.TickPrice?) {
-        if (message == null || message.price <= 0) {
-            m_Logger.debug("Received invalid IBKR tickPriceProtoBuf message. Message: {}", message)
-            return
-        }
+        if (message == null || !message.price.isFinite() || message.price <= 0) return
+
+        val (requestId, result) = m_PendingQuote.get() ?: return
+        if (requestId != message.reqId) return
 
         when (message.tickType) {
-            4,   // LAST
-            68,  // DELAYED_LAST
-            9,   // CLOSE
-            75   // DELAYED_CLOSE
-                -> {
-                m_PendingQuotes[message.reqId]
-                    ?.takeIf { !it.isCompleted }
-                    ?.complete(value = Quote(
-                        currentPrice = message.price
-                    ))
-            }
+            4, 68, 9, 75 -> result.complete(Quote(currentPrice = message.price))
         }
     }
 
@@ -325,8 +301,7 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
         if(m_State == State.INACTIVE && super.state() == State.INACTIVE) return
 
         m_NextOrderId.set(-1)
-        m_PendingQuotes.values.forEach { pending -> pending.cancel() }
-        m_PendingQuotes.clear()
+        m_PendingQuote.getAndSet(null)?.second?.cancel()
 
         super.stop()
 
@@ -336,32 +311,33 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
 
     //===========================================================//
 
-    private fun createStockContract(order: InteractiveBrokersOrder): Contract {
-        val securityIdentifier = order.tradingOrder.securityIdentifier
-        return Contract().apply {
-            symbol(securityIdentifier.tickerSymbol)
-            secType("STK")
-            exchange("SMART")
-            currency(securityIdentifier.currency)
-        }
+    private fun createStockContract(securityIdentifier: SecurityIdentifier): ContractProto.Contract {
+        return ContractProto.Contract.newBuilder()
+            .setSymbol(securityIdentifier.tickerSymbol)
+            .setSecType("STK")
+            .setExchange("SMART")
+            .setCurrency(securityIdentifier.currency)
+            .build()
     }
 
     //===========================================================//
 
-    private fun createMarketOrder(order: InteractiveBrokersOrder): Order {
+    private fun createMarketOrder(order: InteractiveBrokersOrder): OrderProto.Order {
         val tradingOrderSignal = order.tradingOrder.signal
         val action = if(tradingOrderSignal is TradingOrder.Signal.Buy) "BUY" else "SELL"
         val quantity = when (tradingOrderSignal) {
             is TradingOrder.Signal.Buy -> tradingOrderSignal.amount.toDouble()
             is TradingOrder.Signal.Sell -> tradingOrderSignal.sellHoldings.sumOf { (_, amount) -> amount }.toDouble()
         }
-
-        return Order().apply {
-            action(action)
-            orderType("MKT")
-            totalQuantity(Decimal.get(quantity))
-            tif("DAY")
-        }
+        return OrderProto.Order.newBuilder()
+            //.setAccount() TODO [v1.0] add account to domain order
+            .setAction(action)
+            .setOrderType("MKT")
+            .setTotalQuantity((Decimal.get(quantity)).toString())
+            .setTif("DAY")
+            .setOrderId(order.brokerOrderId)
+            .setTransmit(true)
+            .build()
     }
 
     //===========================================================//

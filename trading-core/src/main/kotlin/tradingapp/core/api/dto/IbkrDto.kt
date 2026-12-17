@@ -1,18 +1,10 @@
 package tradingapp.core.api.dto
 
-import jakarta.validation.constraints.Max
-import jakarta.validation.constraints.Min
+import tradingapp.core.application.service.infrastructure.ibkr.broker.client.InteractiveBrokersOrder
 import tradingapp.core.application.service.user.User
-
-//===========================================================//
-//===========================================================//
-// Request(s)
-
-data class ConnectIbkrRequest(
-    @field:Min(value = 4001, message = "Port must be 4001 (Live) or 4002 (Paper)")
-    @field:Max(value = 4002, message = "Port must be 4001 (Live) or 4002 (Paper)")
-    val port: Int
-)
+import tradingapp.core.domain.trader.TradingOrder
+import java.time.Instant
+import java.util.*
 
 //===========================================================//
 //===========================================================//
@@ -23,7 +15,21 @@ data class IbkrAccountSummaryResponse(
     val netLiquidation: Double?,
     val dailyPnL: Double?,
     val realizedPnL: Double?,
-    val unrealizedPnL: Double?,
+    val unrealizedPnL: Double?
+)
+
+//===========================================================//
+
+data class IbkrOrderResponse(
+    val id: UUID,
+    val securityIdentifier: SecurityIdentifierResponse,
+    val signal: String,
+    val amount: Int,
+    val atPrice: Double,
+    val timestamp: Instant,
+    val status: InteractiveBrokersOrder.Status,
+    val filledQuantity: String? = null,
+    val averageFillPrice: Double? = null
 )
 
 //===========================================================//
@@ -35,5 +41,31 @@ fun User.AccountSummary.toResponse(): IbkrAccountSummaryResponse {
         dailyPnL = this.dailyPnL,
         realizedPnL = this.realizedPnL,
         unrealizedPnL = this.unrealizedPnL
+    )
+}
+
+//===========================================================//
+
+fun InteractiveBrokersOrder.toResponse(): IbkrOrderResponse {
+    return IbkrOrderResponse(
+        id = tradingOrder.id,
+        securityIdentifier = SecurityIdentifierResponse(
+            isin = tradingOrder.securityIdentifier.isin,
+            tickerSymbol = tradingOrder.securityIdentifier.tickerSymbol,
+            currency = tradingOrder.securityIdentifier.currency,
+        ),
+        signal = when (this.tradingOrder.signal){
+            is TradingOrder.Signal.Buy -> "Buy"
+            is TradingOrder.Signal.Sell -> "Sell"
+        },
+        amount = when (val orderSignal = this.tradingOrder.signal) {
+            is TradingOrder.Signal.Buy -> orderSignal.amount
+            is TradingOrder.Signal.Sell -> orderSignal.sellHoldings.sumOf { it.sellAmount }
+        },
+        atPrice = tradingOrder.atPrice,
+        timestamp = tradingOrder.createdAt,
+        status = status,
+        filledQuantity = filledQuantity,
+        averageFillPrice = averageFillPrice
     )
 }

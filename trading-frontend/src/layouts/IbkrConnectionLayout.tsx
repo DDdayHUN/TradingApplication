@@ -7,7 +7,7 @@ export default function IbkrConnectionLayout(): ReactElement {
     // Field(s)
     // ============================================================
 
-    const {connected} = useIbkrConnection();
+    const {connected, error} = useIbkrConnection();
 
     // ============================================================
     // Return
@@ -17,11 +17,11 @@ export default function IbkrConnectionLayout(): ReactElement {
         return (
             <div className="flex-1 flex flex-col items-center justify-center gap-4">
                 <p className="text-red-500 text-3xl font-semibold">
-
+                    {error?.status}
                 </p>
 
                 <p className="text-red-400 text-lg">
-                    Unable to connect to IBKR.
+                    {error?.statusText}
                 </p>
             </div>
         );
