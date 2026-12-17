@@ -46,6 +46,8 @@ class InteractiveBrokersAccountHandlerClient : InteractiveBrokersClient {
     suspend fun getAccountSummary(ibkrUser: InteractiveBrokersUser): IbkrPortfolioAccountSummary {
         check(isActive()) { "IBKR account handler client is not active with ID:{${m_ClientId}}" }
 
+        m_Logger.debug("getAccountSummary was called for user with ID:{{}}", ibkrUser.userId)
+
         return m_Accounts[ibkrUser.accountId]!!.summary
     }
 
@@ -83,6 +85,8 @@ class InteractiveBrokersAccountHandlerClient : InteractiveBrokersClient {
                 )
             }
         }
+
+        m_Logger.debug("Received IBKR accountSummaryProtoBuf message: {}", message)
     }
 
     //===========================================================//
@@ -94,6 +98,7 @@ class InteractiveBrokersAccountHandlerClient : InteractiveBrokersClient {
         }
 
         m_AwaitInitAccountSummary.complete(Unit)
+        m_Logger.debug("Received IBKR accountSummaryEndProtoBuf message: {}", message)
     }
 
     //===========================================================//
@@ -116,6 +121,7 @@ class InteractiveBrokersAccountHandlerClient : InteractiveBrokersClient {
         )
 
         m_AwaitInitPnL.complete(Unit)
+        m_Logger.debug("Received IBKR pnlProtoBuf message: {}", message)
     }
 
     //===========================================================//
@@ -138,6 +144,7 @@ class InteractiveBrokersAccountHandlerClient : InteractiveBrokersClient {
             }
 
         m_AwaitInitAccounts.complete(Unit)
+        m_Logger.debug("Received IBKR accountsProtoBuf message: {}", message)
     }
 
     //===========================================================//

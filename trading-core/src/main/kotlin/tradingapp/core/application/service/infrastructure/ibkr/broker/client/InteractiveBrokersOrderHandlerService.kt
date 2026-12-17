@@ -101,9 +101,6 @@ class InteractiveBrokersOrderHandlerService(
     private fun orderFilled(event: OrderEvent.Filled) {
         val order = getOrder(event)
 
-        val brokerFilledQuantity = event.filled.toBigDecimal()
-        val processedFilledQuantity = order.filledQuantity.ifBlank { "0" }.toBigDecimal()
-
         if (!canUpdateStatus(order, InteractiveBrokersOrder.Status.FILLED)) return
 
         updateStatus(order, InteractiveBrokersOrder.Status.FILLED)
@@ -208,8 +205,7 @@ class InteractiveBrokersOrderHandlerService(
     // Private Method(s)
 
     private fun getOrder(event: OrderEvent): InteractiveBrokersOrderEntity{
-        return ibkrOrderRepository.getByIbkrOrderId(ibkrOrderId = event.orderId
-        ).getOrThrow()
+        return ibkrOrderRepository.getByIbkrOrderId(ibkrOrderId = event.orderId).getOrThrow()
     }
 
     //===========================================================//

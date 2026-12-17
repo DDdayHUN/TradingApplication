@@ -97,6 +97,7 @@ abstract class InteractiveBrokersClient : InteractiveBrokersClientInterfaceWrapp
             startEReaderAndReaderThread()
 
             m_State.store(State.ACTIVE)
+            m_Logger.debug("Connected to IBKR Gateway for client with ID:{$m_ClientId}")
             return
         }
         catch(e: Exception) {
@@ -116,6 +117,7 @@ abstract class InteractiveBrokersClient : InteractiveBrokersClientInterfaceWrapp
         stopEReaderAndReaderThread()
 
         m_State.store(State.INACTIVE)
+        m_Logger.debug("Disconnected from IBKR Gateway for client with ID:{$m_ClientId}")
     }
 
     //===========================================================//
@@ -138,7 +140,7 @@ abstract class InteractiveBrokersClient : InteractiveBrokersClientInterfaceWrapp
                         break
                     }
                     catch(e: Exception) {
-                        m_Logger.error("Unexpected error in IBKR reader thread for client with ID:{$m_ClientId}.", e)
+                        m_Logger.warn("Unexpected error in IBKR reader thread for client with ID:{$m_ClientId}.", e)
                         m_State.store(State.ERROR)
                         Thread.ofVirtual()
                             .name("ibkr-client-reader-thread-error-handler-{$m_ClientId}")
@@ -154,6 +156,8 @@ abstract class InteractiveBrokersClient : InteractiveBrokersClientInterfaceWrapp
                     }
                 }
             }
+
+        m_Logger.debug("IBKR reader thread started for client with ID:{$m_ClientId}")
     }
 
     //===========================================================//
@@ -163,6 +167,8 @@ abstract class InteractiveBrokersClient : InteractiveBrokersClientInterfaceWrapp
         m_ReaderThread = null
         m_Reader?.interrupt()
         m_Reader = null
+
+        m_Logger.debug("IBKR reader thread stopped for client with ID:{$m_ClientId}")
     }
 
     //===========================================================//

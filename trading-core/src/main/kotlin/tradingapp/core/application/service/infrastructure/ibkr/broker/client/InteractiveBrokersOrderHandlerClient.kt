@@ -6,6 +6,7 @@ import com.ib.client.Order
 import com.ib.client.protobuf.ExecutionDetailsProto
 import com.ib.client.protobuf.NextValidIdProto
 import com.ib.client.protobuf.OrderStatusProto
+import com.ib.client.protobuf.PlaceOrderRequestProto
 import com.ib.client.protobuf.TickPriceProto
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.TimeoutCancellationException
@@ -221,23 +222,21 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
     //===========================================================//
 
     override fun execDetailsProtoBuf(message: ExecutionDetailsProto.ExecutionDetails?) {
-        if(message == null || !message.hasExecution() || message.execution.clientId != m_ClientId) {
+        if(
+            message == null ||
+            !message.hasExecution() ||
+            message.execution.clientId != m_ClientId ||
+            message.execution.execId.isBlank() ||
+            message.execution.shares.toBigDecimal().signum() <= 0 ||
+            message.execution.price.isInfinite() ||
+            message.execution.price.isNaN() ||
+            message.execution.price <= 0.0
+        ) {
             m_Logger.debug("Received invalid IBKR execution details message. Message: {}", message)
             return
         }
 
         val execution = message.execution
-
-        val quantity = execution.shares.toBigDecimal()
-
-        if( execution.execId.isBlank() ||
-            quantity.signum() <= 0 ||
-            !execution.price.isFinite() ||
-            execution.price <= 0)
-        {
-            m_Logger.debug("Received invalid IBKR execution details message: {}", message)
-            return
-        }
 
         m_OrderHandlerService.handle(
             orderEvent = InteractiveBrokersOrderHandlerService.OrderEvent.Execution(
