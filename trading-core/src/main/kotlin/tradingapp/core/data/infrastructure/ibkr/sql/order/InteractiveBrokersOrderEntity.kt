@@ -3,6 +3,7 @@ package tradingapp.core.data.infrastructure.ibkr.sql.order
 import jakarta.persistence.*
 import tradingapp.core.application.service.infrastructure.ibkr.broker.client.InteractiveBrokersOrder
 import tradingapp.core.data.repository.order.sql.TradingOrderEntity
+import tradingapp.core.data.repository.order.sql.toDomain
 import java.util.*
 
 @Entity
@@ -38,5 +39,15 @@ fun InteractiveBrokersOrder.toEntity(tradingOrder: TradingOrderEntity): Interact
         status = status,
         filledQuantity = filledQuantity,
         averageFillPrice = averageFillPrice
+    )
+}
+
+fun InteractiveBrokersOrderEntity.toDomain(): InteractiveBrokersOrder {
+    return InteractiveBrokersOrder(
+        tradingOrder = tradingOrder.toDomain(),
+        brokerOrderId = ibkrOrderId,
+        filledQuantity = filledQuantity,
+        averageFillPrice = averageFillPrice,
+        status = status
     )
 }

@@ -51,17 +51,18 @@ export default function PortfolioPage(): ReactElement {
     return (
         <>
             <Header title = "Portfolio Overview"/>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4">
-
                 <NavLink
                     to="/portfolio/traders/"
                     className="
                         bg-surface
                         hover:border-green-500
                         rounded-xl p-6
-                        transition-all duration-200
-                        hover:-translate-y-1
+                        duration-200
+                        hover:scale-95
+                        active:scale-99
+                        transition-transform
+                        ease-out
+                        w-[20%]
                     "
                 >
                     <p className="text-gray-400 text-sm">
@@ -72,8 +73,6 @@ export default function PortfolioPage(): ReactElement {
                         {portfolio?.traders.length ?? 0}
                     </p>
                 </NavLink>
-
-            </div>
 
             {/* ORDERS */}
 

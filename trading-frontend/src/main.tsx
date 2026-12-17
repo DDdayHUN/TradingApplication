@@ -6,6 +6,7 @@ import keycloak from "./auth/keycloak.ts";
 import {BrowserRouter} from "react-router";
 import type {User} from "./models/User.ts";
 import {createUser, getCurrentUser} from "./api/userApi.ts";
+import {checkBackendConnection} from "./api/apiClient.ts";
 
 async function initUser(): Promise<User> {
     try {
@@ -19,32 +20,34 @@ async function initUser(): Promise<User> {
     }
 }
 
-async function startApplication(): Promise<void>{
-    try{
+async function startApplication(): Promise<void> {
+    const root = createRoot(document.getElementById("root")!);
+
+    try {
         const authenticated = await keycloak.init({
-            onLoad : "login-required",
+            onLoad: "login-required",
             pkceMethod: "S256",
             checkLoginIframe: false
         });
 
-        if(!authenticated){
-            return
+        if (!authenticated) {
+            return;
         }
 
+        await checkBackendConnection();
         await initUser();
 
-        createRoot(document.getElementById('root')!).render(
-            <StrictMode>
-                <BrowserRouter>
-                    <App />
-                </BrowserRouter>
-            </StrictMode>,
-        )
-    } catch(error){
-        console.error("keycloak init failed",error)
+    } catch (error) {
+        window.history.replaceState(null, "", "/error");
     }
+
+    root.render(
+        <StrictMode>
+            <BrowserRouter>
+                <App />
+            </BrowserRouter>
+        </StrictMode>
+    );
 }
 
-void startApplication()
-
-
+void startApplication();

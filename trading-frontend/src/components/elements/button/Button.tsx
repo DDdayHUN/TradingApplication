@@ -15,10 +15,14 @@ export default function Button({
                     px-4 py-2
                     rounded-md
                     cursor-pointer
-                    transition-colors
                     disabled:opacity-50
                     [corner-shape:squircle]
                     disabled:cursor-not-allowed
+                    transition-transform
+                    duration-200
+                    ease-out
+                    hover:scale-95
+                    active:scale-99
                     ${className}
                 `}
                 {...props}

@@ -11,6 +11,7 @@ import tradingapp.core.application.service.infrastructure.IBrokerService
 import tradingapp.core.application.service.infrastructure.ibkr.broker.client.*
 import tradingapp.core.application.service.user.User
 import tradingapp.core.data.infrastructure.ibkr.sql.order.IInteractiveBrokersOrderRepository
+import tradingapp.core.data.infrastructure.ibkr.sql.order.toDomain
 import tradingapp.core.data.infrastructure.ibkr.sql.order.toEntity
 import tradingapp.core.data.infrastructure.ibkr.sql.user.IInteractiveBrokersUserRepository
 import tradingapp.core.data.infrastructure.ibkr.sql.user.toDomain
@@ -109,7 +110,22 @@ class InteractiveBrokersGatewayService : IBrokerService {
         m_GatewayLock.read {
             throwIfShutDown()
 
-            return m_IbkrOrderRepository.getAllByUserId(userId).getOrThrow().map { it.tradingOrder.toDomain() }
+            return m_IbkrOrderRepository.getAllByUserId(userId).getOrThrow().map { order ->
+                order.tradingOrder.toDomain()
+            }
+        }
+    }
+
+    //===========================================================//
+
+    @Transactional(readOnly = true)
+    fun getAllIbkrOrderForUser(userId: UUID): List<InteractiveBrokersOrder> {
+        m_GatewayLock.read {
+            throwIfShutDown()
+
+            return m_IbkrOrderRepository.getAllByUserId(userId).getOrThrow().map { order ->
+                order.toDomain()
+            }
         }
     }
 

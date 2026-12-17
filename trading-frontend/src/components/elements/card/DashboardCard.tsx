@@ -11,28 +11,22 @@ interface DashboardCardProps {
 export default function DashboardCard(props: DashboardCardProps): ReactElement {
     return (
         <>
-            <div className = {`
-                bg-surface
-                rounded-2xl
-                [corner-shape:squircle]
-                p-6
-                 ${props.className}`}
+            <div
+                className={`min-w-0 rounded-2xl bg-surface p-4 sm:p-6
+                 [corner-shape:squircle] @container ${props.className ?? ""}`}
             >
-                <p className="text-secondary text-sm font-medium">
-                    {props.title}
-                </p>
+                <p className="text-sm font-medium text-secondary">{props.title}</p>
 
-                <p className={`
-                text-3xl font-semibold
-                tracking-tight tabular-nums
-                mt-3
-                ${props.valueClassName}
-            `}>
-                    {props.value}
-                </p>
+                <div
+                    className={`mt-3 text-[clamp(1.25rem,calc(0.5rem+5cqi),2.5rem)]
+                     font-semibold tracking-tight tabular-nums wrap-anywhere 
+                     ${props.valueClassName ?? ""}`}
+                >
+                    {props.value === "" ? "-" : props.value ?? "-"}
+                </div>
 
                 {props.description && (
-                    <p className="text-muted text-xs mt-3">
+                    <p className="mt-3 text-xs text-muted">
                         {props.description}
                     </p>
                 )}
