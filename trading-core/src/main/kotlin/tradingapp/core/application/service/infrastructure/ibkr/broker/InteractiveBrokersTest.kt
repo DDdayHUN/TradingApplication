@@ -248,7 +248,7 @@ class InteractiveBrokersTest(
             notTradedGoodSecurities.forEach { security ->
                 val trader = Trader(
                     securityIdentifier = security,
-                    allocatedCapital = 1500.0,
+                    allocatedCapital = 10000.0,
                     algorithm = TradingAlgorithm.create(
                         type = TradingAlgorithm.Type.TACPP46,
                         history = provider.getBySecurityIdentifier(security).getOrThrow()

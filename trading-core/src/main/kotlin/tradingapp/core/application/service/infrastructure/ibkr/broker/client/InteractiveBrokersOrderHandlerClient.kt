@@ -81,14 +81,15 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
         val result = CompletableDeferred<Quote>()
         val pending = requestId to result
 
-        val contract = createStockContract(securityIdentifier)
+        val contract = Contract().apply {
+          symbol(securityIdentifier.tickerSymbol)
+          secType("MKT")
+          exchange("SMART")
+          currency(securityIdentifier.currency)
+        }
 
         try {
-            m_Client.reqMarketDataTypeProtoBuf(
-                MarketDataTypeRequestProto.MarketDataTypeRequest.newBuilder()
-                    .setMarketDataType(3)
-                    .build()
-            )
+            m_Client.reqMarketDataTypeProtoBuf(MarketDataTypeRequestProto.MarketDataTypeRequest.newBuilder().setMarketDataType(3).build())
             m_PendingQuote.set(pending)
             m_Client.reqMktData(requestId, contract, "", false, false, null)
 
@@ -338,10 +339,13 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
             is TradingOrder.Signal.Sell -> tradingOrderSignal.sellHoldings.sumOf { (_, amount) -> amount }.toDouble()
         }
         return OrderProto.Order.newBuilder()
+            //.setAccount() TODO [v1.0] add account to domain order
             .setAction(action)
             .setOrderType("MKT")
             .setTotalQuantity((Decimal.get(quantity)).toString())
             .setTif("DAY")
+            .setOrderId(order.brokerOrderId)
+            .setTransmit(true)
             .build()
     }
 
