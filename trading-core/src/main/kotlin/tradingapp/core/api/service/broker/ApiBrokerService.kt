@@ -2,7 +2,6 @@ package tradingapp.core.api.service.broker
 
 import org.springframework.stereotype.Service
 import tradingapp.core.application.service.infrastructure.IBrokerService
-import tradingapp.core.application.service.infrastructure.ibkr.broker.client.InteractiveBrokersOrder
 import tradingapp.core.application.service.user.User
 import tradingapp.core.domain.trader.TradingOrder
 import java.util.*
@@ -21,7 +20,7 @@ class ApiBrokerService(
 
     //===========================================================//
 
-    override fun getOrders(userId: UUID): List<InteractiveBrokersOrder> {
+    override fun getOrders(userId: UUID): List<TradingOrder> {
         return brokerService.getAllOrderForUser(userId)
     }
 

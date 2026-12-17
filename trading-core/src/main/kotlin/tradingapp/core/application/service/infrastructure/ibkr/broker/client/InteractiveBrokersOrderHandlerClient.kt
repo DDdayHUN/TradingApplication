@@ -2,19 +2,12 @@ package tradingapp.core.application.service.infrastructure.ibkr.broker.client
 
 import com.ib.client.Contract
 import com.ib.client.Decimal
-import com.ib.client.Order
-import com.ib.client.protobuf.ContractProto
-import com.ib.client.protobuf.ExecutionDetailsProto
-import com.ib.client.protobuf.MarketDataTypeProto
-import com.ib.client.protobuf.MarketDataTypeRequestProto
-import com.ib.client.protobuf.NextValidIdProto
-import com.ib.client.protobuf.OrderProto
-import com.ib.client.protobuf.OrderStatusProto
-import com.ib.client.protobuf.PlaceOrderRequestProto
-import com.ib.client.protobuf.TickPriceProto
-import kotlinx.coroutines.*
+import com.ib.client.protobuf.*
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeout
 import tradingapp.core.application.logging.logger
 import tradingapp.core.application.service.infrastructure.ibkr.broker.InteractiveBrokersGatewayService
 import tradingapp.core.domain.market.Quote

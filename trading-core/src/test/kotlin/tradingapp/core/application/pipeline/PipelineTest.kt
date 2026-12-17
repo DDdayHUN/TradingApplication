@@ -35,9 +35,11 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 
-@Import(InteractiveBrokersGatewayService::class,
+@Import(value = [
+    InteractiveBrokersGatewayService::class,
     InteractiveBrokersOrderHandlerService::class,
-    TraderService::class)
+    TraderService::class
+])
 class PipelineTest : MockTradingDatabase() {
 
     @MockitoBean(name = "ibkr")

@@ -106,7 +106,20 @@ class InteractiveBrokersGatewayService : IBrokerService {
     //===========================================================//
 
     @Transactional(readOnly = true)
-    override fun getAllOrderForUser(userId: UUID): List<InteractiveBrokersOrder> {
+    override fun getAllOrderForUser(userId: UUID): List<TradingOrder> {
+        m_GatewayLock.read {
+            throwIfShutDown()
+
+            return m_IbkrOrderRepository.getAllByUserId(userId).getOrThrow().map { order ->
+                order.tradingOrder.toDomain()
+            }
+        }
+    }
+
+    //===========================================================//
+
+    @Transactional(readOnly = true)
+    fun getAllIbkrOrderForUser(userId: UUID): List<InteractiveBrokersOrder> {
         m_GatewayLock.read {
             throwIfShutDown()
 

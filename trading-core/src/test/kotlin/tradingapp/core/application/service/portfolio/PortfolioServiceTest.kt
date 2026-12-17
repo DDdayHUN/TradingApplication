@@ -8,7 +8,6 @@ import org.springframework.context.annotation.Import
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean
 import tradingapp.core.application.service.trader.ITraderService
-import tradingapp.core.application.service.trader.TraderService
 import tradingapp.core.application.service.user.User
 import tradingapp.core.config.MockTradingDatabase
 import tradingapp.core.data.repository.portfolio.IPortfolioRepository
@@ -23,7 +22,7 @@ import kotlin.test.Test
 import kotlin.test.assertFailsWith
 import kotlin.test.assertSame
 
-@Import(PortfolioService::class, TraderService::class)
+@Import(PortfolioService::class)
 class PortfolioServiceTest: MockTradingDatabase() {
     @Autowired
     private lateinit var portfolioService: IPortfolioService
