@@ -183,13 +183,14 @@ class InteractiveBrokersAccountHandlerClient : InteractiveBrokersClient {
         if(m_State == State.ACTIVE && super.state() == State.ACTIVE) return
 
         try {
+            m_AwaitInitAccounts = CompletableDeferred()
+
             super.start()
 
             // Get Accounts
             try {
-                m_AwaitInitAccounts = CompletableDeferred()
-                withTimeout(1_000.milliseconds) {
-                    m_Client.reqManagedAccts()
+                withTimeout(2_000.milliseconds) {
+                    // m_Client.reqManagedAccts() We dont need this xd (Ibkr sends it on startup)
                     m_AwaitInitAccounts.await()
                 }
             }
@@ -200,7 +201,7 @@ class InteractiveBrokersAccountHandlerClient : InteractiveBrokersClient {
             // Subscribe to accountSummary
             try {
                 m_AwaitInitAccountSummary = CompletableDeferred()
-                withTimeout(1_000.milliseconds) {
+                withTimeout(2_000.milliseconds) {
                     m_Client.reqAccountSummary(
                         m_ClientId,
                         "All",
@@ -218,7 +219,7 @@ class InteractiveBrokersAccountHandlerClient : InteractiveBrokersClient {
             try {
                 m_Accounts.forEach { (accountId, summary) ->
                     m_AwaitInitPnL = CompletableDeferred()
-                    withTimeout(1_000.milliseconds) {
+                    withTimeout(2_000.milliseconds) {
                         m_Client.reqPnL(
                             summary.requestId,
                             accountId,

@@ -126,16 +126,7 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
     //===========================================================//
 
     override fun orderStatusProtoBuf(message: OrderStatusProto.OrderStatus?) {
-        if (message == null                     ||
-            message.status != "Inactive"        ||
-            message.status != "PendingSubmit"   ||
-            message.status != "PreSubmitted"    ||
-            message.status != "Submitted"       ||
-            message.status != "Filled"          ||
-            message.status != "PendingCancel"   ||
-            message.status != "PreCancelled"    ||
-            message.status != "Cancelled"
-        ) {
+        if (message == null) {
             m_Logger.debug("Received invalid IBKR orderStatusProtobuf message. Message: {}", message)
             return
         }
@@ -271,13 +262,16 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
         if(m_State == State.ACTIVE && super.state() == State.ACTIVE) return
 
         try {
+            // This should be called before super.start() because nextValidId can arrive before start() returns.
+            m_AwaitInitOrderId = CompletableDeferred()
+
             // Start base
             super.start()
 
             // Fetch order id
+            // More time than 1 second to process nextValidId.
             try {
-                m_AwaitInitOrderId = CompletableDeferred()
-                withTimeout(1_000.milliseconds) {
+                withTimeout(5_000.milliseconds) {
                     m_AwaitInitOrderId.await()
                     if (m_NextOrderId.get() == -1) throw IllegalStateException("IBKR has no next order id.")
                 }
