@@ -10,19 +10,19 @@ interface InteractiveBrokersClientInterfaceWrapper : EWrapper {
     // NOTE : Implementations don't throw 'UnsupportedOperation' and/or any Exceptions for that matter,
     //        because Ibkr calls legacy functions as well, so implementations are intentionally left empty.
 
-    override fun orderStatusProtoBuf(message: OrderStatusProto.OrderStatus?) {}
-    override fun openOrderProtoBuf(message: OpenOrderProto.OpenOrder?) {}
-    override fun openOrdersEndProtoBuf(message: OpenOrdersEndProto.OpenOrdersEnd?) {}
-    override fun errorProtoBuf(message: ErrorMessageProto.ErrorMessage?) {}
-    override fun execDetailsProtoBuf(message: ExecutionDetailsProto.ExecutionDetails?) {}
-    override fun execDetailsEndProtoBuf(message: ExecutionDetailsEndProto.ExecutionDetailsEnd?) {}
+    override fun orderStatusProtoBuf(p0: OrderStatusProto.OrderStatus?) {}
+    override fun openOrderProtoBuf(p0: OpenOrderProto.OpenOrder?) {}
+    override fun openOrdersEndProtoBuf(p0: OpenOrdersEndProto.OpenOrdersEnd?) {}
+    override fun errorProtoBuf(p0: ErrorMessageProto.ErrorMessage?) {}
+    override fun execDetailsProtoBuf(p0: ExecutionDetailsProto.ExecutionDetails?) {}
+    override fun execDetailsEndProtoBuf(p0: ExecutionDetailsEndProto.ExecutionDetailsEnd?) {}
     override fun completedOrderProtoBuf(p0: CompletedOrderProto.CompletedOrder?) {}
     override fun completedOrdersEndProtoBuf(p0: CompletedOrdersEndProto.CompletedOrdersEnd?) {}
     override fun orderBoundProtoBuf(p0: OrderBoundProto.OrderBound?) {}
     override fun contractDataProtoBuf(p0: ContractDataProto.ContractData?) {}
     override fun bondContractDataProtoBuf(p0: ContractDataProto.ContractData?) {}
     override fun contractDataEndProtoBuf(p0: ContractDataEndProto.ContractDataEnd?) {}
-    override fun tickPriceProtoBuf(message: TickPriceProto.TickPrice?) {}
+    override fun tickPriceProtoBuf(p0: TickPriceProto.TickPrice?) {}
     override fun tickSizeProtoBuf(p0: TickSizeProto.TickSize?) {}
     override fun tickOptionComputationProtoBuf(p0: TickOptionComputationProto.TickOptionComputation?) {}
     override fun tickGenericProtoBuf(p0: TickGenericProto.TickGeneric?) {}
@@ -36,18 +36,18 @@ interface InteractiveBrokersClientInterfaceWrapper : EWrapper {
     override fun updatePortfolioProtoBuf(p0: PortfolioValueProto.PortfolioValue?) {}
     override fun updateAccountTimeProtoBuf(p0: AccountUpdateTimeProto.AccountUpdateTime?) {}
     override fun accountDataEndProtoBuf(p0: AccountDataEndProto.AccountDataEnd?) {}
-    override fun managedAccountsProtoBuf(message: ManagedAccountsProto.ManagedAccounts?) {}
+    override fun managedAccountsProtoBuf(p0: ManagedAccountsProto.ManagedAccounts?) {}
     override fun positionProtoBuf(p0: PositionProto.Position?) {}
     override fun positionEndProtoBuf(p0: PositionEndProto.PositionEnd?) {}
-    override fun accountSummaryProtoBuf(message: AccountSummaryProto.AccountSummary?) {}
+    override fun accountSummaryProtoBuf(p0: AccountSummaryProto.AccountSummary?) {}
     override fun accountSummaryEndProtoBuf(p0: AccountSummaryEndProto.AccountSummaryEnd?) {}
     override fun positionMultiProtoBuf(p0: PositionMultiProto.PositionMulti?) {}
     override fun positionMultiEndProtoBuf(p0: PositionMultiEndProto.PositionMultiEnd?) {}
     override fun accountUpdateMultiProtoBuf(p0: AccountUpdateMultiProto.AccountUpdateMulti?) {}
     override fun accountUpdateMultiEndProtoBuf(p0: AccountUpdateMultiEndProto.AccountUpdateMultiEnd?) {}
-    override fun historicalDataProtoBuf(message: HistoricalDataProto.HistoricalData?) {}
+    override fun historicalDataProtoBuf(p0: HistoricalDataProto.HistoricalData?) {}
     override fun historicalDataUpdateProtoBuf(p0: HistoricalDataUpdateProto.HistoricalDataUpdate?) {}
-    override fun historicalDataEndProtoBuf(message: HistoricalDataEndProto.HistoricalDataEnd?) {}
+    override fun historicalDataEndProtoBuf(p0: HistoricalDataEndProto.HistoricalDataEnd?) {}
     override fun realTimeBarTickProtoBuf(p0: RealTimeBarTickProto.RealTimeBarTick?) {}
     override fun headTimestampProtoBuf(p0: HeadTimestampProto.HeadTimestamp?) {}
     override fun histogramDataProtoBuf(p0: HistogramDataProto.HistogramData?) {}
@@ -82,7 +82,7 @@ interface InteractiveBrokersClientInterfaceWrapper : EWrapper {
     override fun smartComponentsProtoBuf(p0: SmartComponentsProto.SmartComponents?) {}
     override fun marketRuleProtoBuf(p0: MarketRuleProto.MarketRule?) {}
     override fun userInfoProtoBuf(p0: UserInfoProto.UserInfo?) {}
-    override fun nextValidIdProtoBuf(message: NextValidIdProto.NextValidId?) {}
+    override fun nextValidIdProtoBuf(p0: NextValidIdProto.NextValidId?) {}
     override fun currentTimeProtoBuf(p0: CurrentTimeProto.CurrentTime?) {}
     override fun currentTimeInMillisProtoBuf(p0: CurrentTimeInMillisProto.CurrentTimeInMillis?) {}
     override fun verifyMessageApiProtoBuf(p0: VerifyMessageApiProto.VerifyMessageApi?) {}
@@ -99,24 +99,24 @@ interface InteractiveBrokersClientInterfaceWrapper : EWrapper {
 
     override fun connectionClosed() {}
     override fun connectAck() {}
-    override fun tickPrice(tickerId: Int, field: Int, price: Double, attrib: TickAttrib?) {}
+    override fun tickPrice(p0: Int, p1: Int, p2: Double, p3: TickAttrib?) {}
     override fun tickSize(p0: Int, p1: Int, p2: Decimal?) {}
     override fun tickOptionComputation(p0: Int, p1: Int, p2: Int, p3: Double, p4: Double, p5: Double, p6: Double, p7: Double, p8: Double, p9: Double, p10: Double) {}
     override fun tickGeneric(p0: Int, p1: Int, p2: Double) {}
     override fun tickString(p0: Int, p1: Int, p2: String?) {}
     override fun tickEFP(p0: Int, p1: Int, p2: Double, p3: String?, p4: Double, p5: Int, p6: String?, p7: Double, p8: Double) {}
     override fun orderStatus(p0: Int, p1: String?, p2: Decimal?, p3: Decimal?, p4: Double, p5: Long, p6: Int, p7: Double, p8: Int, p9: String?, p10: Double) {}
-    override fun openOrder(orderId: Int, contract: Contract?, order: Order?, orderState: OrderState?) {}
+    override fun openOrder(p0: Int, p1: Contract?, p2: Order?, p3: OrderState?) {}
     override fun openOrderEnd() {}
     override fun updateAccountValue(p0: String?, p1: String?, p2: String?, p3: String?) {}
     override fun updatePortfolio(p0: Contract?, p1: Decimal?, p2: Double, p3: Double, p4: Double, p5: Double, p6: Double, p7: String?) {}
     override fun updateAccountTime(p0: String?) {}
     override fun accountDownloadEnd(p0: String?) {}
-    override fun nextValidId(orderId: Int) {}
+    override fun nextValidId(p0: Int) {}
     override fun contractDetails(p0: Int, p1: ContractDetails?) {}
     override fun bondContractDetails(p0: Int, p1: ContractDetails?) {}
     override fun contractDetailsEnd(p0: Int) {}
-    override fun execDetails(reqId: Int, contract: Contract?, execution: Execution?) {}
+    override fun execDetails(p0: Int, p1: Contract?, p2: Execution?) {}
     override fun execDetailsEnd(reqId: Int) {}
     override fun updateMktDepth(p0: Int, p1: Int, p2: Int, p3: Int, p4: Double, p5: Decimal?) {}
     override fun updateMktDepthL2(p0: Int, p1: Int, p2: String?, p3: Int, p4: Int, p5: Double, p6: Decimal?, p7: Boolean) {}
@@ -144,8 +144,8 @@ interface InteractiveBrokersClientInterfaceWrapper : EWrapper {
     override fun verifyAndAuthCompleted(p0: Boolean, p1: String?) {}
     override fun displayGroupList(p0: Int, p1: String?) {}
     override fun displayGroupUpdated(p0: Int, p1: String?) {}
-    override fun error(exception: Exception?) {}
-    override fun error(message: String?) {}
+    override fun error(p0: Exception?) {}
+    override fun error(p0: String?) {}
     override fun error(p0: Int, p1: Long, p2: Int, p3: String?, p4: String?) {}
     override fun positionMulti(p0: Int, p1: String?, p2: String?, p3: Contract?, p4: Decimal?, p5: Double) {}
     override fun positionMultiEnd(p0: Int) {}

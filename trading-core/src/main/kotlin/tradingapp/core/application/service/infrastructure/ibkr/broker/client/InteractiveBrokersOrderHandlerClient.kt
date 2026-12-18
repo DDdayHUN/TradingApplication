@@ -10,6 +10,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
 import tradingapp.core.application.logging.logger
 import tradingapp.core.application.service.infrastructure.ibkr.broker.InteractiveBrokersGatewayService
+import tradingapp.core.application.service.infrastructure.ibkr.broker.InteractiveBrokersUser
 import tradingapp.core.domain.market.Quote
 import tradingapp.core.domain.market.security.SecurityIdentifier
 import tradingapp.core.domain.trader.TradingOrder
@@ -44,11 +45,11 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
     //===========================================================//
     // Public Method(s)
 
-    suspend fun placeOrder(ibkrOrder: InteractiveBrokersOrder) {
+    suspend fun placeOrder(ibkrUser: InteractiveBrokersUser, ibkrOrder: InteractiveBrokersOrder) {
         check(isActive()) { "IBKR client is not active for client with ID:{${m_ClientId}}" }
 
         val contract = createStockContract(ibkrOrder.tradingOrder.securityIdentifier)
-        val order = createMarketOrder(ibkrOrder)
+        val order = createMarketOrder(ibkrUser.accountId, ibkrOrder)
 
         m_Client.placeOrderProtoBuf(
             PlaceOrderRequestProto.PlaceOrderRequest.newBuilder()
@@ -110,14 +111,14 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
     //===========================================================//
     // Ibkr Method(s)
 
-    override fun nextValidIdProtoBuf(message: NextValidIdProto.NextValidId?) {
-        if(message == null) {
-            m_Logger.debug("Received invalid IBKR nextValidIdProtoBuf message. Message: {}", message)
+    override fun nextValidIdProtoBuf(p0: NextValidIdProto.NextValidId?) {
+        if(p0 == null) {
+            m_Logger.debug("Received invalid IBKR nextValidIdProtoBuf message. Message: {}", p0)
             return
         }
 
         m_NextOrderId.updateAndGet { current ->
-            maxOf(current, message.orderId)
+            maxOf(current, p0.orderId)
         }
 
         m_AwaitInitOrderId.complete(Unit)
@@ -125,58 +126,49 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
 
     //===========================================================//
 
-    override fun orderStatusProtoBuf(message: OrderStatusProto.OrderStatus?) {
-        if (message == null                     ||
-            message.status != "Inactive"        ||
-            message.status != "PendingSubmit"   ||
-            message.status != "PreSubmitted"    ||
-            message.status != "Submitted"       ||
-            message.status != "Filled"          ||
-            message.status != "PendingCancel"   ||
-            message.status != "PreCancelled"    ||
-            message.status != "Cancelled"
-        ) {
-            m_Logger.debug("Received invalid IBKR orderStatusProtobuf message. Message: {}", message)
+    override fun orderStatusProtoBuf(p0: OrderStatusProto.OrderStatus?) {
+        if (p0 == null) {
+            m_Logger.debug("Received invalid IBKR orderStatusProtobuf message. Message: {}", p0)
             return
         }
 
-        when(message.status) {
+        when(p0.status) {
             "Inactive" -> {
-                m_OrderHandlerService.handle(InteractiveBrokersOrderHandlerService.OrderEvent.Inactive(message.orderId))
+                m_OrderHandlerService.handle(InteractiveBrokersOrderHandlerService.OrderEvent.Inactive(p0.orderId))
             }
             "PendingSubmit" -> {
                 m_OrderHandlerService.handle(
-                    orderEvent = InteractiveBrokersOrderHandlerService.OrderEvent.PendingSubmit(message.orderId)
+                    orderEvent = InteractiveBrokersOrderHandlerService.OrderEvent.PendingSubmit(p0.orderId)
                 )
             }
             "PreSubmitted" -> {
                 m_OrderHandlerService.handle(
-                    orderEvent = InteractiveBrokersOrderHandlerService.OrderEvent.PreSubmitted(message.orderId)
+                    orderEvent = InteractiveBrokersOrderHandlerService.OrderEvent.PreSubmitted(p0.orderId)
                 )
             }
             "Submitted" -> {
                 m_OrderHandlerService.handle(
-                    orderEvent = InteractiveBrokersOrderHandlerService.OrderEvent.Submitted(message.orderId)
+                    orderEvent = InteractiveBrokersOrderHandlerService.OrderEvent.Submitted(p0.orderId)
                 )
             }
             "Filled" -> {
                 m_OrderHandlerService.handle(
-                    orderEvent = InteractiveBrokersOrderHandlerService.OrderEvent.Filled(message.orderId, message.filled, averageFillPrice = message.avgFillPrice)
+                    orderEvent = InteractiveBrokersOrderHandlerService.OrderEvent.Filled(p0.orderId, p0.filled, averageFillPrice = p0.avgFillPrice)
                 )
             }
             "PendingCancel" -> {
                 m_OrderHandlerService.handle(
-                    orderEvent = InteractiveBrokersOrderHandlerService.OrderEvent.PendingCancel(message.orderId)
+                    orderEvent = InteractiveBrokersOrderHandlerService.OrderEvent.PendingCancel(p0.orderId)
                 )
             }
             "PreCancelled" -> {
                 m_OrderHandlerService.handle(
-                    orderEvent = InteractiveBrokersOrderHandlerService.OrderEvent.PreCancelled(message.orderId)
+                    orderEvent = InteractiveBrokersOrderHandlerService.OrderEvent.PreCancelled(p0.orderId)
                 )
             }
             "Cancelled" -> {
                 m_OrderHandlerService.handle(
-                    orderEvent = InteractiveBrokersOrderHandlerService.OrderEvent.Cancelled(message.orderId)
+                    orderEvent = InteractiveBrokersOrderHandlerService.OrderEvent.Cancelled(p0.orderId)
                 )
             }
         }
@@ -184,37 +176,35 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
 
     //===========================================================//
 
-    override fun tickPriceProtoBuf(message: TickPriceProto.TickPrice?) {
-        if (message == null || !message.price.isFinite() || message.price <= 0) return
+    override fun tickPriceProtoBuf(p0: TickPriceProto.TickPrice?) {
+        if (p0 == null || !p0.price.isFinite() || p0.price <= 0) return
 
         val (requestId, result) = m_PendingQuote.get() ?: return
-        if (requestId != message.reqId) return
+        if (requestId != p0.reqId) return
 
-        when (message.tickType) {
-            4, 68, 9, 75 -> result.complete(Quote(currentPrice = message.price))
+        when (p0.tickType) {
+            4, 68, 9, 75 -> result.complete(Quote(currentPrice = p0.price))
         }
     }
 
     //===========================================================//
 
-    override fun execDetailsProtoBuf(message: ExecutionDetailsProto.ExecutionDetails?) {
-        if(message == null || !message.hasExecution() || message.execution.clientId != m_ClientId) {
-            m_Logger.debug("Received invalid IBKR execution details message. Message: {}", message)
+    override fun execDetailsProtoBuf(p0: ExecutionDetailsProto.ExecutionDetails?) {
+        if(
+            p0 == null ||
+            !p0.hasExecution() ||
+            p0.execution.clientId != m_ClientId ||
+            p0.execution.execId.isBlank() ||
+            p0.execution.shares.toBigDecimal().signum() <= 0 ||
+            p0.execution.price.isInfinite() ||
+            p0.execution.price.isNaN() ||
+            p0.execution.price <= 0.0
+        ) {
+            m_Logger.debug("Received invalid IBKR execution details message. Message: {}", p0)
             return
         }
 
-        val execution = message.execution
-
-        val quantity = execution.shares.toBigDecimal()
-
-        if( execution.execId.isBlank() ||
-            quantity.signum() <= 0 ||
-            !execution.price.isFinite() ||
-            execution.price <= 0)
-        {
-            m_Logger.debug("Received invalid IBKR execution details message: {}", message)
-            return
-        }
+        val execution = p0.execution
 
         m_OrderHandlerService.handle(
             orderEvent = InteractiveBrokersOrderHandlerService.OrderEvent.Execution(
@@ -271,13 +261,14 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
         if(m_State == State.ACTIVE && super.state() == State.ACTIVE) return
 
         try {
+            m_AwaitInitOrderId = CompletableDeferred()
+
             // Start base
             super.start()
 
-            // Fetch order id
+            // Fetch order id - we get this by default on startup
             try {
-                m_AwaitInitOrderId = CompletableDeferred()
-                withTimeout(1_000.milliseconds) {
+                withTimeout(3_000.milliseconds) {
                     m_AwaitInitOrderId.await()
                     if (m_NextOrderId.get() == -1) throw IllegalStateException("IBKR has no next order id.")
                 }
@@ -324,15 +315,16 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
 
     //===========================================================//
 
-    private fun createMarketOrder(order: InteractiveBrokersOrder): OrderProto.Order {
+    private fun createMarketOrder(accountId: String, order: InteractiveBrokersOrder): OrderProto.Order {
         val tradingOrderSignal = order.tradingOrder.signal
         val action = if(tradingOrderSignal is TradingOrder.Signal.Buy) "BUY" else "SELL"
         val quantity = when (tradingOrderSignal) {
             is TradingOrder.Signal.Buy -> tradingOrderSignal.amount.toDouble()
             is TradingOrder.Signal.Sell -> tradingOrderSignal.sellHoldings.sumOf { (_, amount) -> amount }.toDouble()
         }
+
         return OrderProto.Order.newBuilder()
-            //.setAccount() TODO [v1.0] add account to domain order
+            .setAccount(accountId)
             .setAction(action)
             .setOrderType("MKT")
             .setTotalQuantity((Decimal.get(quantity)).toString())

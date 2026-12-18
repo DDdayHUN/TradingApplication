@@ -4,6 +4,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.BeforeEach
 import org.mockito.Mockito.mockConstruction
 import org.mockito.kotlin.argThat
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.beans.factory.annotation.Autowired
@@ -13,6 +14,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean
 import tradingapp.core.application.config.InteractiveBrokersGatewayConfiguration
 import tradingapp.core.application.service.infrastructure.IBrokerService
 import tradingapp.core.application.service.infrastructure.ibkr.broker.InteractiveBrokersGatewayService
+import tradingapp.core.application.service.infrastructure.ibkr.broker.InteractiveBrokersUser
 import tradingapp.core.application.service.infrastructure.ibkr.broker.client.InteractiveBrokersAccountHandlerClient
 import tradingapp.core.application.service.infrastructure.ibkr.broker.client.InteractiveBrokersOrder
 import tradingapp.core.application.service.infrastructure.ibkr.broker.client.InteractiveBrokersOrderHandlerClient
@@ -22,6 +24,8 @@ import tradingapp.core.application.service.trader.TraderService
 import tradingapp.core.application.service.user.User
 import tradingapp.core.config.MockTradingDatabase
 import tradingapp.core.data.infrastructure.ibkr.sql.order.IInteractiveBrokersOrderRepository
+import tradingapp.core.data.infrastructure.ibkr.sql.user.IInteractiveBrokersUserRepository
+import tradingapp.core.data.infrastructure.ibkr.sql.user.toDomain
 import tradingapp.core.data.repository.trader.ITraderRepository
 import tradingapp.core.data.repository.trader.sql.toDomain
 import tradingapp.core.data.repository.user.IUserRepository
@@ -61,6 +65,9 @@ class PipelineTest : MockTradingDatabase() {
     private lateinit var userRepository: IUserRepository
 
     @Autowired
+    private lateinit var ibkrUserRepository: IInteractiveBrokersUserRepository
+
+    @Autowired
     private lateinit var ibkrOrderRepository: IInteractiveBrokersOrderRepository
 
     private val holding1Id = UUID.fromString("5c320de3-4821-4cce-93d2-31f24b1184bc")
@@ -69,11 +76,13 @@ class PipelineTest : MockTradingDatabase() {
     private lateinit var brokerService: IBrokerService
     private lateinit var orderClient: InteractiveBrokersOrderHandlerClient
     private lateinit var user: User
+    private lateinit var ibkrUser: InteractiveBrokersUser
     private lateinit var trader: Trader
 
     @BeforeEach
     fun init() {
         user = userRepository.getAll().getOrThrow().first().toDomain()
+        ibkrUser = ibkrUserRepository.getById(user.id).getOrThrow().toDomain()
         trader = user.portfolio.traders.first()
 
         mockConstruction(InteractiveBrokersOrderHandlerClient::class.java) { client, _ ->
@@ -111,7 +120,7 @@ class PipelineTest : MockTradingDatabase() {
         brokerService.submitOrderForUser(user.id, order)
 
         runBlocking {
-            verify(orderClient).placeOrder(argThat {
+            verify(orderClient).placeOrder(eq(ibkrUser), argThat {
                 this.brokerOrderId == this@PipelineTest.brokerOrderId &&
                         tradingOrder.signal == order.signal
             })
