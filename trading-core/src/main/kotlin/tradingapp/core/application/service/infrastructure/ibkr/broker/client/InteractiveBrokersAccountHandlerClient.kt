@@ -55,19 +55,19 @@ class InteractiveBrokersAccountHandlerClient : InteractiveBrokersClient {
     //===========================================================//
     // Ibkr Method(s)
 
-    override fun accountSummaryProtoBuf(message: AccountSummaryProto.AccountSummary?) {
-        if (message == null) {
-            m_Logger.debug("Received invalid IBKR accountSummaryProtoBuf message. Message: {}", message)
+    override fun accountSummaryProtoBuf(p0: AccountSummaryProto.AccountSummary?) {
+        if (p0 == null) {
+            m_Logger.debug("Received invalid IBKR accountSummaryProtoBuf message. Message: {}", p0)
             return
         }
 
-        val value = message.value.toDoubleOrNull()
+        val value = p0.value.toDoubleOrNull()
             ?: return
 
         val entry = m_Accounts.entries
-            .first { it.key == message.account }
+            .first { it.key == p0.account }
 
-        when (message.tag) {
+        when (p0.tag) {
 
             "AvailableFunds" -> {
                 m_Accounts[entry.key] = entry.value.copy(
@@ -86,53 +86,53 @@ class InteractiveBrokersAccountHandlerClient : InteractiveBrokersClient {
             }
         }
 
-        m_Logger.debug("Received IBKR accountSummaryProtoBuf message: {}", message)
+        m_Logger.debug("Received IBKR accountSummaryProtoBuf message: {}", p0)
     }
 
     //===========================================================//
 
-    override fun accountSummaryEndProtoBuf(message: AccountSummaryEndProto.AccountSummaryEnd?) {
-        if (message == null) {
-            m_Logger.debug("Received invalid IBKR accountSummaryEndProtoBuf message. Message: {}", message)
+    override fun accountSummaryEndProtoBuf(p0: AccountSummaryEndProto.AccountSummaryEnd?) {
+        if (p0 == null) {
+            m_Logger.debug("Received invalid IBKR accountSummaryEndProtoBuf message. Message: {}", p0)
             return
         }
 
         m_AwaitInitAccountSummary.complete(Unit)
-        m_Logger.debug("Received IBKR accountSummaryEndProtoBuf message: {}", message)
+        m_Logger.debug("Received IBKR accountSummaryEndProtoBuf message: {}", p0)
     }
 
     //===========================================================//
 
-    override fun pnlProtoBuf(message: PnLProto.PnL?){
-        if(message == null){
-            m_Logger.debug("Received invalid IBKR pnlProtoBuf message. Message: {}", message)
+    override fun pnlProtoBuf(p0: PnLProto.PnL?){
+        if(p0 == null){
+            m_Logger.debug("Received invalid IBKR pnlProtoBuf message. Message: {}", p0)
             return
         }
 
         val entry = m_Accounts.entries
-            .first { it.value.requestId == message.reqId }
+            .first { it.value.requestId == p0.reqId }
 
         m_Accounts[entry.key] = entry.value.copy(
             summary = entry.value.summary.copy(
-                dailyPnL = message.dailyPnL,
-                realizedPnL = message.realizedPnL,
-                unrealizedPnL = message.unrealizedPnL
+                dailyPnL = p0.dailyPnL,
+                realizedPnL = p0.realizedPnL,
+                unrealizedPnL = p0.unrealizedPnL
             )
         )
 
         m_AwaitInitPnL.complete(Unit)
-        m_Logger.debug("Received IBKR pnlProtoBuf message: {}", message)
+        m_Logger.debug("Received IBKR pnlProtoBuf message: {}", p0)
     }
 
     //===========================================================//
 
-    override fun managedAccountsProtoBuf(message: ManagedAccountsProto.ManagedAccounts?) {
-        if(message == null){
-            m_Logger.debug("Received invalid IBKR managedAccountsProtoBuf message. Message: {}", message)
+    override fun managedAccountsProtoBuf(p0: ManagedAccountsProto.ManagedAccounts?) {
+        if(p0 == null){
+            m_Logger.debug("Received invalid IBKR managedAccountsProtoBuf message. Message: {}", p0)
             return
         }
 
-        message.accountsList
+        p0.accountsList
             .split(',')
             .map { it.trim() }
             .filter { it.isNotEmpty() }
@@ -144,7 +144,7 @@ class InteractiveBrokersAccountHandlerClient : InteractiveBrokersClient {
             }
 
         m_AwaitInitAccounts.complete(Unit)
-        m_Logger.debug("Received IBKR accountsProtoBuf message: {}", message)
+        m_Logger.debug("Received IBKR accountsProtoBuf message: {}", p0)
     }
 
     //===========================================================//
