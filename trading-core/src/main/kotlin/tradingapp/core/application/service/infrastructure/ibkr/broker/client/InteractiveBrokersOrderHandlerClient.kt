@@ -266,7 +266,7 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
             // Start base
             super.start()
 
-            // Fetch order id - we get this by default
+            // Fetch order id - we get this by default on startup
             try {
                 withTimeout(3_000.milliseconds) {
                     m_AwaitInitOrderId.await()

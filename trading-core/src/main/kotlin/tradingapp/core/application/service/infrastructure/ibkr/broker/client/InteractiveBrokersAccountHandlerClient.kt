@@ -29,9 +29,6 @@ class InteractiveBrokersAccountHandlerClient : InteractiveBrokersClient {
     private val m_Accounts = ConcurrentHashMap<String, Summary>()
     private val m_Counter = AtomicInteger(0)
 
-    private var m_AwaitInitAccountSummary = CompletableDeferred<Unit>()
-    private var m_AwaitInitPnL = CompletableDeferred<Unit>()
-
     //===========================================================//
 
     private var m_State = State.INACTIVE
@@ -97,14 +94,13 @@ class InteractiveBrokersAccountHandlerClient : InteractiveBrokersClient {
             return
         }
 
-        m_AwaitInitAccountSummary.complete(Unit)
         m_Logger.debug("Received IBKR accountSummaryEndProtoBuf message: {}", p0)
     }
 
     //===========================================================//
 
-    override fun pnlProtoBuf(p0: PnLProto.PnL?){
-        if(p0 == null){
+    override fun pnlProtoBuf(p0: PnLProto.PnL?) {
+        if(p0 == null) {
             m_Logger.debug("Received invalid IBKR pnlProtoBuf message. Message: {}", p0)
             return
         }
@@ -120,14 +116,13 @@ class InteractiveBrokersAccountHandlerClient : InteractiveBrokersClient {
             )
         )
 
-        m_AwaitInitPnL.complete(Unit)
         m_Logger.debug("Received IBKR pnlProtoBuf message: {}", p0)
     }
 
     //===========================================================//
 
     override fun managedAccountsProtoBuf(p0: ManagedAccountsProto.ManagedAccounts?) {
-        if(p0 == null){
+        if(p0 == null) {
             m_Logger.debug("Received invalid IBKR managedAccountsProtoBuf message. Message: {}", p0)
             return
         }
@@ -191,16 +186,13 @@ class InteractiveBrokersAccountHandlerClient : InteractiveBrokersClient {
 
         try {
             m_AwaitInitAccounts = CompletableDeferred()
-            m_AwaitInitAccountSummary = CompletableDeferred()
-            m_AwaitInitPnL = CompletableDeferred()
 
             // Start base
             super.start()
 
-            // Get Accounts
+            // Get Accounts - we get these by default on startup
             try {
                 withTimeout(3_000.milliseconds) {
-                    m_Client.reqManagedAccts()
                     m_AwaitInitAccounts.await()
                 }
             }
@@ -209,37 +201,19 @@ class InteractiveBrokersAccountHandlerClient : InteractiveBrokersClient {
             }
 
             // Subscribe to accountSummary
-            try {
-                withTimeout(3_000.milliseconds) {
-                    m_Client.reqAccountSummary(
-                        m_ClientId,
-                        "All",
-                        "AvailableFunds, NetLiquidation"
-                    )
-
-                    m_AwaitInitAccountSummary.await()
-                }
-            }
-            catch (_: TimeoutCancellationException) {
-                throw TimeoutException("IBKR Account Summary timed out.")
-            }
+            m_Client.reqAccountSummary(
+                m_ClientId,
+                "All",
+                "AvailableFunds, NetLiquidation"
+            )
 
             // Subscribe to account Pnl
-            try {
-                m_Accounts.forEach { (accountId, summary) ->
-                    withTimeout(3_000.milliseconds) {
-                        m_Client.reqPnL(
-                            summary.requestId,
-                            accountId,
-                            ""
-                        )
-
-                        m_AwaitInitPnL.await()
-                    }
-                }
-            }
-            catch (_: TimeoutCancellationException) {
-                throw TimeoutException("IBKR PnL timed out.")
+            m_Accounts.forEach { (accountId, summary) ->
+                m_Client.reqPnL(
+                    summary.requestId,
+                    accountId,
+                    ""
+                )
             }
 
             m_State = State.ACTIVE

@@ -19,7 +19,6 @@ import tradingapp.core.data.repository.order.ITradingOrderRepository
 import tradingapp.core.data.repository.order.sql.toDomain
 import tradingapp.core.data.repository.order.sql.toEntity
 import tradingapp.core.data.repository.trader.ITraderRepository
-import tradingapp.core.data.repository.user.IUserRepository
 import tradingapp.core.domain.market.Quote
 import tradingapp.core.domain.market.security.SecurityIdentifier
 import tradingapp.core.domain.trader.TradingOrder
