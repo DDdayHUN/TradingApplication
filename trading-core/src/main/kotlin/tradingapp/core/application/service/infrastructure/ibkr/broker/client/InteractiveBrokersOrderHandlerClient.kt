@@ -10,6 +10,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
 import tradingapp.core.application.logging.logger
 import tradingapp.core.application.service.infrastructure.ibkr.broker.InteractiveBrokersGatewayService
+import tradingapp.core.application.service.infrastructure.ibkr.broker.InteractiveBrokersUser
 import tradingapp.core.domain.market.Quote
 import tradingapp.core.domain.market.security.SecurityIdentifier
 import tradingapp.core.domain.trader.TradingOrder
@@ -44,11 +45,11 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
     //===========================================================//
     // Public Method(s)
 
-    suspend fun placeOrder(ibkrOrder: InteractiveBrokersOrder) {
+    suspend fun placeOrder(ibkrUser: InteractiveBrokersUser, ibkrOrder: InteractiveBrokersOrder) {
         check(isActive()) { "IBKR client is not active for client with ID:{${m_ClientId}}" }
 
         val contract = createStockContract(ibkrOrder.tradingOrder.securityIdentifier)
-        val order = createMarketOrder(ibkrOrder)
+        val order = createMarketOrder(ibkrUser.accountId, ibkrOrder)
 
         m_Client.placeOrderProtoBuf(
             PlaceOrderRequestProto.PlaceOrderRequest.newBuilder()
@@ -322,15 +323,16 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
 
     //===========================================================//
 
-    private fun createMarketOrder(order: InteractiveBrokersOrder): OrderProto.Order {
+    private fun createMarketOrder(accountId: String, order: InteractiveBrokersOrder): OrderProto.Order {
         val tradingOrderSignal = order.tradingOrder.signal
         val action = if(tradingOrderSignal is TradingOrder.Signal.Buy) "BUY" else "SELL"
         val quantity = when (tradingOrderSignal) {
             is TradingOrder.Signal.Buy -> tradingOrderSignal.amount.toDouble()
             is TradingOrder.Signal.Sell -> tradingOrderSignal.sellHoldings.sumOf { (_, amount) -> amount }.toDouble()
         }
+
         return OrderProto.Order.newBuilder()
-            //.setAccount() TODO [v1.0] add account to domain order
+            .setAccount(accountId)
             .setAction(action)
             .setOrderType("MKT")
             .setTotalQuantity((Decimal.get(quantity)).toString())

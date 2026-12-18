@@ -48,7 +48,6 @@ class InteractiveBrokersGatewayService : IBrokerService {
     //===========================================================//
 
     private val m_IbkrGatewayConfig: InteractiveBrokersGatewayConfiguration
-    private val m_UserRepository: IUserRepository
     private val m_IbkrUserRepository: IInteractiveBrokersUserRepository
     private val m_TraderRepository: ITraderRepository
     private val m_TradingOrderRepository: ITradingOrderRepository
@@ -70,20 +69,16 @@ class InteractiveBrokersGatewayService : IBrokerService {
         m_GatewayLock.read {
             throwIfShutDown()
 
-            val userEntity = m_UserRepository.getById(userId).getOrThrow()
             val traderEntity = m_TraderRepository.getById(order.traderId).getOrThrow()
-
-            if (userEntity.portfolio.traders.none { it.id == traderEntity.id }) {
-                throw IllegalArgumentException("Trader not found for user with ID: ${userEntity.id}")
-            }
+            val orderEntity = m_TradingOrderRepository.save(order.toEntity(traderEntity)).getOrThrow()
 
             val ibkrOrder = order.toInteractiveBrokersOrder(m_IbkrOrderHandlerClient.reserveOrderId())
-
-            val orderEntity = m_TradingOrderRepository.save(order.toEntity(traderEntity)).getOrThrow()
             val ibkrOrderEntity = m_IbkrOrderRepository.save(ibkrOrder.toEntity(orderEntity)).getOrThrow()
 
+            val ibkrUser = m_IbkrUserRepository.getById(userId).getOrThrow().toDomain()
+
             try {
-                m_IbkrOrderHandlerClient.placeOrder(ibkrOrder)
+                m_IbkrOrderHandlerClient.placeOrder(ibkrUser, ibkrOrder)
             }
             catch (e: Exception) {
                 ibkrOrderEntity.status = InteractiveBrokersOrder.Status.CANCELLED
@@ -200,14 +195,12 @@ class InteractiveBrokersGatewayService : IBrokerService {
     constructor(
         orderHandlerService: InteractiveBrokersOrderHandlerService,
         ibkrGatewayConfig: InteractiveBrokersGatewayConfiguration,
-        userRepository: IUserRepository,
         ibkrUserRepository: IInteractiveBrokersUserRepository,
         traderRepository: ITraderRepository,
         tradingOrderRepository: ITradingOrderRepository,
         ibkrOrderRepository: IInteractiveBrokersOrderRepository
     ) {
         m_IbkrGatewayConfig = ibkrGatewayConfig
-        m_UserRepository = userRepository
         m_IbkrUserRepository = ibkrUserRepository
         m_TraderRepository = traderRepository
         m_TradingOrderRepository = tradingOrderRepository
