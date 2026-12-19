@@ -25,7 +25,11 @@ class Trader {
 
     val id: UUID
     val securityIdentifier: SecurityIdentifier
-    val availableCapital: Double get() = m_Capital
+
+    val capital: Double get() = m_Capital
+    val reservedCapital: Double get() = m_ReservedCapital
+    val availableCapital: Double get() = m_Capital - m_ReservedCapital
+
     val holdings: Set<SecurityHolding> get() = m_Holdings.toSet()
     var algorithm: TradingAlgorithm
 
@@ -34,6 +38,7 @@ class Trader {
     // Private Field(s)
 
     private var m_Capital: Double
+    private var m_ReservedCapital: Double
     private val m_Holdings: MutableSet<SecurityHolding>
 
     //===========================================================//
@@ -85,7 +90,10 @@ class Trader {
 
     //===========================================================//
 
-    fun applyBuyFill(price: Double, amount: Int) {
+    fun applyBuyFill(price: Double, amount: Int, reservedAmount: Double = 0.0) {
+
+        releaseCapital(reservedAmount)
+
         buy(
             price = price,
             amount = amount
@@ -110,8 +118,20 @@ class Trader {
     //===========================================================//
 
     fun changeCapital(capital: Double) {
-        if(capital < 0.0) require(m_Capital + capital >= 0.0) { "Capital must be greater or equal to 0 after change" }
+        if(capital < 0.0) require(availableCapital + capital >= 0.0) { "Capital must be greater or equal to 0 after change" }
         m_Capital += capital
+    }
+
+    //===========================================================//
+
+    fun reserveCapital(amount: Double) {
+        m_ReservedCapital += amount
+    }
+
+    //===========================================================//
+
+    fun releaseCapital(amount: Double) {
+        m_ReservedCapital -= amount
     }
 
     //===========================================================//
@@ -120,7 +140,7 @@ class Trader {
 
     private fun buy(price: Double, amount: Int) {
 
-        changeCapital(-(amount * price))
+        m_Capital -= amount * price
 
         m_Holdings.add(
             SecurityHolding(
@@ -159,11 +179,12 @@ class Trader {
      * @param allocatedCapital the capital currently allocated to the trader.
      * @param algorithm the algorithm instance with which we create trades.
      */
-    constructor(id: UUID = UUID.randomUUID(), securityIdentifier: SecurityIdentifier, holdings: MutableSet<SecurityHolding> = mutableSetOf(), allocatedCapital: Double = 0.0, algorithm: TradingAlgorithm) {
+    constructor(id: UUID = UUID.randomUUID(), securityIdentifier: SecurityIdentifier, holdings: MutableSet<SecurityHolding> = mutableSetOf(), allocatedCapital: Double = 0.0, algorithm: TradingAlgorithm, reservedCapital: Double = 0.0) {
         this.id = id
         this.securityIdentifier = securityIdentifier
         m_Holdings = holdings
         m_Capital = allocatedCapital
+        m_ReservedCapital = reservedCapital
         this.algorithm = algorithm
     }
 }

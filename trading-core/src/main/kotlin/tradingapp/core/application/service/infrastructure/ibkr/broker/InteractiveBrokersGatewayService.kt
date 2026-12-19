@@ -19,6 +19,7 @@ import tradingapp.core.data.repository.order.ITradingOrderRepository
 import tradingapp.core.data.repository.order.sql.toDomain
 import tradingapp.core.data.repository.order.sql.toEntity
 import tradingapp.core.data.repository.trader.ITraderRepository
+import tradingapp.core.data.repository.trader.sql.toDomain
 import tradingapp.core.domain.market.Quote
 import tradingapp.core.domain.market.security.SecurityIdentifier
 import tradingapp.core.domain.trader.TradingOrder
@@ -69,6 +70,19 @@ class InteractiveBrokersGatewayService : IBrokerService {
             throwIfShutDown()
 
             val traderEntity = m_TraderRepository.getById(order.traderId).getOrThrow()
+            val trader = traderEntity.toDomain()
+
+            val reservedAmount = when (val signal = order.signal) {
+                is TradingOrder.Signal.Buy -> signal.amount * order.atPrice
+                is TradingOrder.Signal.Sell -> 0.0
+            }
+
+            if (reservedAmount > 0) {
+                trader.reserveCapital(reservedAmount)
+                traderEntity.reservedCapital = trader.reservedCapital
+                m_TraderRepository.save(traderEntity).getOrThrow()
+            }
+
             val orderEntity = m_TradingOrderRepository.save(order.toEntity(traderEntity)).getOrThrow()
 
             val ibkrOrder = order.toInteractiveBrokersOrder(m_IbkrOrderHandlerClient.reserveOrderId())

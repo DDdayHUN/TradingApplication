@@ -57,6 +57,9 @@ class TraderEntity(
     @Column(name = "capital", nullable = false)
     var capital: Double,
 
+    @Column(name = "reserved_capital", nullable = false)
+    var reservedCapital: Double,
+
     @Column(name = "algorithm_type", nullable = false)
     var algorithmType: String,
 
@@ -74,12 +77,13 @@ fun Trader.toEntity(portfolio: PortfolioEntity): TraderEntity {
         id = id,
         securityIdentifier = securityIdentifier.toEntity(),
         portfolio = portfolio,
-        capital = availableCapital,
+        capital = capital,
         algorithmType = TradingAlgorithm.typeTagOf(algorithm).getOrThrow(),
         algorithmState = g_GSON.toJson(
             algorithm,
             TradingAlgorithm::class.java
-        )
+        ),
+        reservedCapital = reservedCapital
     )
 
     entity.holdings.addAll(holdings.map { holding ->
@@ -103,6 +107,7 @@ fun TraderEntity.toDomain(): Trader {
                 holding.toDomain()
             }.toMutableSet(),
         allocatedCapital = capital,
-        algorithm = algorithm
+        algorithm = algorithm,
+        reservedCapital = reservedCapital
     )
 }

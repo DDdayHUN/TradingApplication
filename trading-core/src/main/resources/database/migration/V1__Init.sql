@@ -34,6 +34,7 @@ CREATE TABLE app_trader (
     security_currency VARCHAR(3) NOT NULL,
 
     capital DOUBLE PRECISION NOT NULL,
+    reserved_capital DOUBLE PRECISION NOT NULL,
     algorithm_type VARCHAR(20) NOT NULL,
     algorithm_state JSONB NOT NULL,
 

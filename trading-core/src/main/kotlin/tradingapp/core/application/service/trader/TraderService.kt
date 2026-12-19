@@ -213,14 +213,11 @@ class TraderService(
 
     //===========================================================//
 
-    // TODO : Phase finnhub provider out from here, or least switch the order.
     private fun getCurrentQuote(securityIdentifier: SecurityIdentifier): Quote {
-        try {
-            return finnhubMarketDataProvider.getQuote(securityIdentifier)
-        }
-        catch (_: Exception) {
-            m_Logger.warn("Finnhub quote failed for {}, trying IBKR", securityIdentifier.tickerSymbol)
-            return ibkrMarketDataProvider.getQuote(securityIdentifier)
+        return try {
+            ibkrMarketDataProvider.getQuote(securityIdentifier)
+        } catch (_: Exception) {
+            finnhubMarketDataProvider.getQuote(securityIdentifier)
         }
     }
 }
