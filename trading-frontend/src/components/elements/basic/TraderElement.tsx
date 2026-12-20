@@ -66,10 +66,13 @@ export default function TraderElement({ item }: TraderElementProps): ReactElemen
                                value = {`${formatMoney(item.availableCapital)}`}
                                className = "bg-teal"
                 />
-                <DashboardCard title = {"Reserved Capital"}
-                               value = {`${formatMoney(item.reservedCapital)}`}
-                               className = "bg-teal"
-                />
+
+                {item.reservedCapital !== 0.0 && (
+                    <DashboardCard title = {"Reserved Capital"}
+                                   value = {`${formatMoney(item.reservedCapital)}`}
+                                   className = "bg-teal"
+                    />
+                )}
 
                 <DashboardCard title = "Total Shares"
                                value = {`${item.holdings.reduce(
