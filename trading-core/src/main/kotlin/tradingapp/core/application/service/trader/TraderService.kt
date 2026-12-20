@@ -73,7 +73,7 @@ class TraderService(
     override fun updateTrader(trader: Trader): TraderEntity {
         val traderEntity = traderRepository.getById(trader.id).getOrThrow()
         traderEntity.securityIdentifier = trader.securityIdentifier.toEntity()
-        traderEntity.capital = trader.availableCapital
+        traderEntity.capital = trader.capital
         traderEntity.algorithmType = TradingAlgorithm.typeTagOf(trader.algorithm).getOrThrow()
         traderEntity.algorithmState = g_GSON.toJson(
             trader.algorithm,

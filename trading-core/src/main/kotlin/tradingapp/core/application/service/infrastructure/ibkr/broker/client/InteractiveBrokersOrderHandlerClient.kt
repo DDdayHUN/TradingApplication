@@ -77,7 +77,7 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
 
         val contract = Contract().apply {
           symbol(securityIdentifier.tickerSymbol)
-          secType("MKT")
+          secType("STK")
           exchange("SMART")
           currency(securityIdentifier.currency)
         }

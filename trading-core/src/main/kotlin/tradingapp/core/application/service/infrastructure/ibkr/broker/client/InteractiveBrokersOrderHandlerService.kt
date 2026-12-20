@@ -170,7 +170,7 @@ class InteractiveBrokersOrderHandlerService(
     //===========================================================//
 
     private fun orderPendingCancel(event: OrderEvent.PendingCancel) {
-        val order = ibkrOrderRepository.getByIbkrOrderId(event.orderId).getOrThrow()
+        val order = getOrder(event)
 
         if (!canUpdateStatus(order, InteractiveBrokersOrder.Status.PENDING_CANCEL)) return
         updateStatus(order, InteractiveBrokersOrder.Status.PENDING_CANCEL)

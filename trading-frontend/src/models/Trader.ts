@@ -7,4 +7,6 @@ export interface Trader {
     availableCapital: number;
     holdings: SecurityHolding[];
     algorithmType: string;
+    reservedCapital: number;
+    capital: number;
 }

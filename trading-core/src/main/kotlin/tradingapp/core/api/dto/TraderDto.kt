@@ -12,6 +12,8 @@ data class TraderResponse(
     val id: UUID,
     val securityIdentifier: SecurityIdentifierResponse,
     val availableCapital: Double,
+    val reservedCapital: Double,
+    val capital: Double,
     val holdings: List<SecurityHoldingResponse>,
     val algorithmType: String
 )
@@ -34,6 +36,8 @@ fun Trader.toResponse(): TraderResponse {
                 amount = holding.amount
             )
         },
-        algorithmType = TradingAlgorithm.typeTagOf(algorithm).getOrThrow()
+        algorithmType = TradingAlgorithm.typeTagOf(algorithm).getOrThrow(),
+        reservedCapital = reservedCapital,
+        capital = capital
     )
 }
