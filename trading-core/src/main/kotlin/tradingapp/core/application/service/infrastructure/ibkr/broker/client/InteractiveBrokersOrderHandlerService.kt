@@ -154,16 +154,17 @@ class InteractiveBrokersOrderHandlerService(
 
         if (event.cumulativeQuantity == requestedQuantity && canUpdateStatus(order, InteractiveBrokersOrder.Status.FILLED)){
             updateStatus(order, InteractiveBrokersOrder.Status.FILLED)
-        } else {
+        }
+        else {
             ibkrOrderRepository.save(order).getOrThrow()
         }
 
         m_Logger.info(
             "IBKR order execution with ID:{${order.tradingOrder.id}}, " +
-                    "ExecutionId:{${event.executionId}}, " +
-                    "Quantity:{$newFilledQuantity}, " +
-                    "TotalFilled:{${event.cumulativeQuantity}/$requestedQuantity}, " +
-                    "FillPrice:{${event.fillPrice}}"
+            "ExecutionId:{${event.executionId}}, " +
+            "Quantity:{$newFilledQuantity}, " +
+            "TotalFilled:{${event.cumulativeQuantity}/$requestedQuantity}, " +
+            "FillPrice:{${event.fillPrice}}"
         )
     }
 

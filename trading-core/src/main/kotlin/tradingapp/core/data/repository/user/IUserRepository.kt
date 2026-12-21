@@ -14,4 +14,6 @@ interface IUserRepository {
     fun deleteById(userId: UUID): Result<Unit>
     fun deleteAllById(userIds: Iterable<UUID>): Result<Unit>
     fun deleteAll(): Result<Unit>
+
+    fun getAllIds(): Result<List<UUID>>
 }

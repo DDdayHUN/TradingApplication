@@ -117,7 +117,7 @@ class PipelineTest : MockTradingDatabase() {
             createdAt = Instant.now(),
         )
 
-        brokerService.submitOrderForUser(user.id, order)
+        brokerService.submitOrders(user.id, order)
 
         runBlocking {
             verify(orderClient).placeOrder(eq(ibkrUser), argThat {
@@ -189,7 +189,7 @@ class PipelineTest : MockTradingDatabase() {
             createdAt = Instant.now(),
         )
 
-        brokerService.submitOrderForUser(user.id, order)
+        brokerService.submitOrders(user.id, order)
 
         orderHandler.handle(OrderEvent.Submitted(brokerOrderId))
         orderHandler.handle(

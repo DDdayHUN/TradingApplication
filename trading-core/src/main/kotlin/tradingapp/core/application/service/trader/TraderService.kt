@@ -141,15 +141,6 @@ class TraderService(
 
     //===========================================================//
 
-    @Transactional
-    override fun executeAllTrader(): List<TradingOrder> {
-        val userIds = userRepository.getAll().getOrThrow().map { it.id }
-        val orders = userIds.flatMap { userId -> executeAllTrader(userId) }
-        return orders
-    }
-
-    //===========================================================//
-
     @Transactional(readOnly = true)
     override fun forceSellAllHolding(userId: UUID, traderId: UUID): TradingOrder {
         val trader = traderRepository.getById(traderId).getOrThrow().toDomain()

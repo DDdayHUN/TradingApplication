@@ -116,7 +116,7 @@ class InteractiveBrokersTest(
 
                 orders.forEach { order ->
                     logger.info("Order: $order")
-                    brokerService.submitOrderForUser(userId, order)
+                    brokerService.submitOrders(userId, order)
                 }
 
                 logger.info("All concurrent trader jobs finished")
@@ -140,7 +140,7 @@ class InteractiveBrokersTest(
         scope.launch {
             val orders = traderService.forceSellAllHolding(userId)
             orders.forEach { order ->
-                brokerService.submitOrderForUser(userId, order)
+                brokerService.submitOrders(userId, order)
             }
         }
     }
@@ -164,7 +164,7 @@ class InteractiveBrokersTest(
                         signal = TradingOrder.Signal.Buy(amount = 3),
                         atPrice = 433.0
                     )
-                    brokerService.submitOrderForUser(userId, order)
+                    brokerService.submitOrders(userId, order)
                 }
             }
             catch(e: Exception){

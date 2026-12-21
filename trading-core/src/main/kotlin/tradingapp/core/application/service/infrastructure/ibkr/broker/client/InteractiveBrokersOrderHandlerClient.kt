@@ -45,7 +45,7 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
     //===========================================================//
     // Public Method(s)
 
-    suspend fun placeOrder(ibkrUser: InteractiveBrokersUser, ibkrOrder: InteractiveBrokersOrder) {
+    suspend fun submitOrder(ibkrUser: InteractiveBrokersUser, ibkrOrder: InteractiveBrokersOrder) {
         check(isActive()) { "IBKR client is not active for client with ID:{${m_ClientId}}" }
 
         val contract = createStockContract(ibkrOrder.tradingOrder.securityIdentifier)
@@ -77,7 +77,7 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
 
         val contract = Contract().apply {
           symbol(securityIdentifier.tickerSymbol)
-          secType("MKT")
+          secType("STK")
           exchange("SMART")
           currency(securityIdentifier.currency)
         }
@@ -90,9 +90,8 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
             return result.await()
         }
         finally {
-            if (m_PendingQuote.compareAndSet(pending, null)) {
-                m_Client.cancelMktData(requestId)
-            }
+            m_PendingQuote.compareAndSet(pending, null)
+            m_Client.cancelMktData(requestId)
         }
     }
 
