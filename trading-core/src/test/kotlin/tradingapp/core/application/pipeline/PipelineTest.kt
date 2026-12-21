@@ -113,7 +113,7 @@ class PipelineTest : MockTradingDatabase() {
             traderId = trader.id,
             securityIdentifier = trader.securityIdentifier,
             signal = TradingOrder.Signal.Buy(amount = 10),
-            atPrice = 100.0,
+            signalPrice = 100.0,
             createdAt = Instant.now(),
         )
 
@@ -185,7 +185,7 @@ class PipelineTest : MockTradingDatabase() {
                     )
                 ),
             ),
-            atPrice = 100.0,
+            signalPrice = 100.0,
             createdAt = Instant.now(),
         )
 

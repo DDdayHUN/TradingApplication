@@ -53,7 +53,7 @@ class Trader {
                     traderId = id,
                     securityIdentifier = securityIdentifier,
                     signal = TradingOrder.Signal.Buy(output.buy.amount),
-                    atPrice = currentPrice,
+                    signalPrice = currentPrice,
                     createdAt = currentTime
                 )
             )
@@ -74,7 +74,7 @@ class Trader {
                     traderId = id,
                     securityIdentifier = securityIdentifier,
                     signal = TradingOrder.Signal.Sell(sellHoldings),
-                    atPrice = currentPrice,
+                    signalPrice = currentPrice,
                     createdAt = currentTime
                 )
             )

@@ -156,7 +156,7 @@ class InteractiveBrokersTest(
                         traderId = trader.id,
                         securityIdentifier = trader.securityIdentifier,
                         signal = TradingOrder.Signal.Buy(amount = 3),
-                        atPrice = 433.0
+                        signalPrice = 433.0
                     )
                 }
 

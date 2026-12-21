@@ -161,7 +161,7 @@ class TraderService(
             traderId = trader.id,
             securityIdentifier = trader.securityIdentifier,
             signal = TradingOrder.Signal.Sell(holdingsToBeSold),
-            atPrice = getQuote(trader.securityIdentifier).currentPrice
+            signalPrice = getQuote(trader.securityIdentifier).currentPrice
         )
 
         m_Logger.info("Force Sell of all holdings was applied to trader with ID:{$traderId} for user with ID:{$userId}.")
@@ -193,7 +193,7 @@ class TraderService(
                     traderId = trader.id,
                     securityIdentifier = trader.securityIdentifier,
                     signal = TradingOrder.Signal.Sell(holdingsToBeSold),
-                    atPrice = getQuote(trader.securityIdentifier).currentPrice
+                    signalPrice = getQuote(trader.securityIdentifier).currentPrice
                 )
             }
 

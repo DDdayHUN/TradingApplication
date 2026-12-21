@@ -152,7 +152,7 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
             }
             "Filled" -> {
                 m_OrderHandlerService.handle(
-                    orderEvent = InteractiveBrokersOrderHandlerService.OrderEvent.Filled(p0.orderId, p0.filled, averageFillPrice = p0.avgFillPrice)
+                    orderEvent = InteractiveBrokersOrderHandlerService.OrderEvent.Filled(p0.orderId)
                 )
             }
             "PendingCancel" -> {
@@ -326,7 +326,7 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
             .setAccount(accountId)
             .setAction(action)
             .setOrderType("LMT")
-            .setLmtPrice(order.tradingOrder.atPrice)
+            .setLmtPrice(order.tradingOrder.signalPrice)
             .setTotalQuantity((Decimal.get(quantity)).toString())
             .setTif("DAY")
             .setOrderId(order.brokerOrderId)

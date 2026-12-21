@@ -71,7 +71,7 @@ fun InteractiveBrokersOrder.toResponse(): IbkrOrderResponse {
             is TradingOrder.Signal.Buy -> orderSignal.amount
             is TradingOrder.Signal.Sell -> orderSignal.sellHoldings.sumOf { it.sellAmount }
         },
-        atPrice = tradingOrder.atPrice,
+        atPrice = tradingOrder.signalPrice,
         timestamp = tradingOrder.createdAt,
         status = status,
         filledQuantity = filledQuantity,
