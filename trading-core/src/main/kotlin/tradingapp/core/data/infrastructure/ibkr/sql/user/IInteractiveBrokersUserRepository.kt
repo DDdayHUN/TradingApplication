@@ -6,7 +6,7 @@ interface IInteractiveBrokersUserRepository {
     fun save(user: InteractiveBrokersUserEntity): Result<InteractiveBrokersUserEntity>
     fun saveAll(users: Iterable<InteractiveBrokersUserEntity>): Result<List<InteractiveBrokersUserEntity>>
 
-    fun getById(userId: UUID): Result<InteractiveBrokersUserEntity?>
+    fun getById(userId: UUID): Result<InteractiveBrokersUserEntity>
     fun getAllById(userIds: Iterable<UUID>): Result<List<InteractiveBrokersUserEntity>>
 
     fun deleteById(userId: UUID): Result<Unit>

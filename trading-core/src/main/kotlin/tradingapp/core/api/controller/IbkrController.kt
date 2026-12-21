@@ -85,7 +85,7 @@ class IbkrController(
     fun createIbkrUser(@RequestBody request: IbkrUserRequest): ResponseEntity<Boolean> {
         val userId = authService.currentUser()
 
-        if (ibkrUserRepository.getById(userId).getOrThrow() != null ) {
+        if (ibkrUserRepository.getById(userId).isSuccess) {
             return ResponseEntity.ok(false)
         }
 

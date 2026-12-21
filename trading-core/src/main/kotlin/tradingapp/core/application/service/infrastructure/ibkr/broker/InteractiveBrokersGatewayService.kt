@@ -127,7 +127,7 @@ class InteractiveBrokersGatewayService : IBrokerService {
         m_GatewayLock.read {
             throwIfShutDown()
 
-            val ibkrUser = m_IbkrUserRepository.getById(userId).getOrThrow()!!.toDomain()
+            val ibkrUser = m_IbkrUserRepository.getById(userId).getOrThrow().toDomain()
             return@runBlocking m_IbkrAccountHandlerClient.getAccountSummary(ibkrUser).toDomain()
         }
     }
@@ -149,7 +149,7 @@ class InteractiveBrokersGatewayService : IBrokerService {
         val ibkrOrder = order.toInteractiveBrokersOrder(m_IbkrOrderHandlerClient.reserveOrderId())
         m_IbkrOrderRepository.save(ibkrOrder.toEntity(orderEntity)).getOrThrow()
 
-        val ibkrUser = m_IbkrUserRepository.getById(userId).getOrThrow()!!.toDomain()
+        val ibkrUser = m_IbkrUserRepository.getById(userId).getOrThrow().toDomain()
         m_IbkrOrderHandlerClient.submitOrder(ibkrUser, ibkrOrder)
     }
 

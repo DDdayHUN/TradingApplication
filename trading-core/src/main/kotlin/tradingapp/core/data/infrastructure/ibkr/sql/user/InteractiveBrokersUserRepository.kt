@@ -27,9 +27,9 @@ class InteractiveBrokersUserRepository(
 
     //===========================================================//
 
-    override fun getById(userId: UUID): Result<InteractiveBrokersUserEntity?> {
+    override fun getById(userId: UUID): Result<InteractiveBrokersUserEntity> {
         return runCatching {
-            repository.findById(userId).orElse(null)
+            repository.findById(userId).orElseThrow()
         }
     }
 
