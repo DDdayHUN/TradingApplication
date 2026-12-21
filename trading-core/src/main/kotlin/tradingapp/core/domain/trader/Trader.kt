@@ -140,7 +140,7 @@ class Trader {
 
     private fun buy(price: Double, amount: Int) {
 
-        m_Capital -= amount * price
+        changeCapital(-(amount * price))
 
         m_Holdings.add(
             SecurityHolding(
