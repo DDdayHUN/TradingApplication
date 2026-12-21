@@ -90,9 +90,8 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
             return result.await()
         }
         finally {
-            if (m_PendingQuote.compareAndSet(pending, null)) {
-                m_Client.cancelMktData(requestId)
-            }
+            m_PendingQuote.compareAndSet(pending, null)
+            m_Client.cancelMktData(requestId)
         }
     }
 
