@@ -27,10 +27,3 @@ fun InteractiveBrokersUserEntity.toDomain(): InteractiveBrokersUser {
         accountId = accountId,
     )
 }
-
-fun InteractiveBrokersUser.toEntity(user: UserEntity): InteractiveBrokersUserEntity {
-    return InteractiveBrokersUserEntity(
-        user = user,
-        accountId = this.accountId
-    )
-}

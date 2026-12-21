@@ -15,6 +15,7 @@ import tradingapp.core.api.dto.toResponse
 import tradingapp.core.api.service.auth.IAuthenticationService
 import tradingapp.core.application.service.infrastructure.ibkr.broker.InteractiveBrokersGatewayService
 import tradingapp.core.application.service.infrastructure.ibkr.broker.InteractiveBrokersUser
+import tradingapp.core.data.infrastructure.ibkr.sql.user.InteractiveBrokersUserEntity
 import tradingapp.core.data.infrastructure.ibkr.sql.user.InteractiveBrokersUserRepository
 import tradingapp.core.data.infrastructure.ibkr.sql.user.toEntity
 import tradingapp.core.data.repository.user.IUserRepository
@@ -81,6 +82,7 @@ class IbkrController(
     //===========================================================//
     // POST
 
+    //Note TEMP
     @PostMapping("/user/create")
     fun createIbkrUser(@RequestBody request: IbkrUserRequest): ResponseEntity<Boolean> {
         val userId = authService.currentUser()
@@ -89,10 +91,13 @@ class IbkrController(
             return ResponseEntity.ok(false)
         }
 
-        val ibkrUser = InteractiveBrokersUser(userId, request.accountId)
         val user = userRepository.getById(userId).getOrThrow()
+        val ibkrUser = InteractiveBrokersUserEntity(
+            user = user,
+            accountId = request.accountId,
+        )
 
-        ibkrUserRepository.save(ibkrUser.toEntity(user))
+        ibkrUserRepository.save(ibkrUser)
         return ResponseEntity.ok(true)
     }
 }
