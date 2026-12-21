@@ -320,7 +320,7 @@ class TraderServiceTest: MockTradingDatabase() {
 
             //Act & Assert
             val result = assertFailsWith<IllegalStateException> {
-                traderService.executeAllTrader()
+                traderService.executeAllTrader(user.id)
             }
 
             assertSame(exception, result)
@@ -333,14 +333,14 @@ class TraderServiceTest: MockTradingDatabase() {
                 currentPrice = 100.0
             )
 
-            whenever(finnhubMarketDataProvider.getQuote(trader.securityIdentifier))
+            whenever(ibkrMarketDataProvider.getQuote(trader.securityIdentifier))
                 .thenReturn(quote)
 
             //Act
             traderService.executeAllTrader(user.id)
 
             //Verify
-            verify(finnhubMarketDataProvider).getQuote(trader.securityIdentifier)
+            verify(ibkrMarketDataProvider).getQuote(trader.securityIdentifier)
         }
 
         @Test
@@ -350,10 +350,10 @@ class TraderServiceTest: MockTradingDatabase() {
                 currentPrice = 100.0
             )
 
-            whenever(finnhubMarketDataProvider.getQuote(trader.securityIdentifier))
-                .thenThrow(IllegalStateException("Finnhub not available"))
-
             whenever(ibkrMarketDataProvider.getQuote(trader.securityIdentifier))
+                .thenThrow(IllegalStateException("IBKR not available"))
+
+            whenever(finnhubMarketDataProvider.getQuote(trader.securityIdentifier))
                 .thenReturn(quote)
 
             //Act
@@ -367,24 +367,22 @@ class TraderServiceTest: MockTradingDatabase() {
         @Test
         fun `executeAllTrader should throw exception when both providers fail to get quote`() {
             //Arrange
-            val quote = Quote(
-                currentPrice = 100.0
-            )
+            val securityIdentifier = trader.securityIdentifier
+            val exception = IllegalStateException("Unable to fetch market quote for Security:{$securityIdentifier}")
 
-            val exception = IllegalStateException("Quote failed to fetch")
+            whenever(ibkrMarketDataProvider.getQuote(securityIdentifier))
+                .thenThrow(IllegalStateException("IBKR not available"))
 
-            whenever(finnhubMarketDataProvider.getQuote(trader.securityIdentifier))
+            whenever(finnhubMarketDataProvider.getQuote(securityIdentifier))
                 .thenThrow(IllegalStateException("Finnhub not available"))
-
-            whenever(ibkrMarketDataProvider.getQuote(trader.securityIdentifier))
-                .thenThrow(exception)
 
             //Act & Assert
             val result = assertFailsWith<IllegalStateException> {
                 traderService.executeAllTrader(user.id)
             }
 
-            assertSame(exception, result)
+            assertEquals(exception::class, result::class)
+            assertEquals(exception.message, result.message)
         }
     }
 
@@ -430,14 +428,14 @@ class TraderServiceTest: MockTradingDatabase() {
                 currentPrice = 100.0
             )
 
-            whenever(finnhubMarketDataProvider.getQuote(trader.securityIdentifier))
+            whenever(ibkrMarketDataProvider.getQuote(trader.securityIdentifier))
                 .thenReturn(quote)
 
             //Act
             val result = traderService.forceSellAllHolding(user.id, trader.id)
 
             //Verify
-            verify(finnhubMarketDataProvider).getQuote(trader.securityIdentifier)
+            verify(ibkrMarketDataProvider).getQuote(trader.securityIdentifier)
 
             //Assert
             assertNotNull(result)
@@ -492,17 +490,17 @@ class TraderServiceTest: MockTradingDatabase() {
         val userEntity = userRepository.getById(user.id).getOrThrow()
         userEntity.portfolio.traders.add(traderToBeSaved.toEntity(userEntity.portfolio))
 
-        whenever(finnhubMarketDataProvider.getQuote(trader.securityIdentifier))
+        whenever(ibkrMarketDataProvider.getQuote(trader.securityIdentifier))
             .thenReturn(quote)
 
-        whenever(finnhubMarketDataProvider.getQuote(traderToBeSaved.securityIdentifier))
+        whenever(ibkrMarketDataProvider.getQuote(traderToBeSaved.securityIdentifier))
             .thenReturn(quote)
 
         //Act
         val result = traderService.forceSellAllHolding(user.id)
 
         //Verify
-        verify(finnhubMarketDataProvider).getQuote(trader.securityIdentifier)
+        verify(ibkrMarketDataProvider).getQuote(trader.securityIdentifier)
 
         //Assert
         assertNotNull(result)

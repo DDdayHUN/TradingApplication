@@ -210,7 +210,13 @@ class TraderService(
         }
         catch (_: Exception) {
             m_Logger.warn("IBKR get quote failed for Security:{{}}. Failing back to Finnhub.", securityIdentifier)
-            finnhubMarketDataProvider.getQuote(securityIdentifier)
+
+            return try {
+                finnhubMarketDataProvider.getQuote(securityIdentifier)
+            }
+            catch(_: Exception) {
+                throw IllegalStateException("Unable to fetch market quote for Security:{$securityIdentifier}")
+            }
         }
     }
 }
