@@ -8,6 +8,15 @@ import java.util.*
 
 //===========================================================//
 //===========================================================//
+// Requests(s)
+
+// TODO [v1.0] : Remove this or validate.
+data class IbkrUserRequest(
+    val accountId: String,
+)
+
+//===========================================================//
+//===========================================================//
 // Response(s)
 
 data class IbkrAccountSummaryResponse(
