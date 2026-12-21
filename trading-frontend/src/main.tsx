@@ -7,6 +7,7 @@ import {BrowserRouter} from "react-router";
 import type {User} from "./models/User.ts";
 import {createUser, getCurrentUser} from "./api/userApi.ts";
 import {checkBackendConnection} from "./api/apiClient.ts";
+import {postIbkrUser} from "./api/IbkrApi.ts";
 
 async function initUser(): Promise<User> {
     try {
@@ -16,6 +17,14 @@ async function initUser(): Promise<User> {
             return await createUser();
         }
 
+        throw error;
+    }
+}
+
+async function createIbkrUser(): Promise<boolean> {
+    try {
+        return await postIbkrUser(import.meta.env.VITE_IBKR_ACCOUNT_ID);
+    } catch (error) {
         throw error;
     }
 }
@@ -36,7 +45,11 @@ async function startApplication(): Promise<void> {
 
         await checkBackendConnection();
         await initUser();
-
+        try {
+            await createIbkrUser();
+        }catch(error) {
+            console.error(error);
+        }
     } catch (error) {
         window.history.replaceState(null, "", "/error");
     }

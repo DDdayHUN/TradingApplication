@@ -105,7 +105,6 @@ class InteractiveBrokersTest(
 
     //===========================================================//
 
-    // NOTE : Ez nem is concurrent XD
     @Scheduled(
         cron="0 09 12 * * *",
         zone = "Europe/Budapest"
