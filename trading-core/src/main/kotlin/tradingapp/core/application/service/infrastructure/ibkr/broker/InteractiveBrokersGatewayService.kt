@@ -77,7 +77,7 @@ class InteractiveBrokersGatewayService : IBrokerService {
                 is TradingOrder.Signal.Sell -> 0.0
             }
 
-            if (reservedAmount > 0) {
+            if (reservedAmount > 0.0) {
                 trader.reserveCapital(reservedAmount)
                 traderEntity.reservedCapital = trader.reservedCapital
                 m_TraderRepository.save(traderEntity).getOrThrow()
