@@ -27,7 +27,7 @@ class ScheduledTradeExecutionOrchestrator(
     // Public Method(s)
 
     @Scheduled(
-        cron="* * 0 * * *",
+        cron="0 0 0 * * *",
         zone = "Europe/Budapest"
     )
     @Transactional

@@ -82,6 +82,12 @@ class InteractiveBrokersOrderHandlerService(
         if(!canUpdateStatus(order, InteractiveBrokersOrder.Status.PRE_SUBMITTED)) return
         updateStatus(order, InteractiveBrokersOrder.Status.PRE_SUBMITTED)
 
+        if(order.tradingOrder.action == TradingOrderEntity.Action.BUY) {
+            val traderDomain = order.tradingOrder.trader.toDomain()
+            traderDomain.changeCapital(-(order.tradingOrder.signalPrice * order.tradingOrder.buyAmount!!))
+            traderService.updateTrader(traderDomain)
+        }
+
         m_Logger.info("IBKR order pre submitted with ID:{${order.tradingOrder.id}}")
     }
 
@@ -239,6 +245,8 @@ class InteractiveBrokersOrderHandlerService(
 
     private fun applyPartialBuyFill(order: InteractiveBrokersOrderEntity, averageFillPrice: Double, filledQuantity: Int) {
         val traderDomain = order.tradingOrder.trader.toDomain()
+
+        traderDomain.changeCapital(order.tradingOrder.signalPrice * filledQuantity)
 
         traderDomain.applyBuyFill(
             price = averageFillPrice,

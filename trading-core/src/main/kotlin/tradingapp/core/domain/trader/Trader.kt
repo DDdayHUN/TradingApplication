@@ -1,5 +1,6 @@
 package tradingapp.core.domain.trader
 
+import tradingapp.core.application.logging.logger
 import tradingapp.core.domain.algorithm.TradingAlgorithm
 import tradingapp.core.domain.market.Quote
 import tradingapp.core.domain.market.security.SecurityHolding
@@ -36,6 +37,8 @@ class Trader {
     private var m_Capital: Double
     private val m_Holdings: MutableSet<SecurityHolding>
 
+    private val logger = logger<Trader>()
+
     //===========================================================//
     //===========================================================//
     // Public Method(s)
@@ -44,8 +47,10 @@ class Trader {
         val currentPrice = quote.currentPrice
         val currentTime = Instant.now()
 
-        val availableCapital = capital - reservedCapital
-        val output = algorithm.run(holdings, availableCapital, currentPrice)
+        logger.info("Capital: $capital")
+
+        //val availableCapital = capital - reservedCapital
+        val output = algorithm.run(holdings, capital, currentPrice)
 
         val ret = mutableSetOf<TradingOrder>()
         if(output.buy != null) {
