@@ -237,7 +237,7 @@ class InteractiveBrokersOrderHandlerService(
 
     //===========================================================//
 
-    private fun applyPartialBuyFill(order: InteractiveBrokersOrderEntity, averageFillPrice: Double, filledQuantity: Int, ) {
+    private fun applyPartialBuyFill(order: InteractiveBrokersOrderEntity, averageFillPrice: Double, filledQuantity: Int) {
         val traderDomain = order.tradingOrder.trader.toDomain()
 
         traderDomain.applyBuyFill(
