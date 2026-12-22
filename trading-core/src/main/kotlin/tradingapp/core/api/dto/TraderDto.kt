@@ -26,7 +26,7 @@ fun Trader.toResponse(): TraderResponse {
             tickerSymbol = securityIdentifier.tickerSymbol,
             currency = securityIdentifier.currency
         ),
-        availableCapital = availableCapital,
+        availableCapital = capital,
         holdings = holdings.map { holding ->
             SecurityHoldingResponse(
                 id = holding.id,

@@ -150,7 +150,7 @@ class TraderServiceTest: MockTradingDatabase() {
             val savedPortfolio = portfolioRepository.getById(user.portfolio.id).getOrThrow().toDomain()
 
             assertEquals(traderToBeSaved.id, savedTrader.id)
-            assertEquals(traderToBeSaved.availableCapital, savedTrader.availableCapital)
+            assertEquals(traderToBeSaved.capital, savedTrader.capital)
             //TODO[v1.0] Override equals() for algorithms...
             //assertEquals(traderToBeSaved.algorithm, savedTrader.algorithm)
             assertEquals(traderToBeSaved.holdings, savedTrader.holdings)
@@ -229,7 +229,7 @@ class TraderServiceTest: MockTradingDatabase() {
             val traderToUpdate = Trader(
                 id = trader.id,
                 securityIdentifier = trader.securityIdentifier,
-                allocatedCapital = trader.availableCapital,
+                allocatedCapital = trader.capital,
                 holdings = (trader.holdings + holding).toMutableSet(),
                 algorithm = trader.algorithm
             )

@@ -25,7 +25,7 @@ class Trader {
 
     val id: UUID
     val securityIdentifier: SecurityIdentifier
-    val availableCapital: Double get() = m_Capital
+    val capital: Double get() = m_Capital
     val holdings: Set<SecurityHolding> get() = m_Holdings.toSet()
     var algorithm: TradingAlgorithm
 
@@ -40,10 +40,11 @@ class Trader {
     //===========================================================//
     // Public Method(s)
 
-    fun runAlgorithm(quote: Quote): Set<TradingOrder> {
+    fun runAlgorithm(quote: Quote, reservedCapital: Double): Set<TradingOrder> {
         val currentPrice = quote.currentPrice
         val currentTime = Instant.now()
 
+        val availableCapital = capital - reservedCapital
         val output = algorithm.run(holdings, availableCapital, currentPrice)
 
         val ret = mutableSetOf<TradingOrder>()

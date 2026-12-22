@@ -65,4 +65,12 @@ class TradingOrderRepository(
             repository.deleteAll()
         }
     }
+
+    //===========================================================//
+
+    override fun getReservedCapital(traderId: UUID): Result<Double> {
+        return runCatching {
+            repository.findReservedCapital(traderId) ?: 0.0
+        }
+    }
 }

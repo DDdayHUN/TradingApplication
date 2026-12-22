@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional
 import tradingapp.core.application.logging.logger
 import tradingapp.core.application.service.infrastructure.IMarketDataProvider
 import tradingapp.core.data.repository.g_GSON
+import tradingapp.core.data.repository.order.ITradingOrderRepository
 import tradingapp.core.data.repository.portfolio.IPortfolioRepository
 import tradingapp.core.data.repository.security.toEntity
 import tradingapp.core.data.repository.trader.ITraderRepository
@@ -27,6 +28,7 @@ class TraderService(
     private val userRepository: IUserRepository,
     private val portfolioRepository: IPortfolioRepository,
     private val traderRepository: ITraderRepository,
+    private val orderRepository: ITradingOrderRepository,
 
     // NOTE : The lazy might just be a stop gap solution here,
     //        we can use it, cuz we only refer to these at runtime.
@@ -73,7 +75,7 @@ class TraderService(
     override fun updateTrader(trader: Trader): TraderEntity {
         val traderEntity = traderRepository.getById(trader.id).getOrThrow()
         traderEntity.securityIdentifier = trader.securityIdentifier.toEntity()
-        traderEntity.capital = trader.availableCapital
+        traderEntity.capital = trader.capital
         traderEntity.algorithmType = TradingAlgorithm.typeTagOf(trader.algorithm).getOrThrow()
         traderEntity.algorithmState = g_GSON.toJson(
             trader.algorithm,
@@ -128,7 +130,7 @@ class TraderService(
         val orders = traders
             .flatMap { trader ->
                 val domainTrader = trader.toDomain()
-                val orders = domainTrader.runAlgorithm(getQuote(domainTrader.securityIdentifier))
+                val orders = domainTrader.runAlgorithm(getQuote(domainTrader.securityIdentifier), orderRepository.getReservedCapital(trader.id).getOrThrow())
                 updateTrader(domainTrader)
 
                 orders

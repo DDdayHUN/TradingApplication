@@ -2,22 +2,15 @@ package tradingapp.core.api.controller
 
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
-import org.springframework.web.bind.annotation.GetMapping
-import org.springframework.web.bind.annotation.PathVariable
-import org.springframework.web.bind.annotation.PostMapping
-import org.springframework.web.bind.annotation.RequestBody
-import org.springframework.web.bind.annotation.RequestMapping
-import org.springframework.web.bind.annotation.RestController
+import org.springframework.web.bind.annotation.*
 import tradingapp.core.api.dto.IbkrAccountSummaryResponse
 import tradingapp.core.api.dto.IbkrOrderResponse
 import tradingapp.core.api.dto.IbkrUserRequest
 import tradingapp.core.api.dto.toResponse
 import tradingapp.core.api.service.auth.IAuthenticationService
 import tradingapp.core.application.service.infrastructure.ibkr.broker.InteractiveBrokersGatewayService
-import tradingapp.core.application.service.infrastructure.ibkr.broker.InteractiveBrokersUser
 import tradingapp.core.data.infrastructure.ibkr.sql.user.InteractiveBrokersUserEntity
 import tradingapp.core.data.infrastructure.ibkr.sql.user.InteractiveBrokersUserRepository
-import tradingapp.core.data.infrastructure.ibkr.sql.user.toEntity
 import tradingapp.core.data.repository.user.IUserRepository
 import java.util.*
 

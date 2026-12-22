@@ -97,7 +97,7 @@ class PortfolioServiceTest: MockTradingDatabase() {
                 eq(portfolio.id),
                 argThat {
                     id == newTrader.id &&
-                            availableCapital == newTrader.availableCapital &&
+                            capital == newTrader.capital &&
                             securityIdentifier == newTrader.securityIdentifier
                 }
             )
