@@ -13,4 +13,6 @@ interface ITradingOrderRepository {
     fun deleteById(orderId: UUID): Result<Unit>
     fun deleteAllById(orderIds: Iterable<UUID>): Result<Unit>
     fun deleteAll(): Result<Unit>
+
+    fun getReservedCapital(traderId: UUID): Result<Double>
 }

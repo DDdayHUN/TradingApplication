@@ -74,7 +74,7 @@ fun Trader.toEntity(portfolio: PortfolioEntity): TraderEntity {
         id = id,
         securityIdentifier = securityIdentifier.toEntity(),
         portfolio = portfolio,
-        capital = availableCapital,
+        capital = capital,
         algorithmType = TradingAlgorithm.typeTagOf(algorithm).getOrThrow(),
         algorithmState = g_GSON.toJson(
             algorithm,

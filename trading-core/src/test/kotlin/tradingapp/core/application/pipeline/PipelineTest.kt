@@ -143,7 +143,7 @@ class PipelineTest : MockTradingDatabase() {
         val partiallyFilledOrder = ibkrOrderRepository
             .getByIbkrOrderId(brokerOrderId).getOrThrow()
 
-        assertEquals(19_600.0, partiallyUpdatedTrader.availableCapital)
+        assertEquals(19_600.0, partiallyUpdatedTrader.capital)
         assertEquals(4, partiallyUpdatedTrader.holdings.size)
         assertEquals("4", partiallyFilledOrder.filledQuantity)
         assertEquals(InteractiveBrokersOrder.Status.SUBMITTED, partiallyFilledOrder.status)
@@ -164,7 +164,7 @@ class PipelineTest : MockTradingDatabase() {
         val filledOrder = ibkrOrderRepository
             .getByIbkrOrderId(brokerOrderId).getOrThrow()
 
-        assertEquals(18_880.0, updatedTrader.availableCapital)
+        assertEquals(18_880.0, updatedTrader.capital)
         assertEquals(5, updatedTrader.holdings.size)
         assertEquals("10", filledOrder.filledQuantity)
         assertEquals(112.0, filledOrder.averageFillPrice)
@@ -208,7 +208,7 @@ class PipelineTest : MockTradingDatabase() {
         val partiallyFilledOrder = ibkrOrderRepository
             .getByIbkrOrderId(brokerOrderId).getOrThrow()
 
-        assertEquals(20_200.0, partiallyUpdatedTrader.availableCapital)
+        assertEquals(20_200.0, partiallyUpdatedTrader.capital)
         assertEquals(3, partiallyUpdatedTrader.holdings.size)
         assertEquals(
             3,
@@ -233,7 +233,7 @@ class PipelineTest : MockTradingDatabase() {
         val filledOrder = ibkrOrderRepository
             .getByIbkrOrderId(brokerOrderId).getOrThrow()
 
-        assertEquals(20_560.0, updatedTrader.availableCapital)
+        assertEquals(20_560.0, updatedTrader.capital)
         assertEquals(2, updatedTrader.holdings.size)
         assertFalse(updatedTrader.holdings.any { it.id == holding1Id })
         assertEquals("5", filledOrder.filledQuantity)
