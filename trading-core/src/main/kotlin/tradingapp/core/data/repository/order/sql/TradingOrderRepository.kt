@@ -70,7 +70,7 @@ class TradingOrderRepository(
 
     override fun getReservedCapital(traderId: UUID): Result<Double> {
         return runCatching {
-            repository.findReservedCapital(traderId) ?: 0.0
+            repository.findReservedCapital(traderId)
         }
     }
 }
