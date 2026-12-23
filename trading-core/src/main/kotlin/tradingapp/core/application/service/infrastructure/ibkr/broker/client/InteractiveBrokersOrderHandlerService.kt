@@ -151,7 +151,7 @@ class InteractiveBrokersOrderHandlerService(
         order.filledQuantity = event.cumulativeQuantity.toString()
         order.averageFillPrice = event.averageFillPrice
 
-        if (event.cumulativeQuantity == requestedQuantity && canUpdateStatus(order, InteractiveBrokersOrder.Status.FILLED)){
+        if (event.cumulativeQuantity == requestedQuantity && canUpdateStatus(order, InteractiveBrokersOrder.Status.FILLED)) {
             updateStatus(order, InteractiveBrokersOrder.Status.FILLED)
         }
         else {
@@ -219,8 +219,15 @@ class InteractiveBrokersOrderHandlerService(
         return when (newStatus) {
             InteractiveBrokersOrder.Status.INACTIVE -> true
             InteractiveBrokersOrder.Status.PENDING_SUBMIT -> currentStatus == InteractiveBrokersOrder.Status.INACTIVE
-            InteractiveBrokersOrder.Status.PRE_SUBMITTED -> currentStatus == InteractiveBrokersOrder.Status.INACTIVE || currentStatus == InteractiveBrokersOrder.Status.PENDING_SUBMIT
-            InteractiveBrokersOrder.Status.SUBMITTED -> currentStatus == InteractiveBrokersOrder.Status.INACTIVE || currentStatus == InteractiveBrokersOrder.Status.PENDING_SUBMIT || currentStatus == InteractiveBrokersOrder.Status.PRE_SUBMITTED
+            InteractiveBrokersOrder.Status.PRE_SUBMITTED ->
+                currentStatus == InteractiveBrokersOrder.Status.INACTIVE ||
+                currentStatus == InteractiveBrokersOrder.Status.PENDING_SUBMIT
+
+            InteractiveBrokersOrder.Status.SUBMITTED ->
+                currentStatus == InteractiveBrokersOrder.Status.INACTIVE ||
+                currentStatus == InteractiveBrokersOrder.Status.PENDING_SUBMIT ||
+                currentStatus == InteractiveBrokersOrder.Status.PRE_SUBMITTED
+
             InteractiveBrokersOrder.Status.FILLED -> true
             InteractiveBrokersOrder.Status.PENDING_CANCEL -> currentStatus != InteractiveBrokersOrder.Status.PRE_CANCELLED
             InteractiveBrokersOrder.Status.PRE_CANCELLED -> true
