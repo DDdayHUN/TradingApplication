@@ -6,7 +6,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
 
 @RestControllerAdvice
-class GlobalExceptionHandler {
+class RestControllerExceptionHandler {
     @ExceptionHandler(NoSuchElementException::class)
     fun handleNoSuchElementException(exception: NoSuchElementException): ResponseEntity<String> {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(exception.message?: "Resource not found")
