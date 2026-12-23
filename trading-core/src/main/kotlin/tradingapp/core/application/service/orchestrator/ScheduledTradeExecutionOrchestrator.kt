@@ -50,7 +50,7 @@ class ScheduledTradeExecutionOrchestrator(
         cron = "0 0 0 * * *",
         zone = "Europe/Budapest"
     )
-    @Transactional
+    @Transactional(readOnly = true)
     fun executeTrade() = runBlocking {
         m_ObjectMutex.withLock {
             if (!isMarketOpen()) {
@@ -82,7 +82,7 @@ class ScheduledTradeExecutionOrchestrator(
         cron = "0 5 0 * * *",
         zone = "Europe/Budapest"
     )
-    @Transactional
+    @Transactional(readOnly = true)
     fun cancelOrders() = runBlocking {
         m_ObjectMutex.withLock {
             if (!isMarketOpen()) {
