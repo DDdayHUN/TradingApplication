@@ -248,8 +248,11 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
             return
         }
 
+        val originalErrorMsg = "Original error message sent by IBKR Gateway: Code:{${p0.errorCode}}, Message: ${p0.errorMsg}"
+
         when(p0.errorCode) {
-            161 -> m_Logger.warn("Order cancellation rejected. Reason: ${p0.errorMsg} ")
+            161 -> m_Logger.warn("Order cancellation rejected. Reason: The given order was not in a cancellable state. $originalErrorMsg")
+            10147 -> m_Logger.error("Order cancellation rejected. Reason: No order was found with the given ID. This may indicate an order synchronisation problem. $originalErrorMsg")
             else -> super.errorProtoBuf(p0)
         }
     }

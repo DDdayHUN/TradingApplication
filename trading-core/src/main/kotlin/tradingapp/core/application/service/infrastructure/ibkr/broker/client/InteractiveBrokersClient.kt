@@ -4,11 +4,11 @@ import com.ib.client.EClientSocket
 import com.ib.client.EJavaSignal
 import com.ib.client.EReader
 import com.ib.client.protobuf.ErrorMessageProto
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import tradingapp.core.application.logging.logger
 import tradingapp.core.application.service.infrastructure.ibkr.broker.InteractiveBrokersGatewayService
+import tradingapp.core.exception.UnrecoverableStateException
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
@@ -81,10 +81,12 @@ abstract class InteractiveBrokersClient : InteractiveBrokersClientInterfaceWrapp
             m_Logger.debug("Received invalid IBKR errorProtoBuf() message. Message: {}", p0)
             return
         }
-        when (p0.errorCode) {
-            // NOTE: Informational data farm connection status messages (2104 = Market data OK, 2107 = Historical data inactive/on-demand, 2158 = Sec-def data OK)
-            2104, 2107, 2158 -> m_Logger.debug("Status message in IBKR client with ID:{${m_ClientId}}, code:{${p0.errorCode}}, message: ${p0.errorMsg}")
-            else -> m_Logger.error("Unhandled error in IBKR client with ID:{${m_ClientId}}, error code: {${p0.errorCode}}, error message: ${p0.errorMsg}")
+
+        when(p0.errorCode) {
+            // Informational status messages, so we are only debugging these.
+            // Data farm OK, connecting or idle
+            2104, 2106, 2107, 2108, 2119, 2158 -> m_Logger.debug("Status message in IBKR client with ID:{${m_ClientId}}, Code:{${p0.errorCode}}, Message: ${p0.errorMsg}")
+            else -> m_Logger.error("Unhandled error in IBKR client with ID:{${m_ClientId}}, Error Code: {${p0.errorCode}}, Error Message: ${p0.errorMsg}")
         }
     }
 
@@ -157,6 +159,9 @@ abstract class InteractiveBrokersClient : InteractiveBrokersClientInterfaceWrapp
                         break
                     }
                     catch(e: Exception) {
+                        // We don't restart the reader thread, we just throw.
+                        throw UnrecoverableStateException(e)
+                        /*
                         m_Logger.warn("Unexpected error in IBKR reader thread for client with ID:{$m_ClientId}.", e)
                         m_State.store(State.ERROR)
                         Thread.ofVirtual()
@@ -170,6 +175,7 @@ abstract class InteractiveBrokersClient : InteractiveBrokersClientInterfaceWrapp
                                 }
                             }
                         break
+                         */
                     }
                 }
             }

@@ -16,8 +16,6 @@ import tradingapp.core.data.repository.user.IUserRepository
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import kotlin.reflect.full.findAnnotation
 
 @Service
 class ScheduledTradeExecutionOrchestrator(
@@ -30,17 +28,12 @@ class ScheduledTradeExecutionOrchestrator(
     // Private Field(s)
 
     private val m_ExecutionScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val m_ObjectMutex = Mutex()
     private val m_Logger = logger<ScheduledTradeExecutionOrchestrator>()
 
-    private val nyseManager: HolidayManager =
-        HolidayManager.getInstance(ManagerParameters.create(HolidayCalendar.NYSE))
-    private val m_NyseDate = LocalDate.now(ZoneId.of("America/New_York"))
-    private val m_EuropeDate = LocalDate.now(ZoneId.of("Europe/Budapest"))
-        .format(DateTimeFormatter.ISO_LOCAL_DATE)
-
-    //===========================================================//
-
-    private val m_ObjectMutex = Mutex()
+    private val m_HolidayManager = HolidayManager.getInstance(ManagerParameters.create(HolidayCalendar.NYSE))
+    private val m_ExchangeDate = LocalDate.now(ZoneId.of("America/New_York"))
+    private val m_ServerDate = LocalDate.now(ZoneId.of("Europe/Budapest"))
 
     //===========================================================//
     //===========================================================//
@@ -54,8 +47,10 @@ class ScheduledTradeExecutionOrchestrator(
     fun executeTrade() = runBlocking {
         m_ObjectMutex.withLock {
             if (!isMarketOpen()) {
-                m_Logger.info("Market is closed during executeTrade() on date: ${m_EuropeDate}")
+                m_Logger.info("Market is closed during executeTrade() on date: ${m_ServerDate}")
             }
+
+            m_Logger.info("Market is closed during executeTrade() on date: ${m_ServerDate}")
 
             m_ExecutionScope.launch {
                 m_Logger.info("Starting scheduled trading for all traders for all users.")
@@ -86,7 +81,7 @@ class ScheduledTradeExecutionOrchestrator(
     fun cancelOrders() = runBlocking {
         m_ObjectMutex.withLock {
             if (!isMarketOpen()) {
-                m_Logger.info("Market is closed during cancelOrders() on date: ${m_EuropeDate}")
+                m_Logger.info("Market is closed during cancelOrders() on date: ${m_ServerDate}")
             }
 
             m_ExecutionScope.launch {
@@ -112,7 +107,7 @@ class ScheduledTradeExecutionOrchestrator(
     // Private Method(s)
 
     private fun isMarketOpen(): Boolean {
-        val isWeekend = m_NyseDate.dayOfWeek == DayOfWeek.SATURDAY || m_NyseDate.dayOfWeek == DayOfWeek.SUNDAY
-        return !isWeekend && !nyseManager.isHoliday(m_NyseDate)
+        val isWeekend = m_ExchangeDate.dayOfWeek == DayOfWeek.SATURDAY || m_ExchangeDate.dayOfWeek == DayOfWeek.SUNDAY
+        return !isWeekend && !m_HolidayManager.isHoliday(m_ExchangeDate)
     }
 }

@@ -9,6 +9,7 @@ package tradingapp.core.exception;
  * blocks, allowing it to propagate to the top-level shutdown handler.
  */
 public class UnrecoverableStateException extends Error {
+    public UnrecoverableStateException() { super(); }
     public UnrecoverableStateException(String message) { super(message); }
     public UnrecoverableStateException(String message, Throwable cause) { super(message, cause); }
     public UnrecoverableStateException(Throwable cause) { super(cause); }
