@@ -17,6 +17,7 @@ protobuf = "4.31.1"
 
 # Misc
 gson = "2.13.2"
+jollyday = "2.24.0"
 
 # Test
 junit = "5.11.4"
@@ -53,6 +54,8 @@ protobuf-java = { module = "com.google.protobuf:protobuf-java", version.ref = "p
 
 # Misc
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
+jollyday-core = { module = "de.focus-shift:jollyday-core", version.ref = "jollyday" }
+jollyday-jackson = { module = "de.focus-shift:jollyday-jackson", version.ref = "jollyday" }
 
 # Test
 junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
@@ -72,6 +75,7 @@ mockito-kotlin = { module = "org.mockito.kotlin:mockito-kotlin", version.ref = "
 
 coroutines = ["coroutines-core", "coroutines-reactor"]
 testcontainers = ["testcontainers-junit-jupiter", "testcontainers-postgresql"]
+jollyday = ["jollyday-core", "jollyday-jackson"]
 
 #=======================================================================================================================
 # Plugins
