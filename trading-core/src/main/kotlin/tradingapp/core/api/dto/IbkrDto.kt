@@ -8,6 +8,15 @@ import java.util.*
 
 //===========================================================//
 //===========================================================//
+// Requests(s)
+
+// TODO [v1.0] : Remove this or validate.
+data class IbkrUserRequest(
+    val accountId: String,
+)
+
+//===========================================================//
+//===========================================================//
 // Response(s)
 
 data class IbkrAccountSummaryResponse(
@@ -62,7 +71,7 @@ fun InteractiveBrokersOrder.toResponse(): IbkrOrderResponse {
             is TradingOrder.Signal.Buy -> orderSignal.amount
             is TradingOrder.Signal.Sell -> orderSignal.sellHoldings.sumOf { it.sellAmount }
         },
-        atPrice = tradingOrder.atPrice,
+        atPrice = tradingOrder.signalPrice,
         timestamp = tradingOrder.createdAt,
         status = status,
         filledQuantity = filledQuantity,

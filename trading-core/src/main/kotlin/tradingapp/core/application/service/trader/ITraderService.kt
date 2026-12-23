@@ -11,8 +11,6 @@ interface ITraderService {
     fun deleteTrader(traderId: UUID)
 
     fun executeAllTrader(userId: UUID): List<TradingOrder>
-    // TODO [v2.0]: "This must be replaced in future releases, cuz this doesn't support large amounts of users"
-    fun executeAllTrader(): List<TradingOrder>
     fun forceSellAllHolding(userId: UUID, traderId: UUID): TradingOrder
     fun forceSellAllHolding(userId: UUID): List<TradingOrder>
 }

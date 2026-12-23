@@ -4,6 +4,7 @@ import jakarta.annotation.PostConstruct
 import jakarta.annotation.PreDestroy
 import kotlinx.coroutines.runBlocking
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 import tradingapp.core.application.config.InteractiveBrokersGatewayConfiguration
 import tradingapp.core.application.logging.logger
@@ -19,6 +20,7 @@ import tradingapp.core.data.repository.order.ITradingOrderRepository
 import tradingapp.core.data.repository.order.sql.toDomain
 import tradingapp.core.data.repository.order.sql.toEntity
 import tradingapp.core.data.repository.trader.ITraderRepository
+import tradingapp.core.data.repository.trader.sql.TraderEntity
 import tradingapp.core.domain.market.Quote
 import tradingapp.core.domain.market.security.SecurityIdentifier
 import tradingapp.core.domain.trader.TradingOrder
@@ -63,26 +65,54 @@ class InteractiveBrokersGatewayService : IBrokerService {
     //===========================================================//
     // Public Method(s)
 
-    @Transactional
-    override fun submitOrderForUser(userId: UUID, order: TradingOrder) = runBlocking {
+    @Transactional(readOnly = true)
+    override fun submitOrders(userId: UUID, orders: List<TradingOrder>) = runBlocking {
         m_GatewayLock.read {
             throwIfShutDown()
 
-            val traderEntity = m_TraderRepository.getById(order.traderId).getOrThrow()
-            val orderEntity = m_TradingOrderRepository.save(order.toEntity(traderEntity)).getOrThrow()
+            val map: Map<TradingOrder, TraderEntity> = orders
+                .zip(m_TraderRepository.getAllById(orders.map { it.traderId }).getOrThrow())
+                .toMap()
 
-            val ibkrOrder = order.toInteractiveBrokersOrder(m_IbkrOrderHandlerClient.reserveOrderId())
-            val ibkrOrderEntity = m_IbkrOrderRepository.save(ibkrOrder.toEntity(orderEntity)).getOrThrow()
+            map.forEach { (order, traderEntity) ->
+                try {
+                    submitOrderAttempt(userId, order, traderEntity)
+                }
+                catch(e: Exception) {
+                    m_Logger.warn("Submission of an order failed for user with ID:{$userId} and order ID:{${order.id}}", e)
+                }
+            }
+        }
+    }
+
+    //===========================================================//
+
+    @Transactional(readOnly = true)
+    override fun cancelOrders(userId: UUID, orders: List<TradingOrder>) = runBlocking {
+        m_GatewayLock.read {
+            throwIfShutDown()
 
             val ibkrUser = m_IbkrUserRepository.getById(userId).getOrThrow().toDomain()
+            val ibkrOrders = m_IbkrOrderRepository.getAllById(orders.map { it.id }).getOrThrow().map { it.toDomain() }
 
-            try {
-                m_IbkrOrderHandlerClient.placeOrder(ibkrUser, ibkrOrder)
+            ibkrOrders.forEach { ibkrOrder ->
+                m_IbkrOrderHandlerClient.cancelOrder(ibkrUser, ibkrOrder)
             }
-            catch (e: Exception) {
-                ibkrOrderEntity.status = InteractiveBrokersOrder.Status.CANCELLED
-                m_IbkrOrderRepository.save(ibkrOrderEntity).getOrThrow()
-                throw e
+        }
+    }
+
+    //===========================================================//
+
+    @Transactional(readOnly = true)
+    override fun cancelAllOrdersForUser(userId: UUID) = runBlocking {
+        m_GatewayLock.read {
+            throwIfShutDown()
+
+            val ibkrUser = m_IbkrUserRepository.getById(userId).getOrThrow().toDomain()
+            val openIbkrOrders = m_IbkrOrderRepository.getOpenOrders(ibkrUser.userId).getOrThrow().map { it.toDomain() }
+
+            openIbkrOrders.forEach { openIbkrOrder ->
+                m_IbkrOrderHandlerClient.cancelOrder(ibkrUser, openIbkrOrder)
             }
         }
     }
@@ -143,6 +173,20 @@ class InteractiveBrokersGatewayService : IBrokerService {
     //===========================================================//
     //===========================================================//
     // Private Method(s)
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    protected suspend fun submitOrderAttempt(userId: UUID, order: TradingOrder, traderEntity: TraderEntity) {
+        val orderEntity = m_TradingOrderRepository.save(order.toEntity(traderEntity)).getOrThrow()
+
+        val ibkrOrder = order.toInteractiveBrokersOrder(m_IbkrOrderHandlerClient.reserveOrderId())
+        m_IbkrOrderRepository.save(ibkrOrder.toEntity(orderEntity)).getOrThrow()
+
+        val ibkrUser = m_IbkrUserRepository.getById(userId).getOrThrow().toDomain()
+        m_IbkrOrderHandlerClient.submitOrder(ibkrUser, ibkrOrder)
+    }
+
+    //===========================================================//
+    // Lifecycle Method(s)
 
     @PostConstruct
     private fun start() = runBlocking {

@@ -45,7 +45,7 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
     //===========================================================//
     // Public Method(s)
 
-    suspend fun placeOrder(ibkrUser: InteractiveBrokersUser, ibkrOrder: InteractiveBrokersOrder) {
+    suspend fun submitOrder(ibkrUser: InteractiveBrokersUser, ibkrOrder: InteractiveBrokersOrder) {
         check(isActive()) { "IBKR client is not active for client with ID:{${m_ClientId}}" }
 
         val contract = createStockContract(ibkrOrder.tradingOrder.securityIdentifier)
@@ -60,11 +60,31 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
         )
 
         m_Logger.info(
-            "IBKR order sent to IBKR Gateway for user with: OrderId:{{}}, Symbol:{{}}, Action:{{}}, Quantity:{{}}",
+            "IBKR order sent to IBKR Gateway for user with ID:{{}}, OrderId:{{}}, Symbol:{{}}, Action:{{}}, Quantity:{{}}",
+            ibkrUser.userId,
             ibkrOrder.brokerOrderId,
             contract.symbol,
             order.action,
             order.totalQuantity
+        )
+    }
+
+    //===========================================================//
+
+    suspend fun cancelOrder(ibkrUser: InteractiveBrokersUser, ibkrOrder: InteractiveBrokersOrder) {
+        check(isActive()) { "IBKR client is not active for client with ID:{${m_ClientId}}" }
+
+        m_Client.cancelOrderProtoBuf(
+            CancelOrderRequestProto.CancelOrderRequest.newBuilder()
+                .setOrderId(ibkrOrder.brokerOrderId)
+                .setOrderCancel(OrderCancelProto.OrderCancel.newBuilder().build())
+                .build()
+        )
+
+        m_Logger.info(
+            "IBKR order cancellation sent to IBKR Gateway for user with ID:{{}}, OrderId:{{}}",
+            ibkrUser.userId,
+            ibkrOrder.brokerOrderId
         )
     }
 
@@ -77,7 +97,7 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
 
         val contract = Contract().apply {
           symbol(securityIdentifier.tickerSymbol)
-          secType("MKT")
+          secType("STK")
           exchange("SMART")
           currency(securityIdentifier.currency)
         }
@@ -90,9 +110,8 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
             return result.await()
         }
         finally {
-            if (m_PendingQuote.compareAndSet(pending, null)) {
-                m_Client.cancelMktData(requestId)
-            }
+            m_PendingQuote.compareAndSet(pending, null)
+            m_Client.cancelMktData(requestId)
         }
     }
 
@@ -109,11 +128,11 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
 
     //===========================================================//
     //===========================================================//
-    // Ibkr Method(s)
+    // IBKR Method(s)
 
     override fun nextValidIdProtoBuf(p0: NextValidIdProto.NextValidId?) {
         if(p0 == null) {
-            m_Logger.debug("Received invalid IBKR nextValidIdProtoBuf message. Message: {}", p0)
+            m_Logger.debug("Received invalid IBKR nextValidIdProtoBuf() message. Message: {}", p0)
             return
         }
 
@@ -128,7 +147,7 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
 
     override fun orderStatusProtoBuf(p0: OrderStatusProto.OrderStatus?) {
         if (p0 == null) {
-            m_Logger.debug("Received invalid IBKR orderStatusProtobuf message. Message: {}", p0)
+            m_Logger.debug("Received invalid IBKR orderStatusProtoBuf() message. Message: {}", p0)
             return
         }
 
@@ -153,7 +172,7 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
             }
             "Filled" -> {
                 m_OrderHandlerService.handle(
-                    orderEvent = InteractiveBrokersOrderHandlerService.OrderEvent.Filled(p0.orderId, p0.filled, averageFillPrice = p0.avgFillPrice)
+                    orderEvent = InteractiveBrokersOrderHandlerService.OrderEvent.Filled(p0.orderId)
                 )
             }
             "PendingCancel" -> {
@@ -177,7 +196,10 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
     //===========================================================//
 
     override fun tickPriceProtoBuf(p0: TickPriceProto.TickPrice?) {
-        if (p0 == null || !p0.price.isFinite() || p0.price <= 0) return
+        if (p0 == null || !p0.price.isFinite() || p0.price <= 0)  {
+            m_Logger.debug("Received invalid IBKR tickPriceProtoBuf() message. Message: {}", p0)
+            return
+        }
 
         val (requestId, result) = m_PendingQuote.get() ?: return
         if (requestId != p0.reqId) return
@@ -200,7 +222,7 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
             p0.execution.price.isNaN() ||
             p0.execution.price <= 0.0
         ) {
-            m_Logger.debug("Received invalid IBKR execution details message. Message: {}", p0)
+            m_Logger.debug("Received invalid IBKR execDetailsProtoBuf() message. Message: {}", p0)
             return
         }
 
@@ -216,6 +238,23 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
                 averageFillPrice = execution.avgPrice
             )
         )
+    }
+
+    //===========================================================//
+
+    override fun errorProtoBuf(p0: ErrorMessageProto.ErrorMessage?) {
+        if(p0 == null) {
+            m_Logger.debug("Received invalid IBKR errorProtoBuf() message. Message: {}", p0)
+            return
+        }
+
+        val originalErrorMsg = "Original error message sent by IBKR Gateway: Code:{${p0.errorCode}}, Message: ${p0.errorMsg}"
+
+        when(p0.errorCode) {
+            161 -> m_Logger.warn("Order cancellation rejected. Reason: The given order was not in a cancellable state. $originalErrorMsg")
+            10147 -> m_Logger.error("Order cancellation rejected. Reason: No order was found with the given ID. This may indicate an order synchronisation problem. $originalErrorMsg")
+            else -> super.errorProtoBuf(p0)
+        }
     }
 
     //===========================================================//

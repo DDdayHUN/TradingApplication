@@ -9,7 +9,7 @@ data class TradingOrder(
     val traderId: UUID,
     val securityIdentifier: SecurityIdentifier,
     val signal: Signal,
-    val atPrice: Double,
+    val signalPrice: Double,
     val createdAt: Instant = Instant.now(),
 ) {
     sealed interface Signal {

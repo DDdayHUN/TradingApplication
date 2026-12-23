@@ -2,6 +2,17 @@ package tradingapp.core.domain.trader
 
 import java.util.*
 
+//===========================================================//
+/**
+ * Represents a holding that is being sold, tracking both the target sale size
+ * and how much of it has already been executed.
+ *
+ * @property securityHoldingId Identifier of the security holding to sell.
+ * @property sellAmount Target number of units to sell.
+ * @property fillAmount Number of units already sold.
+ */
+// ===========================================================//
+
 data class SellSecurityHolding(
     val securityHoldingId: UUID,
     val sellAmount: Int,

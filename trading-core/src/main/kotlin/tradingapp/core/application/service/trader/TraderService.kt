@@ -73,7 +73,7 @@ class TraderService(
     override fun updateTrader(trader: Trader): TraderEntity {
         val traderEntity = traderRepository.getById(trader.id).getOrThrow()
         traderEntity.securityIdentifier = trader.securityIdentifier.toEntity()
-        traderEntity.capital = trader.availableCapital
+        traderEntity.capital = trader.capital
         traderEntity.algorithmType = TradingAlgorithm.typeTagOf(trader.algorithm).getOrThrow()
         traderEntity.algorithmState = g_GSON.toJson(
             trader.algorithm,
@@ -128,7 +128,7 @@ class TraderService(
         val orders = traders
             .flatMap { trader ->
                 val domainTrader = trader.toDomain()
-                val orders = domainTrader.runAlgorithm(getCurrentQuote(domainTrader.securityIdentifier))
+                val orders = domainTrader.runAlgorithm(getQuote(domainTrader.securityIdentifier))
                 updateTrader(domainTrader)
 
                 orders
@@ -136,15 +136,6 @@ class TraderService(
 
         m_Logger.info("All traders were executed for user with ID:{$userId}")
 
-        return orders
-    }
-
-    //===========================================================//
-
-    @Transactional
-    override fun executeAllTrader(): List<TradingOrder> {
-        val userIds = userRepository.getAll().getOrThrow().map { it.id }
-        val orders = userIds.flatMap { userId -> executeAllTrader(userId) }
         return orders
     }
 
@@ -170,7 +161,7 @@ class TraderService(
             traderId = trader.id,
             securityIdentifier = trader.securityIdentifier,
             signal = TradingOrder.Signal.Sell(holdingsToBeSold),
-            atPrice = getCurrentQuote(trader.securityIdentifier).currentPrice
+            signalPrice = getQuote(trader.securityIdentifier).currentPrice
         )
 
         m_Logger.info("Force Sell of all holdings was applied to trader with ID:{$traderId} for user with ID:{$userId}.")
@@ -202,7 +193,7 @@ class TraderService(
                     traderId = trader.id,
                     securityIdentifier = trader.securityIdentifier,
                     signal = TradingOrder.Signal.Sell(holdingsToBeSold),
-                    atPrice = getCurrentQuote(trader.securityIdentifier).currentPrice
+                    signalPrice = getQuote(trader.securityIdentifier).currentPrice
                 )
             }
 
@@ -213,14 +204,19 @@ class TraderService(
 
     //===========================================================//
 
-    // TODO : Phase finnhub provider out from here, or least switch the order.
-    private fun getCurrentQuote(securityIdentifier: SecurityIdentifier): Quote {
-        try {
-            return finnhubMarketDataProvider.getQuote(securityIdentifier)
+    private fun getQuote(securityIdentifier: SecurityIdentifier): Quote {
+        return try {
+            ibkrMarketDataProvider.getQuote(securityIdentifier)
         }
         catch (_: Exception) {
-            m_Logger.warn("Finnhub quote failed for {}, trying IBKR", securityIdentifier.tickerSymbol)
-            return ibkrMarketDataProvider.getQuote(securityIdentifier)
+            m_Logger.warn("IBKR get quote failed for Security:{{}}. Failing back to Finnhub.", securityIdentifier)
+
+            return try {
+                finnhubMarketDataProvider.getQuote(securityIdentifier)
+            }
+            catch(_: Exception) {
+                throw IllegalStateException("Unable to fetch market quote for Security:{$securityIdentifier}")
+            }
         }
     }
 }

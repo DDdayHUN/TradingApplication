@@ -25,7 +25,7 @@ class Trader {
 
     val id: UUID
     val securityIdentifier: SecurityIdentifier
-    val availableCapital: Double get() = m_Capital
+    val capital: Double get() = m_Capital
     val holdings: Set<SecurityHolding> get() = m_Holdings.toSet()
     var algorithm: TradingAlgorithm
 
@@ -44,7 +44,7 @@ class Trader {
         val currentPrice = quote.currentPrice
         val currentTime = Instant.now()
 
-        val output = algorithm.run(holdings, availableCapital, currentPrice)
+        val output = algorithm.run(holdings, m_Capital, currentPrice)
 
         val ret = mutableSetOf<TradingOrder>()
         if(output.buy != null) {
@@ -53,7 +53,7 @@ class Trader {
                     traderId = id,
                     securityIdentifier = securityIdentifier,
                     signal = TradingOrder.Signal.Buy(output.buy.amount),
-                    atPrice = currentPrice,
+                    signalPrice = currentPrice,
                     createdAt = currentTime
                 )
             )
@@ -74,7 +74,7 @@ class Trader {
                     traderId = id,
                     securityIdentifier = securityIdentifier,
                     signal = TradingOrder.Signal.Sell(sellHoldings),
-                    atPrice = currentPrice,
+                    signalPrice = currentPrice,
                     createdAt = currentTime
                 )
             )
@@ -156,14 +156,14 @@ class Trader {
      * @param id the UUID of the Trader.
      * @param securityIdentifier the identifier of the traded security.
      * @param holdings the currently held securities with the given identifier.
-     * @param allocatedCapital the capital currently allocated to the trader.
+     * @param capital the capital currently allocated to the trader.
      * @param algorithm the algorithm instance with which we create trades.
      */
-    constructor(id: UUID = UUID.randomUUID(), securityIdentifier: SecurityIdentifier, holdings: MutableSet<SecurityHolding> = mutableSetOf(), allocatedCapital: Double = 0.0, algorithm: TradingAlgorithm) {
+    constructor(id: UUID = UUID.randomUUID(), securityIdentifier: SecurityIdentifier, holdings: MutableSet<SecurityHolding> = mutableSetOf(), capital: Double = 0.0, algorithm: TradingAlgorithm) {
         this.id = id
         this.securityIdentifier = securityIdentifier
         m_Holdings = holdings
-        m_Capital = allocatedCapital
+        m_Capital = capital
         this.algorithm = algorithm
     }
 }

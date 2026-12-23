@@ -24,6 +24,7 @@ dependencies {
     // CORE
     implementation(libs.bundles.coroutines)
     implementation(libs.gson)
+    implementation(libs.bundles.jollyday)
 
     // IBKR
     implementation(files("libs/TwsApi.jar"))

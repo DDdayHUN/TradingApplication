@@ -165,7 +165,7 @@ class TradingAlgorithmBackTester {
                     traderId = m_TraderId,
                     securityIdentifier = m_SecurityIdentifier,
                     signal = TradingOrder.Signal.Buy(output.buy.amount),
-                    atPrice = currentPrice,
+                    signalPrice = currentPrice,
                     createdAt = timestamp,
                 )
             )
@@ -186,7 +186,7 @@ class TradingAlgorithmBackTester {
                     traderId = m_TraderId,
                     securityIdentifier = m_SecurityIdentifier,
                     signal = TradingOrder.Signal.Sell(sellHoldings),
-                    atPrice = currentPrice,
+                    signalPrice = currentPrice,
                     createdAt = timestamp,
                 )
             )

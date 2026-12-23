@@ -35,6 +35,14 @@ class InteractiveBrokersOrderRepository(
 
     //===========================================================//
 
+    override fun getOpenOrders(userId: UUID): Result<List<InteractiveBrokersOrderEntity>> {
+        return runCatching {
+            repository.findOpenOrders(userId)
+        }
+    }
+
+    //===========================================================//
+
     override fun getById(orderId: UUID): Result<InteractiveBrokersOrderEntity> {
         return runCatching{
             repository.findById(orderId).orElseThrow()

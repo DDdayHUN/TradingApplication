@@ -16,7 +16,7 @@ class Portfolio {
 
     val availableCapital: Double get() = m_AvailableCapital
     val netLiquidation: Double get() = m_AvailableCapital +
-            traders.sumOf { it.availableCapital } +
+            traders.sumOf { it.capital } +
             traders.sumOf { trader -> trader.holdings.sumOf { it.purchasePrice * it.amount } }
     // NOTE : Net liquidation is not calculated from past price but rather from the current price no?
 

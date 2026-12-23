@@ -73,4 +73,12 @@ class UserRepository(
             repository.deleteAll()
         }
     }
+
+    //===========================================================//
+
+    override fun getAllIds(): Result<List<UUID>> {
+        return runCatching {
+            repository.getAllIds()
+        }
+    }
 }

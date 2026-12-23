@@ -1,4 +1,4 @@
-package tradingapp.core.application.service.infrastructure.ibkr.broker
+package tradingapp.core.application.tester
 
 import kotlinx.coroutines.*
 import org.springframework.beans.factory.annotation.Qualifier
@@ -7,8 +7,8 @@ import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
 import tradingapp.core.application.logging.logger
 import tradingapp.core.application.service.infrastructure.IMarketDataProvider
+import tradingapp.core.application.service.infrastructure.ibkr.broker.InteractiveBrokersGatewayService
 import tradingapp.core.application.service.trader.ITraderService
-import tradingapp.core.application.tester.TradingAlgorithmEvaluator
 import tradingapp.core.data.repository.historical_data.HistoricalMarketDataProvider
 import tradingapp.core.data.repository.user.IUserRepository
 import tradingapp.core.data.repository.user.sql.toDomain
@@ -113,11 +113,7 @@ class InteractiveBrokersTest(
         scope.launch {
             try {
                 val orders = traderService.executeAllTrader(userId)
-
-                orders.forEach { order ->
-                    logger.info("Order: $order")
-                    brokerService.submitOrderForUser(userId, order)
-                }
+                brokerService.submitOrders(userId, orders)
 
                 logger.info("All concurrent trader jobs finished")
             }
@@ -139,9 +135,7 @@ class InteractiveBrokersTest(
     fun sellAllHolding() {
         scope.launch {
             val orders = traderService.forceSellAllHolding(userId)
-            orders.forEach { order ->
-                brokerService.submitOrderForUser(userId, order)
-            }
+            brokerService.submitOrders(userId, orders)
         }
     }
 
@@ -157,15 +151,16 @@ class InteractiveBrokersTest(
                 val user = userRepository.getById(userId).getOrThrow().toDomain()
                 val portfolio = user.portfolio
 
-                portfolio.traders.forEach { trader ->
-                    val order = TradingOrder(
+                val orders = portfolio.traders.map { trader ->
+                    TradingOrder(
                         traderId = trader.id,
                         securityIdentifier = trader.securityIdentifier,
                         signal = TradingOrder.Signal.Buy(amount = 3),
-                        atPrice = 433.0
+                        signalPrice = 433.0
                     )
-                    brokerService.submitOrderForUser(userId, order)
                 }
+
+                brokerService.submitOrders(userId, orders)
             }
             catch(e: Exception){
                 throw e
@@ -187,7 +182,7 @@ class InteractiveBrokersTest(
                 async {
                     val trader = Trader(
                         securityIdentifier = security,
-                        allocatedCapital = 20000.0,
+                        capital = 20000.0,
                         algorithm = TradingAlgorithm.create(
                             type = TradingAlgorithm.Type.TACPP46,
                             history = provider.getBySecurityIdentifier(security).getOrThrow()
@@ -248,7 +243,7 @@ class InteractiveBrokersTest(
             notTradedGoodSecurities.forEach { security ->
                 val trader = Trader(
                     securityIdentifier = security,
-                    allocatedCapital = 10000.0,
+                    capital = 10000.0,
                     algorithm = TradingAlgorithm.create(
                         type = TradingAlgorithm.Type.TACPP46,
                         history = provider.getBySecurityIdentifier(security).getOrThrow()

@@ -83,7 +83,7 @@ class PortfolioServiceTest: MockTradingDatabase() {
             val newTrader = Trader(
                 algorithm = trader.algorithm,
                 securityIdentifier = trader.securityIdentifier,
-                allocatedCapital = 30_000.0
+                capital = 30_000.0
             )
 
             val portfolio = user.portfolio.toEntity()
@@ -97,7 +97,7 @@ class PortfolioServiceTest: MockTradingDatabase() {
                 eq(portfolio.id),
                 argThat {
                     id == newTrader.id &&
-                            availableCapital == newTrader.availableCapital &&
+                            capital == newTrader.capital &&
                             securityIdentifier == newTrader.securityIdentifier
                 }
             )

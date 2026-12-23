@@ -88,7 +88,7 @@ fun TradingOrder.toEntity(trader: TraderEntity): TradingOrderEntity {
         securityIdentifier = securityIdentifier.toEntity(),
         action = action,
         buyAmount = quantity,
-        signalPrice = atPrice,
+        signalPrice = signalPrice,
         timestamp = createdAt
     )
 
@@ -118,7 +118,7 @@ fun TradingOrderEntity.toDomain(): TradingOrder {
         traderId = trader.id,
         securityIdentifier = securityIdentifier.toDomain(),
         signal = signal,
-        atPrice = signalPrice,
+        signalPrice = signalPrice,
         createdAt = timestamp,
     )
 }
