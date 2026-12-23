@@ -105,7 +105,7 @@ class TraderServiceTest: MockTradingDatabase() {
             )
             val traderToBeSaved = Trader(
                 securityIdentifier = security,
-                allocatedCapital = 20_000.0,
+                capital = 20_000.0,
                 algorithm = TradingAlgorithm.create(
                     type = TradingAlgorithm.Type.TACPP46,
                     history = provider.getBySecurityIdentifier(security).getOrThrow()
@@ -135,7 +135,7 @@ class TraderServiceTest: MockTradingDatabase() {
             )
             val traderToBeSaved = Trader(
                 securityIdentifier = security,
-                allocatedCapital = 20_000.0,
+                capital = 20_000.0,
                 algorithm = TradingAlgorithm.create(
                     type = TradingAlgorithm.Type.TACPP46,
                     history = provider.getBySecurityIdentifier(security).getOrThrow()
@@ -229,7 +229,7 @@ class TraderServiceTest: MockTradingDatabase() {
             val traderToUpdate = Trader(
                 id = trader.id,
                 securityIdentifier = trader.securityIdentifier,
-                allocatedCapital = trader.capital,
+                capital = trader.capital,
                 holdings = (trader.holdings + holding).toMutableSet(),
                 algorithm = trader.algorithm
             )
@@ -474,7 +474,7 @@ class TraderServiceTest: MockTradingDatabase() {
         )
         val traderToBeSaved = Trader(
             securityIdentifier = security,
-            allocatedCapital = 20_000.0,
+            capital = 20_000.0,
             holdings = mutableSetOf(
                 SecurityHolding(
                     purchasePrice = 100.0,

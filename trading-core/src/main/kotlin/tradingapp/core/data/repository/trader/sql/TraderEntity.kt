@@ -102,7 +102,7 @@ fun TraderEntity.toDomain(): Trader {
             .map { holding ->
                 holding.toDomain()
             }.toMutableSet(),
-        allocatedCapital = capital,
+        capital = capital,
         algorithm = algorithm
     )
 }

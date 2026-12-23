@@ -109,7 +109,7 @@ class InteractiveBrokersOrderHandlerService(
 
     //===========================================================//
 
-    private fun orderExecution(event: OrderEvent.Execution){
+    private fun orderExecution(event: OrderEvent.Execution) {
         val order = getOrder(event)
 
         val prevFilledQuantity = order.filledQuantity.ifBlank { "0" }.toBigDecimal().intValueExact()
