@@ -3,6 +3,7 @@ package tradingapp.core.application.service.infrastructure.ibkr.broker.client
 import com.ib.client.EClientSocket
 import com.ib.client.EJavaSignal
 import com.ib.client.EReader
+import com.ib.client.protobuf.ErrorMessageProto
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -68,6 +69,22 @@ abstract class InteractiveBrokersClient : InteractiveBrokersClientInterfaceWrapp
         m_ObjectMutex.withLock {
             stopWithoutLock()
             startWithoutLock()
+        }
+    }
+
+    //===========================================================//
+    //===========================================================//
+    // IBKR Method(s)
+
+    override fun errorProtoBuf(p0: ErrorMessageProto.ErrorMessage?) {
+        if(p0 == null) {
+            m_Logger.debug("Received invalid IBKR errorProtoBuf() message. Message: {}", p0)
+            return
+        }
+        when (p0.errorCode) {
+            // NOTE: Informational data farm connection status messages (2104 = Market data OK, 2107 = Historical data inactive/on-demand, 2158 = Sec-def data OK)
+            2104, 2107, 2158 -> m_Logger.debug("Status message in IBKR client with ID:{${m_ClientId}}, code:{${p0.errorCode}}, message: ${p0.errorMsg}")
+            else -> m_Logger.error("Unhandled error in IBKR client with ID:{${m_ClientId}}, error code: {${p0.errorCode}}, error message: ${p0.errorMsg}")
         }
     }
 

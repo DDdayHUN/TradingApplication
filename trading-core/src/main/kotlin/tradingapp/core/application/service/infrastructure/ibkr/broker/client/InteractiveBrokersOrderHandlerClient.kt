@@ -128,11 +128,11 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
 
     //===========================================================//
     //===========================================================//
-    // Ibkr Method(s)
+    // IBKR Method(s)
 
     override fun nextValidIdProtoBuf(p0: NextValidIdProto.NextValidId?) {
         if(p0 == null) {
-            m_Logger.debug("Received invalid IBKR nextValidIdProtoBuf message. Message: {}", p0)
+            m_Logger.debug("Received invalid IBKR nextValidIdProtoBuf() message. Message: {}", p0)
             return
         }
 
@@ -147,7 +147,7 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
 
     override fun orderStatusProtoBuf(p0: OrderStatusProto.OrderStatus?) {
         if (p0 == null) {
-            m_Logger.debug("Received invalid IBKR orderStatusProtobuf message. Message: {}", p0)
+            m_Logger.debug("Received invalid IBKR orderStatusProtoBuf() message. Message: {}", p0)
             return
         }
 
@@ -196,7 +196,10 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
     //===========================================================//
 
     override fun tickPriceProtoBuf(p0: TickPriceProto.TickPrice?) {
-        if (p0 == null || !p0.price.isFinite() || p0.price <= 0) return
+        if (p0 == null || !p0.price.isFinite() || p0.price <= 0)  {
+            m_Logger.debug("Received invalid IBKR tickPriceProtoBuf() message. Message: {}", p0)
+            return
+        }
 
         val (requestId, result) = m_PendingQuote.get() ?: return
         if (requestId != p0.reqId) return
@@ -219,7 +222,7 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
             p0.execution.price.isNaN() ||
             p0.execution.price <= 0.0
         ) {
-            m_Logger.debug("Received invalid IBKR execution details message. Message: {}", p0)
+            m_Logger.debug("Received invalid IBKR execDetailsProtoBuf() message. Message: {}", p0)
             return
         }
 
@@ -235,6 +238,20 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
                 averageFillPrice = execution.avgPrice
             )
         )
+    }
+
+    //===========================================================//
+
+    override fun errorProtoBuf(p0: ErrorMessageProto.ErrorMessage?) {
+        if(p0 == null) {
+            m_Logger.debug("Received invalid IBKR errorProtoBuf() message. Message: {}", p0)
+            return
+        }
+
+        when(p0.errorCode) {
+            161 -> m_Logger.warn("Order cancellation rejected. Reason: ${p0.errorMsg} ")
+            else -> super.errorProtoBuf(p0)
+        }
     }
 
     //===========================================================//
