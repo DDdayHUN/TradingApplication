@@ -87,6 +87,38 @@ class InteractiveBrokersGatewayService : IBrokerService {
 
     //===========================================================//
 
+    @Transactional
+    override fun cancelOrders(userId: UUID, orders: List<TradingOrder>) = runBlocking {
+        m_GatewayLock.read {
+            throwIfShutDown()
+
+            val ibkrUser = m_IbkrUserRepository.getById(userId).getOrThrow().toDomain()
+            val ibkrOrders = m_IbkrOrderRepository.getAllById(orders.map { it.id }).getOrThrow()
+
+            ibkrOrders.forEach { ibkrOrder ->
+                m_IbkrOrderHandlerClient.cancelOrder(ibkrUser, ibkrOrder.toDomain())
+            }
+        }
+    }
+
+    //===========================================================//
+
+    @Transactional
+    override fun cancelAllOrdersForUser(userId: UUID) = runBlocking {
+        m_GatewayLock.read {
+            throwIfShutDown()
+
+            val ibkrUser = m_IbkrUserRepository.getById(userId).getOrThrow().toDomain()
+            val openIbkrOrders = m_IbkrOrderRepository.getOpenOrders(ibkrUser.userId).getOrThrow().map { it.toDomain() }
+
+            openIbkrOrders.forEach { openIbkrOrder ->
+                m_IbkrOrderHandlerClient.cancelOrder(ibkrUser, openIbkrOrder)
+            }
+        }
+    }
+
+    //===========================================================//
+
     override fun getQuote(securityIdentifier: SecurityIdentifier): Quote = runBlocking {
         m_GatewayLock.read {
             throwIfShutDown()

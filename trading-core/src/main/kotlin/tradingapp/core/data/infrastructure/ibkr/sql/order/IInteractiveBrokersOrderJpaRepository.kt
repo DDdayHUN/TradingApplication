@@ -13,9 +13,9 @@ interface IInteractiveBrokersOrderJpaRepository : JpaRepository<InteractiveBroke
         WHERE ibkrOrder.tradingOrder.trader.portfolio.user.id = :userId
         """
     )
-    fun findAllForUser(
-        @Param("userId") userId: UUID
-    ): List<InteractiveBrokersOrderEntity>
+    fun findAllForUser(@Param("userId") userId: UUID): List<InteractiveBrokersOrderEntity>
+
+    //===========================================================//
 
     @Query(
         """
@@ -24,7 +24,15 @@ interface IInteractiveBrokersOrderJpaRepository : JpaRepository<InteractiveBroke
             WHERE ibkrOrder.ibkrOrderId = :orderId
         """
     )
-    fun findByIbkrOrderId(
-        @Param("orderId") orderId: Int
-    ): InteractiveBrokersOrderEntity
+    fun findByIbkrOrderId(@Param("orderId") orderId: Int): InteractiveBrokersOrderEntity
+
+    //===========================================================//
+
+    @Query("""
+        SELECT ibkrOrder
+        FROM InteractiveBrokersOrderEntity ibkrOrder
+        WHERE ibkrOrder.tradingOrder.trader.portfolio.user.id = :userId
+        AND ibkrOrder.status NOT IN ('FILLED', 'CANCELLED')
+    """)
+    fun findOpenOrders(@Param("userId") userId: UUID): List<InteractiveBrokersOrderEntity>
 }

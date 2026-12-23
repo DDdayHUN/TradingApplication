@@ -15,4 +15,6 @@ interface IInteractiveBrokersOrderRepository {
 
     fun getAllByUserId(userId: UUID): Result<List<InteractiveBrokersOrderEntity>>
     fun getByIbkrOrderId(ibkrOrderId: Int): Result<InteractiveBrokersOrderEntity>
+
+    fun getOpenOrders(userId: UUID): Result<List<InteractiveBrokersOrderEntity>>
 }

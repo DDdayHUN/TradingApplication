@@ -60,11 +60,31 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
         )
 
         m_Logger.info(
-            "IBKR order sent to IBKR Gateway for user with: OrderId:{{}}, Symbol:{{}}, Action:{{}}, Quantity:{{}}",
+            "IBKR order sent to IBKR Gateway for user with ID:{{}}, OrderId:{{}}, Symbol:{{}}, Action:{{}}, Quantity:{{}}",
+            ibkrUser.userId,
             ibkrOrder.brokerOrderId,
             contract.symbol,
             order.action,
             order.totalQuantity
+        )
+    }
+
+    //===========================================================//
+
+    suspend fun cancelOrder(ibkrUser: InteractiveBrokersUser, ibkrOrder: InteractiveBrokersOrder) {
+        check(isActive()) { "IBKR client is not active for client with ID:{${m_ClientId}}" }
+
+        m_Client.cancelOrderProtoBuf(
+            CancelOrderRequestProto.CancelOrderRequest.newBuilder()
+                .setOrderId(ibkrOrder.brokerOrderId)
+                .setOrderCancel(OrderCancelProto.OrderCancel.newBuilder().build())
+                .build()
+        )
+
+        m_Logger.info(
+            "IBKR order cancellation sent to IBKR Gateway for user with ID:{{}}, OrderId:{{}}",
+            ibkrUser.userId,
+            ibkrOrder.brokerOrderId
         )
     }
 
