@@ -250,11 +250,6 @@ class InteractiveBrokersOrderHandlerService(
 
     //===========================================================//
 
-    /*
-     *   TODO :
-     *    Refactor this so SellSecurityHolding is used properly.
-     *    Also we have to make it so that the holdings we wish to sell and the amount of it is removed/changed from the trader as well.
-     */
     private fun applyPartialSellFill(order: InteractiveBrokersOrderEntity, prevFilledQuantity: Int, filledQuantity: Int, fillPrice: Double) {
         val sellHoldings = requireNotNull(order.tradingOrder.sellHoldings).map { it.toDomain() }.sortedBy { it.securityHoldingId }
 

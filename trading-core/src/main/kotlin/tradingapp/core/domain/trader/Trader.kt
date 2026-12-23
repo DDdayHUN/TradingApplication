@@ -40,12 +40,11 @@ class Trader {
     //===========================================================//
     // Public Method(s)
 
-    fun runAlgorithm(quote: Quote, reservedCapital: Double): Set<TradingOrder> {
+    fun runAlgorithm(quote: Quote): Set<TradingOrder> {
         val currentPrice = quote.currentPrice
         val currentTime = Instant.now()
 
-        val availableCapital = (m_Capital - reservedCapital).coerceAtLeast(0.0)
-        val output = algorithm.run(holdings, availableCapital, currentPrice)
+        val output = algorithm.run(holdings, m_Capital, currentPrice)
 
         val ret = mutableSetOf<TradingOrder>()
         if(output.buy != null) {
