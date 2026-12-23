@@ -65,7 +65,7 @@ class InteractiveBrokersGatewayService : IBrokerService {
     //===========================================================//
     // Public Method(s)
 
-    @Transactional
+    @Transactional(readOnly = true)
     override fun submitOrders(userId: UUID, orders: List<TradingOrder>) = runBlocking {
         m_GatewayLock.read {
             throwIfShutDown()
@@ -81,6 +81,38 @@ class InteractiveBrokersGatewayService : IBrokerService {
                 catch(e: Exception) {
                     m_Logger.warn("Submission of an order failed for user with ID:{$userId} and order ID:{${order.id}}", e)
                 }
+            }
+        }
+    }
+
+    //===========================================================//
+
+    @Transactional(readOnly = true)
+    override fun cancelOrders(userId: UUID, orders: List<TradingOrder>) = runBlocking {
+        m_GatewayLock.read {
+            throwIfShutDown()
+
+            val ibkrUser = m_IbkrUserRepository.getById(userId).getOrThrow().toDomain()
+            val ibkrOrders = m_IbkrOrderRepository.getAllById(orders.map { it.id }).getOrThrow().map { it.toDomain() }
+
+            ibkrOrders.forEach { ibkrOrder ->
+                m_IbkrOrderHandlerClient.cancelOrder(ibkrUser, ibkrOrder)
+            }
+        }
+    }
+
+    //===========================================================//
+
+    @Transactional(readOnly = true)
+    override fun cancelAllOrdersForUser(userId: UUID) = runBlocking {
+        m_GatewayLock.read {
+            throwIfShutDown()
+
+            val ibkrUser = m_IbkrUserRepository.getById(userId).getOrThrow().toDomain()
+            val openIbkrOrders = m_IbkrOrderRepository.getOpenOrders(ibkrUser.userId).getOrThrow().map { it.toDomain() }
+
+            openIbkrOrders.forEach { openIbkrOrder ->
+                m_IbkrOrderHandlerClient.cancelOrder(ibkrUser, openIbkrOrder)
             }
         }
     }
