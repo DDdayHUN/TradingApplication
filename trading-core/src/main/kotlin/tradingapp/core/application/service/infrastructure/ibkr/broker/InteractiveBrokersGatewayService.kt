@@ -65,7 +65,8 @@ class InteractiveBrokersGatewayService : IBrokerService {
     //===========================================================//
     // Public Method(s)
 
-    @Transactional(readOnly = true)
+    // TODO [v1.0] Fix nested Transactional so Spring can handle both...
+    @Transactional
     override fun submitOrders(userId: UUID, orders: List<TradingOrder>) = runBlocking {
         m_GatewayLock.read {
             throwIfShutDown()

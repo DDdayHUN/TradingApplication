@@ -252,7 +252,9 @@ class InteractiveBrokersOrderHandlerClient : InteractiveBrokersClient {
 
         when(p0.errorCode) {
             161 -> m_Logger.warn("Order cancellation rejected. Reason: The given order was not in a cancellable state. $originalErrorMsg")
+            399 -> m_Logger.warn("Stock market closed. $originalErrorMsg")
             10147 -> m_Logger.error("Order cancellation rejected. Reason: No order was found with the given ID. This may indicate an order synchronisation problem. $originalErrorMsg")
+            10167 -> m_Logger.warn("IBKR market data subscription is not active. $originalErrorMsg")
             else -> super.errorProtoBuf(p0)
         }
     }
