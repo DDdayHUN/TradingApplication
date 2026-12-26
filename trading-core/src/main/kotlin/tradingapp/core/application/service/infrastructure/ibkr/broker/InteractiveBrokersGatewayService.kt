@@ -4,6 +4,7 @@ import jakarta.annotation.PostConstruct
 import jakarta.annotation.PreDestroy
 import kotlinx.coroutines.runBlocking
 import org.springframework.stereotype.Service
+import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 import tradingapp.core.application.config.InteractiveBrokersGatewayConfiguration
@@ -21,6 +22,7 @@ import tradingapp.core.data.repository.order.sql.toDomain
 import tradingapp.core.data.repository.order.sql.toEntity
 import tradingapp.core.data.repository.trader.ITraderRepository
 import tradingapp.core.data.repository.trader.sql.TraderEntity
+import tradingapp.core.data.transaction.DatabaseTransactions
 import tradingapp.core.domain.market.Quote
 import tradingapp.core.domain.market.security.SecurityIdentifier
 import tradingapp.core.domain.trader.TradingOrder
@@ -47,7 +49,7 @@ class InteractiveBrokersGatewayService : IBrokerService {
     private val m_IbkrAccountHandlerClient: InteractiveBrokersAccountHandlerClient
 
     //===========================================================//
-
+    private val m_Transactions: DatabaseTransactions
     private val m_IbkrGatewayConfig: InteractiveBrokersGatewayConfiguration
     private val m_IbkrUserRepository: IInteractiveBrokersUserRepository
     private val m_TraderRepository: ITraderRepository
@@ -65,8 +67,6 @@ class InteractiveBrokersGatewayService : IBrokerService {
     //===========================================================//
     // Public Method(s)
 
-    // TODO [v1.0] Fix nested Transactional so Spring can handle both...
-    @Transactional
     override fun submitOrders(userId: UUID, orders: List<TradingOrder>) = runBlocking {
         m_GatewayLock.read {
             throwIfShutDown()
@@ -88,13 +88,16 @@ class InteractiveBrokersGatewayService : IBrokerService {
 
     //===========================================================//
 
-    @Transactional(readOnly = true)
     override fun cancelOrders(userId: UUID, orders: List<TradingOrder>) = runBlocking {
         m_GatewayLock.read {
             throwIfShutDown()
 
-            val ibkrUser = m_IbkrUserRepository.getById(userId).getOrThrow().toDomain()
-            val ibkrOrders = m_IbkrOrderRepository.getAllById(orders.map { it.id }).getOrThrow().map { it.toDomain() }
+            val (ibkrUser, ibkrOrders) = m_Transactions.transactional(DatabaseTransactions.Type.ReadOnly).execute {
+                val user = m_IbkrUserRepository.getById(userId).getOrThrow().toDomain()
+                val orders =  m_IbkrOrderRepository.getAllById(orders.map { it.id }).getOrThrow().map { it.toDomain() }
+
+                user to orders
+            }
 
             ibkrOrders.forEach { ibkrOrder ->
                 m_IbkrOrderHandlerClient.cancelOrder(ibkrUser, ibkrOrder)
@@ -104,13 +107,16 @@ class InteractiveBrokersGatewayService : IBrokerService {
 
     //===========================================================//
 
-    @Transactional(readOnly = true)
     override fun cancelAllOrdersForUser(userId: UUID) = runBlocking {
         m_GatewayLock.read {
             throwIfShutDown()
 
-            val ibkrUser = m_IbkrUserRepository.getById(userId).getOrThrow().toDomain()
-            val openIbkrOrders = m_IbkrOrderRepository.getOpenOrders(ibkrUser.userId).getOrThrow().map { it.toDomain() }
+            val (ibkrUser, openIbkrOrders) = m_Transactions.transactional(DatabaseTransactions.Type.ReadOnly).execute {
+                val user = m_IbkrUserRepository.getById(userId).getOrThrow().toDomain()
+                val orders = m_IbkrOrderRepository.getOpenOrders(user.userId).getOrThrow().map { it.toDomain() }
+
+                user to orders
+            }
 
             openIbkrOrders.forEach { openIbkrOrder ->
                 m_IbkrOrderHandlerClient.cancelOrder(ibkrUser, openIbkrOrder)
@@ -130,26 +136,28 @@ class InteractiveBrokersGatewayService : IBrokerService {
 
     //===========================================================//
 
-    @Transactional(readOnly = true)
     override fun getAllOrderForUser(userId: UUID): List<TradingOrder> {
         m_GatewayLock.read {
             throwIfShutDown()
 
-            return m_IbkrOrderRepository.getAllByUserId(userId).getOrThrow().map { order ->
-                order.tradingOrder.toDomain()
+            return m_Transactions.transactional(DatabaseTransactions.Type.ReadOnly).execute {
+                m_IbkrOrderRepository.getAllByUserId(userId).getOrThrow().map { order ->
+                    order.tradingOrder.toDomain()
+                }
             }
         }
     }
 
     //===========================================================//
 
-    @Transactional(readOnly = true)
     fun getAllIbkrOrderForUser(userId: UUID): List<InteractiveBrokersOrder> {
         m_GatewayLock.read {
             throwIfShutDown()
 
-            return m_IbkrOrderRepository.getAllByUserId(userId).getOrThrow().map { order ->
-                order.toDomain()
+            return m_Transactions.transactional(DatabaseTransactions.Type.ReadOnly).execute {
+                m_IbkrOrderRepository.getAllByUserId(userId).getOrThrow().map { order ->
+                    order.toDomain()
+                }
             }
         }
     }
@@ -160,7 +168,10 @@ class InteractiveBrokersGatewayService : IBrokerService {
         m_GatewayLock.read {
             throwIfShutDown()
 
-            val ibkrUser = m_IbkrUserRepository.getById(userId).getOrThrow().toDomain()
+            val ibkrUser = m_Transactions.transactional(DatabaseTransactions.Type.ReadOnly).execute {
+                m_IbkrUserRepository.getById(userId).getOrThrow().toDomain()
+            }
+
             return@runBlocking m_IbkrAccountHandlerClient.getAccountSummary(ibkrUser).toDomain()
         }
     }
@@ -175,14 +186,19 @@ class InteractiveBrokersGatewayService : IBrokerService {
     //===========================================================//
     // Private Method(s)
 
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
     protected suspend fun submitOrderAttempt(userId: UUID, order: TradingOrder, traderEntity: TraderEntity) {
-        val orderEntity = m_TradingOrderRepository.save(order.toEntity(traderEntity)).getOrThrow()
-
-        val ibkrOrder = order.toInteractiveBrokersOrder(m_IbkrOrderHandlerClient.reserveOrderId())
-        m_IbkrOrderRepository.save(ibkrOrder.toEntity(orderEntity)).getOrThrow()
-
         val ibkrUser = m_IbkrUserRepository.getById(userId).getOrThrow().toDomain()
+        val ibkrOrder = order.toInteractiveBrokersOrder(m_IbkrOrderHandlerClient.reserveOrderId())
+
+        m_Transactions.transactional(DatabaseTransactions.Type.NewWrite).executeWithoutResult {
+            val orderEntity = m_TradingOrderRepository
+                .save(order.toEntity(traderEntity))
+                .getOrThrow()
+            m_IbkrOrderRepository
+                .save(ibkrOrder.toEntity(orderEntity))
+                .getOrThrow()
+        }
+
         m_IbkrOrderHandlerClient.submitOrder(ibkrUser, ibkrOrder)
     }
 
@@ -242,13 +258,15 @@ class InteractiveBrokersGatewayService : IBrokerService {
         ibkrUserRepository: IInteractiveBrokersUserRepository,
         traderRepository: ITraderRepository,
         tradingOrderRepository: ITradingOrderRepository,
-        ibkrOrderRepository: IInteractiveBrokersOrderRepository
+        ibkrOrderRepository: IInteractiveBrokersOrderRepository,
+        transactionManager: PlatformTransactionManager
     ) {
         m_IbkrGatewayConfig = ibkrGatewayConfig
         m_IbkrUserRepository = ibkrUserRepository
         m_TraderRepository = traderRepository
         m_TradingOrderRepository = tradingOrderRepository
         m_IbkrOrderRepository = ibkrOrderRepository
+        m_Transactions = DatabaseTransactions(transactionManager)
 
         m_IbkrOrderHandlerClient = InteractiveBrokersOrderHandlerClient(0, this, orderHandlerService)
         m_IbkrAccountHandlerClient = InteractiveBrokersAccountHandlerClient(1, this)
