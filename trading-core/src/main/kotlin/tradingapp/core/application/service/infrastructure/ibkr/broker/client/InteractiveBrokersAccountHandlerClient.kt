@@ -2,6 +2,7 @@ package tradingapp.core.application.service.infrastructure.ibkr.broker.client
 
 import com.ib.client.protobuf.AccountSummaryEndProto
 import com.ib.client.protobuf.AccountSummaryProto
+import com.ib.client.protobuf.ErrorMessageProto
 import com.ib.client.protobuf.ManagedAccountsProto
 import com.ib.client.protobuf.PnLProto
 import kotlinx.coroutines.CompletableDeferred
@@ -140,6 +141,21 @@ class InteractiveBrokersAccountHandlerClient : InteractiveBrokersClient {
 
         m_AwaitInitAccounts.complete(Unit)
         m_Logger.debug("Received IBKR accountsProtoBuf message: {}", p0)
+    }
+
+    //===========================================================//
+
+    override fun errorProtoBuf(p0: ErrorMessageProto.ErrorMessage?) {
+        if(p0 == null) {
+            m_Logger.debug("Received invalid IBKR errorProtoBuf() message. Message: {}", p0)
+            return
+        }
+
+        val originalErrorMsg = "Original error message sent by IBKR Gateway: Code:{${p0.errorCode}}, Message: ${p0.errorMsg}"
+
+        when (p0.errorCode) {
+            else -> super.errorProtoBuf(p0)
+        }
     }
 
     //===========================================================//
