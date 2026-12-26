@@ -94,9 +94,9 @@ class InteractiveBrokersGatewayService : IBrokerService {
 
             val (ibkrUser, ibkrOrders) = m_Transactions.transactional(DatabaseTransactions.Type.ReadOnly).execute {
                 val user = m_IbkrUserRepository.getById(userId).getOrThrow().toDomain()
-                val orders =  m_IbkrOrderRepository.getAllById(orders.map { it.id }).getOrThrow().map { it.toDomain() }
+                val ordersToCancel  =  m_IbkrOrderRepository.getAllById(orders.map { it.id }).getOrThrow().map { it.toDomain() }
 
-                user to orders
+                user to ordersToCancel
             }
 
             ibkrOrders.forEach { ibkrOrder ->

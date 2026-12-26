@@ -6,25 +6,31 @@ import org.springframework.transaction.support.TransactionOperations
 import org.springframework.transaction.support.TransactionTemplate
 
 class DatabaseTransactions(manager: PlatformTransactionManager) {
-    private val readOnly: TransactionOperations = TransactionTemplate(manager).apply {
-        isReadOnly = true
-    }
+    //===========================================================//
+    //===========================================================//
+    // Private Method(s)
 
-    private val write: TransactionOperations = TransactionTemplate(manager)
-
-    private val newWrite: TransactionOperations = TransactionTemplate(manager).apply {
+    private val m_ReadOnly: TransactionOperations = TransactionTemplate(manager).apply { isReadOnly = true }
+    private val m_Write: TransactionOperations = TransactionTemplate(manager)
+    private val m_NewWrite: TransactionOperations = TransactionTemplate(manager).apply {
         propagationBehavior = TransactionDefinition.PROPAGATION_REQUIRES_NEW
     }
 
+    //===========================================================//
+    //===========================================================//
+    // Interface
+
     sealed interface Type {
-        data object ReadOnly : Type
-        data object Write : Type
-        data object NewWrite : Type
+        data object ReadOnly: Type
+        data object Write: Type
+        data object NewWrite:  Type
     }
 
+    //===========================================================//
+
     fun transactional(type: Type): TransactionOperations = when (type) {
-        Type.ReadOnly -> readOnly
-        Type.Write -> write
-        Type.NewWrite -> newWrite
+        Type.ReadOnly -> m_ReadOnly
+        Type.Write -> m_Write
+        Type.NewWrite -> m_NewWrite
     }
 }
